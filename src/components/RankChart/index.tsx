@@ -131,7 +131,7 @@ export default function RankChart({ players }: Props) {
     <div className="sg-card">
       <div className="sg-section-header">
         <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
-          Progreso de Rank
+          Evolución de rango
         </h2>
         <span className="sg-badge sg-badge-teal">Histórico</span>
       </div>

@@ -19,16 +19,26 @@ describe("HomePage CTAs (RF-03)", () => {
     vi.unstubAllGlobals()
   })
 
-  it("no ofrece registro: el CTA principal es 'Ver ranking' hacia /ranking", () => {
+  it("no ofrece registro ni inicio de sesión", () => {
     render(<HomePage />)
     expect(screen.queryByText(/[úu]nete ahora/i)).toBeNull()
     expect(screen.queryByText(/reg[ií]strate|iniciar sesi[oó]n/i)).toBeNull()
-    expect(screen.getByRole("link", { name: "Ver ranking" }).getAttribute("href")).toBe("/ranking")
   })
 
-  it("'Ver torneos' sigue apuntando a /live", () => {
-    render(<HomePage />)
-    expect(screen.getByRole("link", { name: "Ver torneos" }).getAttribute("href")).toBe("/live")
+  it("mantiene el contenedor del banner principal pero vacío", () => {
+    const { container } = render(<HomePage />)
+    const hero = container.querySelector("section.sg-hero")
+    expect(hero).not.toBeNull()
+    expect(hero?.childElementCount).toBe(0)
+    expect(screen.queryByText(/GRANDES JUGADORES HACEN/i)).toBeNull()
+    expect(screen.queryByText(/Pozo actual/i)).toBeNull()
+    expect(screen.queryByText(/TU HISTORIA/i)).toBeNull()
+  })
+
+  it("no ofrece enlaces a Torneos (/live)", () => {
+    const { container } = render(<HomePage />)
+    expect(screen.queryByRole("link", { name: "Ver torneos" })).toBeNull()
+    expect(container.querySelector('a[href="/live"]')).toBeNull()
   })
 
   it("no renderiza el banner 'Una comunidad que nunca se detiene' ni su botón", () => {

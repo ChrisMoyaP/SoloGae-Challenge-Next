@@ -1,5 +1,6 @@
 "use client"
 
+import BannerMotto from "@/components/BannerMotto"
 import StatsPage from "@/components/StatsPage"
 
 export default function ChallengesStatsPage() {
@@ -7,23 +8,20 @@ export default function ChallengesStatsPage() {
     <main className="sg-container sg-ranking-page">
       <section className="sg-ranking-banner">
         <div>
-          <span className="sg-hero-kicker">DESAFÍOS & ESTADÍSTICAS</span>
+          <span className="sg-hero-kicker">SOLOGAE 2</span>
           <h1 className="sg-hero-title" style={{ marginBottom: "0.4rem" }}>
-            RÉCORDS, TOPS Y <span className="accent">DUELOS</span>
+            DESAFÍOS Y <span className="accent">ESTADÍSTICAS</span>
           </h1>
           <p className="sg-hero-desc" style={{ marginBottom: 0 }}>
-            Líderes en estadísticas individuales, mayores subidas de LP por día
-            e historial de enfrentamientos directos.
+            Líderes por estadística, mejores días de cada participante y
+            partidas en las que coincidieron.
           </p>
         </div>
 
-        <div className="sg-hero-motto" style={{ margin: 0 }}>
-          DESAFÍOS
-          <br />
-          RIVALIDAD
-          <br />
-          <strong>SUPERACIÓN</strong>
-        </div>
+        <BannerMotto
+          lines={["DESAFÍOS", "RIVALIDAD", "SUPERACIÓN"]}
+          style={{ margin: 0 }}
+        />
       </section>
 
       <StatsPage />

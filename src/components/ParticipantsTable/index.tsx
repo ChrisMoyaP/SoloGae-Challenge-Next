@@ -567,7 +567,7 @@ const ParticipantsTable = ({
 
       {loading && (
         <div className="loading">
-          Actualizando clasificación en tiempo real...
+          Actualizando ranking...
         </div>
       )}
     </>

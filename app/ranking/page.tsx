@@ -2,6 +2,7 @@
 
 import { useMemo } from "react"
 import dynamic from "next/dynamic"
+import BannerMotto from "@/components/BannerMotto"
 import ParticipantsTable from "@/components/ParticipantsTable"
 import PredictionPanel from "@/components/PredictionPanel"
 import { isRateLimited } from "@/lib/clientApi"
@@ -87,22 +88,19 @@ function RankingContent() {
       {/* ── Header Banner (02. Ranking) ── */}
       <section className="sg-ranking-banner">
         <div>
-          <span className="sg-hero-kicker">RANKING GLOBAL</span>
+          <span className="sg-hero-kicker">SOLOGAE 2</span>
           <h1 className="sg-hero-title" style={{ marginBottom: "0.4rem" }}>
-            LOS MEJORES SIEMPRE <span className="accent">AVANZAN</span>
+            RANKING <span className="accent">GENERAL</span>
           </h1>
           <p className="sg-hero-desc" style={{ marginBottom: 0 }}>
-            Rivales hoy. Leyendas mañana. Clasificación oficial en tiempo real.
+            Consulta la clasificación, el rendimiento y el progreso de los participantes.
           </p>
         </div>
 
-        <div className="sg-hero-motto" style={{ margin: 0 }}>
-          COMPETENCIA
-          <br />
-          PROGRESO
-          <br />
-          <strong>COMUNIDAD</strong>
-        </div>
+        <BannerMotto
+          lines={["COMPETENCIA", "PROGRESO", "COMUNIDAD"]}
+          style={{ margin: 0 }}
+        />
       </section>
 
       {/* ── 4 KPI Cards ── */}
@@ -132,7 +130,7 @@ function RankingContent() {
             <div className="sg-kpi-value">
               {kpis.totalWins.toLocaleString("es-CL")}
             </div>
-            <div className="sg-kpi-sub">Acumuladas en el reto</div>
+            <div className="sg-kpi-sub">Suma de todos los participantes</div>
           </div>
           <span style={{ fontSize: "1.5rem", color: "var(--teal)" }}>📈</span>
         </div>
@@ -141,7 +139,7 @@ function RankingContent() {
           <div>
             <div className="sg-kpi-label">Tasa de victorias</div>
             <div className="sg-kpi-value">{kpis.globalWr}%</div>
-            <div className="sg-kpi-sub">Promedio global</div>
+            <div className="sg-kpi-sub">Promedio de los participantes</div>
           </div>
           <WinrateDonut pct={kpis.globalWr} />
         </div>

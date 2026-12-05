@@ -25,9 +25,9 @@ export default function PredictionPanel({ entries }: Props) {
     <div className="sg-card">
       <div className="sg-section-header">
         <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
-          Predicción del Ganador
+          Predicción de ganador
         </h2>
-        <span className="sg-badge sg-badge-tournament">Algoritmo IA / Elo</span>
+        <span className="sg-badge sg-badge-tournament">Rango y winrate</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>

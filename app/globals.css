@@ -267,6 +267,12 @@ body {
   min-height: 330px;
 }
 
+/* Banner de Inicio sin contenido (FEATURES.homeHeroContent = false):
+   conserva fondo, bordes y alto en todos los anchos. */
+.sg-hero--empty {
+  min-height: 330px;
+}
+
 .sg-hero::before {
   content: "";
   position: absolute;
@@ -823,6 +829,10 @@ body {
     padding: 1.75rem 1.35rem;
     gap: 1.35rem;
     min-height: auto;
+  }
+
+  .sg-hero--empty {
+    min-height: 230px;
   }
 
   .sg-hero-visual {
