@@ -36,8 +36,10 @@ describe("Navbar (RF-03: sitio público sin login)", () => {
     const mobile = screen.getByRole("navigation", { name: "Navegación móvil" })
     for (const nav of [desktop, mobile]) {
       const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"))
-      expect(hrefs).toEqual(["/", "/live", "/ranking", "/stats"])
+      // Torneos (/live) oculto temporalmente vía FEATURES.tournamentsPage
+      expect(hrefs).toEqual(["/", "/ranking", "/stats"])
     }
+    expect(screen.queryByText("Torneos")).toBeNull()
     expect(screen.getByRole("button", { name: "Buscar jugador" })).toBeDefined()
   })
 })

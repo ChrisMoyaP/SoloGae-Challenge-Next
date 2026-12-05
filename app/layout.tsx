@@ -22,7 +22,7 @@ const event = getEventConfig()
 
 export const metadata: Metadata = {
   title: event.name,
-  description: `Compite en ${event.name} - Escala y supera a Diego en cantidad de juegos.`,
+  description: `Ranking, estadísticas y partidas de los participantes de ${event.name}.`,
 }
 
 export default function RootLayout({

@@ -4,14 +4,23 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import RightPanel from "@/components/RightPanel"
+import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
 import "./styles.css"
 
-const NAV_LINKS = [
+const ALL_NAV_LINKS = [
   { href: "/", label: "Inicio", icon: "🏠" },
-  { href: "/live", label: "Torneos", mobileLabel: "En Vivo", icon: "🎮" },
+  {
+    href: TOURNAMENTS_PATH,
+    label: "Torneos",
+    mobileLabel: "En Vivo",
+    icon: "🎮",
+    enabled: FEATURES.tournamentsPage,
+  },
   { href: "/ranking", label: "Ranking", icon: "🏆" },
   { href: "/stats", label: "Desafíos", mobileLabel: "Stats", icon: "⚡" },
 ]
+
+const NAV_LINKS = ALL_NAV_LINKS.filter((item) => item.enabled !== false)
 
 export default function Navbar() {
   const pathname = usePathname()
@@ -60,7 +69,7 @@ export default function Navbar() {
             </span>
             <div className="sg-brand-text">
               <span className="sg-brand-title">SOLOGAE</span>
-              <span className="sg-brand-sub">COMPITE · MEJORA · DEJA TU HUELLA</span>
+              <span className="sg-brand-sub">RANKING · ESTADÍSTICAS · DESAFÍOS</span>
             </div>
           </Link>
 
@@ -145,9 +154,9 @@ export default function Navbar() {
           >
             <div className="sg-streams-drawer-header">
               <div>
-                <h3 className="sg-streams-drawer-title">Streams de la Comunidad</h3>
+                <h3 className="sg-streams-drawer-title">Streams de la comunidad</h3>
                 <p className="sg-streams-drawer-sub">
-                  Jugadores del torneo transmitiendo en Twitch
+                  Participantes transmitiendo en Twitch
                 </p>
               </div>
               <button

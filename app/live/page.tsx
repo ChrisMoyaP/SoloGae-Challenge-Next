@@ -1,9 +1,17 @@
-"use client"
-
+import { redirect } from "next/navigation"
+import BannerMotto from "@/components/BannerMotto"
 import LiveGamesPage from "@/components/LiveGamesPage"
 import RightPanel from "@/components/RightPanel"
+import { FEATURES } from "@/constants/features"
 
+// Sección Torneos oculta temporalmente: el acceso directo redirige a Inicio.
+// Para reactivarla basta con FEATURES.tournamentsPage = true (src/constants/features.ts).
 export default function LiveTournamentPage() {
+  if (!FEATURES.tournamentsPage) redirect("/")
+  return <LiveTournamentContent />
+}
+
+function LiveTournamentContent() {
   return (
     <main className="sg-container sg-ranking-page">
       <section className="sg-ranking-banner">
@@ -18,13 +26,10 @@ export default function LiveTournamentPage() {
           </p>
         </div>
 
-        <div className="sg-hero-motto" style={{ margin: 0 }}>
-          TIEMPO REAL
-          <br />
-          ESPECTADOR
-          <br />
-          <strong>EN DIRECTO</strong>
-        </div>
+        <BannerMotto
+          lines={["TIEMPO REAL", "ESPECTADOR", "EN DIRECTO"]}
+          style={{ margin: 0 }}
+        />
       </section>
 
       <section className="sg-home-split">

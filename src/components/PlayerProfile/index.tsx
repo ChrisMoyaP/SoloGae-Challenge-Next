@@ -347,18 +347,18 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 </div>
 
                 <p className="sg-prof-bio">
-                  Juego para ser mejor que ayer en el desafío SoloGae.
+                  Participante de SoloGae.
                 </p>
 
                 <div className="sg-prof-chips">
                   {data.twitchUsername && data.twitchUsername !== "RETIRADO" && (
                     <span className="sg-prof-chip">Creador de contenido</span>
                   )}
-                  <span className="sg-prof-chip">Competitivo</span>
+                  <span className="sg-prof-chip">SoloQ</span>
                   <span className="sg-prof-chip">
                     {topPos
-                      ? `Especialista ${POSITION_ES[topPos] ?? topPos}`
-                      : "Mentalidad positiva"}
+                      ? `Rol: ${POSITION_ES[topPos] ?? topPos}`
+                      : "Rol sin datos"}
                   </span>
                 </div>
               </div>
@@ -366,7 +366,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
 
             <div className="sg-prof-banner-right">
               <blockquote className="sg-prof-quote">
-                “El progreso también es una victoria.”
+                Estadísticas de SoloQ dentro del periodo del torneo.
               </blockquote>
 
               <div className="sg-prof-actions">
@@ -495,7 +495,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                   <div className="sg-prof-info-row">
                     <span className="sg-prof-info-label">⚔️ Rol principal</span>
                     <span className="sg-prof-info-val">
-                      {topPos ? (POSITION_ES[topPos] ?? topPos) : "Mid / Flex"}
+                      {topPos ? (POSITION_ES[topPos] ?? topPos) : "Sin datos"}
                     </span>
                   </div>
                   <div className="sg-prof-info-row">
@@ -505,7 +505,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                     <span className="sg-prof-info-val">
                       {secPos
                         ? (POSITION_ES[secPos] ?? secPos)
-                        : "Jungla / Support"}
+                        : "Sin datos"}
                     </span>
                   </div>
                   <div className="sg-prof-info-row">
@@ -546,7 +546,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
               <div className="sg-card">
                 <div className="sg-section-header">
                   <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
-                    Campeones favoritos
+                    Campeones más jugados
                   </h2>
                   <button
                     type="button"

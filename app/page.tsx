@@ -3,7 +3,13 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import Countdown from "@/components/Countdown"
-import { formatEventRange, getEventConfig } from "@/constants/events"
+import {
+  formatEventRange,
+  getEventConfig,
+  type EventConfig,
+} from "@/constants/events"
+import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
+import BannerMotto from "@/components/BannerMotto"
 import { useEventPhase } from "@/hooks/useEventPhase"
 import { calcWinrate } from "@/utils/CalcWinrate"
 import {
@@ -51,7 +57,6 @@ const PHASE_BADGE = {
 
 export default function HomePage() {
   const event = getEventConfig()
-  const phase = useEventPhase(event)
   const leaderboard = useLeaderboardQuery()
   const predictionQuery = usePredictionQuery()
   const rows = leaderboard.data ?? []
@@ -81,61 +86,15 @@ export default function HomePage() {
 
   return (
     <main className="sg-container sg-home">
-      {/* ── Hero Banner (01. Inicio) ── */}
-      <section className="sg-hero">
-        <div className="sg-hero-content">
-          <span className="sg-hero-kicker">{event.name.toUpperCase()}</span>
-          <h1 className="sg-hero-title">
-            GRANDES JUGADORES HACEN <span className="accent">HISTORIA</span>
-          </h1>
-          <p className="sg-hero-desc">
-            Compite en desafíos, asciende en el ranking de SoloQ. Escala y
-            supera a Diego en cantidad de juegos.
-          </p>
-          <div className="sg-hero-actions">
-            <Link href="/ranking" className="sg-btn sg-btn-primary">
-              Ver ranking
-            </Link>
-            <Link href="/live" className="sg-btn sg-btn-secondary">
-              Ver torneos
-            </Link>
-          </div>
-        </div>
-
-        <div className="sg-hero-visual">
-          <div className="sg-hero-art-card">
-            <FallbackImage
-              src="/GaePicaro.png"
-              alt="SoloGae Challenge"
-              className="sg-hero-art-logo"
-            />
-            <div>
-              <div className="sg-badge sg-badge-teal">{phase ? PHASE_BADGE[phase] : "\u00a0"}</div>
-              <div
-                style={{
-                  fontWeight: 700,
-                  fontSize: "1.05rem",
-                  marginTop: "0.35rem",
-                }}
-              >
-                {event.name}
-              </div>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-                Pozo actual: ${formatCLP(prize)} CLP
-              </div>
-            </div>
-          </div>
-
-          <div className="sg-hero-motto">
-            DISCIPLINA
-            <br />
-            RIVALES
-            <br />
-            PROGRESO
-            <br />
-            <strong>TU HISTORIA</strong>
-          </div>
-        </div>
+      {/* ── Hero Banner (01. Inicio) ──
+          Contenido oculto temporalmente (FEATURES.homeHeroContent): se conserva
+          el contenedor con su fondo, bordes y dimensiones. */}
+      <section
+        className={`sg-hero${FEATURES.homeHeroContent ? "" : " sg-hero--empty"}`}
+      >
+        {FEATURES.homeHeroContent && (
+          <HomeHeroContent event={event} prizeLabel={formatCLP(prize)} />
+        )}
       </section>
 
       {/* ── 3 Cards de Resumen Superior ── */}
@@ -145,8 +104,8 @@ export default function HomePage() {
           <div className="sg-summary-top">
             <div className="sg-summary-icon teal">✦</div>
             <div>
-              <div className="sg-summary-kicker">TEMPORADA ACTUAL</div>
-              <h2 className="sg-summary-heading">Horizonte SoloGae</h2>
+              <div className="sg-summary-kicker">PERIODO DEL TORNEO</div>
+              <h2 className="sg-summary-heading">{event.name}</h2>
               <div className="sg-summary-meta">{formatEventRange(event)}</div>
             </div>
           </div>
@@ -158,10 +117,10 @@ export default function HomePage() {
           <div className="sg-summary-top">
             <div className="sg-summary-icon gold">🏆</div>
             <div>
-              <div className="sg-summary-kicker">TORNEO PRINCIPAL</div>
-              <h2 className="sg-summary-heading">Copa SoloGae</h2>
+              <div className="sg-summary-kicker">PREMIO</div>
+              <h2 className="sg-summary-heading">Pozo del torneo</h2>
               <div className="sg-summary-meta">
-                Premio acumulado:{" "}
+                Total acumulado:{" "}
                 <strong style={{ color: "var(--teal)" }}>
                   ${formatCLP(prize)} CLP
                 </strong>
@@ -170,7 +129,7 @@ export default function HomePage() {
           </div>
           <div className="sg-summary-footer">
             <span>
-              {activePlayers} jugadores activos · Premio especial
+              {activePlayers} jugadores activos
             </span>
             <Link
               href="/ranking"
@@ -187,17 +146,17 @@ export default function HomePage() {
           <div className="sg-summary-top">
             <div className="sg-summary-icon coral">⚡</div>
             <div>
-              <div className="sg-summary-kicker">DESAFÍO ACTIVO</div>
-              <h2 className="sg-summary-heading">Racha & Predicción</h2>
+              <div className="sg-summary-kicker">PREDICCIÓN</div>
+              <h2 className="sg-summary-heading">Desafíos y predicción</h2>
               <div className="sg-summary-meta">
                 {topPrediction
                   ? `Favorito actual: ${topPrediction.alias} (${topPrediction.pct.toFixed(1)}%)`
-                  : "Domina el ascenso diario de LP y duelos directos"}
+                  : "Aún no hay datos para calcular la predicción."}
               </div>
             </div>
           </div>
           <div className="sg-summary-footer">
-            <span>Estadísticas, récords diarios y duelos</span>
+            <span>Tops, mejores días y coincidencias</span>
             <Link
               href="/stats"
               className="sg-arrow-circle"
@@ -269,7 +228,7 @@ export default function HomePage() {
         <div className="sg-card">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
-              <h2 className="sg-section-title">Clasificación en tiempo real</h2>
+              <h2 className="sg-section-title">Ranking actual</h2>
               <span className="sg-badge sg-badge-teal">Top 5</span>
             </div>
             <Link href="/ranking" className="sg-btn-ghost">
@@ -300,7 +259,7 @@ export default function HomePage() {
                         padding: "1.5rem",
                       }}
                     >
-                      Cargando clasificación...
+                      Cargando ranking...
                     </td>
                   </tr>
                 ) : (
@@ -431,6 +390,71 @@ export default function HomePage() {
 
       {SHOW_COMMUNITY_BANNER && <CommunityBanner />}
     </main>
+  )
+}
+
+// Contenido del banner principal. Se reactiva con FEATURES.homeHeroContent = true.
+function HomeHeroContent({
+  event,
+  prizeLabel,
+}: {
+  event: EventConfig
+  prizeLabel: string
+}) {
+  const phase = useEventPhase(event)
+
+  return (
+    <>
+      <div className="sg-hero-content">
+        <span className="sg-hero-kicker">{event.name.toUpperCase()}</span>
+        <h1 className="sg-hero-title">
+          GRANDES JUGADORES HACEN <span className="accent">HISTORIA</span>
+        </h1>
+        <p className="sg-hero-desc">
+          Compite en desafíos, asciende en el ranking de SoloQ. Escala y
+          supera a Diego en cantidad de juegos.
+        </p>
+        <div className="sg-hero-actions">
+          <Link href="/ranking" className="sg-btn sg-btn-primary">
+            Ver ranking
+          </Link>
+          {FEATURES.tournamentsPage && (
+            <Link href={TOURNAMENTS_PATH} className="sg-btn sg-btn-secondary">
+              Ver torneos
+            </Link>
+          )}
+        </div>
+      </div>
+
+      <div className="sg-hero-visual">
+        <div className="sg-hero-art-card">
+          <FallbackImage
+            src="/GaePicaro.png"
+            alt="SoloGae Challenge"
+            className="sg-hero-art-logo"
+          />
+          <div>
+            <div className="sg-badge sg-badge-teal">
+              {phase ? PHASE_BADGE[phase] : " "}
+            </div>
+            <div
+              style={{
+                fontWeight: 700,
+                fontSize: "1.05rem",
+                marginTop: "0.35rem",
+              }}
+            >
+              {event.name}
+            </div>
+            <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+              Pozo actual: ${prizeLabel} CLP
+            </div>
+          </div>
+        </div>
+
+        <BannerMotto lines={["DISCIPLINA", "RIVALES", "PROGRESO", "TU HISTORIA"]} />
+      </div>
+    </>
   )
 }
 
