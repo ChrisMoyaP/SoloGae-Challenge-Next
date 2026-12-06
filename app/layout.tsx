@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Inter, Rajdhani } from "next/font/google"
 import Navbar from "@/components/Navbar"
+import Footer from "@/components/Footer"
 import AppQueryProvider from "@/components/AppQueryProvider"
 import "./globals.css"
 import { getEventConfig } from "@/constants/events"
@@ -39,6 +40,7 @@ export default function RootLayout({
         <AppQueryProvider>
           <Navbar />
           <div className="sg-app-shell">{children}</div>
+          <Footer />
         </AppQueryProvider>
       </body>
     </html>

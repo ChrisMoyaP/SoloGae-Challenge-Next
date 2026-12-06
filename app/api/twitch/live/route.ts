@@ -14,8 +14,16 @@ async function getTwitchToken(): Promise<string> {
   if (!clientId || !clientSecret) throw new Error("Credenciales de Twitch no configuradas")
 
   const res = await fetch(
-    `https://id.twitch.tv/oauth2/token?client_id=${clientId}&client_secret=${clientSecret}&grant_type=client_credentials`,
-    { method: "POST" }
+    "https://id.twitch.tv/oauth2/token",
+    {
+      method: "POST",
+      // Credenciales en el cuerpo (no en la URL) para que no queden en logs de URLs.
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "client_credentials",
+      }),
+    }
   )
   if (!res.ok) throw new Error(`Twitch OAuth error: ${res.status}`)
 

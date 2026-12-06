@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { enforceRateLimit } from "@/lib/rateLimit"
+import { findParticipantByRiotId } from "@/lib/participantLookup"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
 
 export async function GET(request: NextRequest) {
@@ -26,6 +27,15 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    // Solo participantes registrados: evita usar la clave de Riot como proxy abierto.
+    const participant = await findParticipantByRiotId(gameName, tagLine)
+    if (!participant) {
+      return NextResponse.json(
+        { error: "Jugador no registrado en SoloGae" },
+        { status: 404 }
+      )
+    }
+
     const response = await fetchRiotPlayerSoloQ(gameName, tagLine)
     return NextResponse.json(response, {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=240" },
