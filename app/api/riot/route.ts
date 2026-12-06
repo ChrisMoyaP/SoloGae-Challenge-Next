@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { enforceRateLimit } from "@/lib/rateLimit"
 import { findParticipantByRiotId } from "@/lib/participantLookup"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { resolvePlatform } from "@/constants/regions"
 
 export async function GET(request: NextRequest) {
   const limited = enforceRateLimit(request, { bucketId: "api:riot", limit: 60, windowMs: 60_000 })
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const response = await fetchRiotPlayerSoloQ(gameName, tagLine)
+    const response = await fetchRiotPlayerSoloQ(gameName, tagLine, null, resolvePlatform(participant.region))
     return NextResponse.json(response, {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=240" },
     })

@@ -3,6 +3,7 @@ import sql from "@/lib/db"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { resolvePlatform } from "@/constants/regions"
 import { eventCacheKey, getEventConfig, getEventSnapshotDateRange, toEventDateString } from "@/constants/events"
 
 // ===== DB types =====
@@ -12,6 +13,7 @@ interface ParticipantDB {
   tag_line: string
   alias: string
   puuid?: string | null
+  region?: string | null
   tournament_games: number
   tournament_wins: number
 }
@@ -34,7 +36,7 @@ export async function GET() {
   const final = await withServerCache(eventCacheKey(`api:prediction:result:${today}`, cfg), 300, async () => {
     const [participants, snapshotAvgs] = await Promise.all([
       sql`
-        SELECT p.id, p.game_name, p.tag_line, p.alias, p.puuid,
+        SELECT p.id, p.game_name, p.tag_line, p.alias, p.puuid, to_jsonb(p) ->> 'region' AS region,
                COALESCE(t.games, 0)::int AS tournament_games,
                COALESCE(t.wins, 0)::int  AS tournament_wins
         FROM participants p
@@ -65,7 +67,7 @@ export async function GET() {
       participants,
       4,
       async (p) => {
-        const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid).catch(() => null)
+        const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid, resolvePlatform(p.region)).catch(() => null)
         const ranked = riotData?.soloQ ?? null
 
         const currentRankValue = ranked

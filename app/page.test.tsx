@@ -25,11 +25,14 @@ describe("HomePage CTAs (RF-03)", () => {
     expect(screen.queryByText(/reg[ií]strate|iniciar sesi[oó]n/i)).toBeNull()
   })
 
-  it("mantiene el contenedor del banner principal pero vacío", () => {
+  it("mantiene oculto el contenido original del banner; el contenedor solo aloja las transmisiones (RF-73)", () => {
     const { container } = render(<HomePage />)
     const hero = container.querySelector("section.sg-hero")
     expect(hero).not.toBeNull()
-    expect(hero?.childElementCount).toBe(0)
+    expect(hero?.classList.contains("sg-hero--streams")).toBe(true)
+    // Único hijo: el módulo de streams (o su reserva de espacio mientras carga).
+    expect(Array.from(hero?.children ?? []).every((el) => el.matches('.hs-placeholder, [data-testid="home-streams"]'))).toBe(true)
+    expect(hero?.childElementCount).toBe(1)
     expect(screen.queryByText(/GRANDES JUGADORES HACEN/i)).toBeNull()
     expect(screen.queryByText(/Pozo actual/i)).toBeNull()
     expect(screen.queryByText(/TU HISTORIA/i)).toBeNull()

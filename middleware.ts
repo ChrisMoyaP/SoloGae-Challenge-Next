@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit } from "@/lib/rateLimit"
 
+const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug"]
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
 
+  // RF-57: comparación por segmento completo. Antes "/api/snapshot" también capturaba
+  // la ruta pública "/api/snapshots" y la limitaba a 5 req/min.
   const isAdminRoute =
-    pathname.startsWith("/api/setup") ||
-    pathname.startsWith("/api/snapshot") ||
-    pathname.startsWith("/api/ingest-matches") ||
-    pathname.startsWith("/api/match-debug")
+    ADMIN_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`)) ||
+    pathname.startsWith("/api/admin/")
 
   const limit = isAdminRoute ? 5 : 60
   const bucketId = isAdminRoute ? `admin:${pathname}` : "api:public"

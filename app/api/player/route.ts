@@ -5,8 +5,7 @@ import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
 import { computeIngestWindow } from "@/lib/ingest/matchDetail"
 
-const AMERICAS = "https://americas.api.riotgames.com"
-const LA2      = "https://la2.api.riotgames.com"
+import { accountRouteHost, matchHostForMatchId, matchRouteHost, platformHost, resolvePlatform } from "@/constants/regions"
 
 function riotHeaders() {
   return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
@@ -72,9 +71,10 @@ export async function GET(req: NextRequest) {
     // Riot, para que el endpoint no funcione como proxy abierto de la API.
     const dbRow = await findParticipantByRiotId(gameName, tagLine)
     if (!dbRow) return { _status: 404 as const }
+    const platform = resolvePlatform(dbRow.region)
 
     const accountRes = await fetch(
-      `${AMERICAS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`,
+      `${accountRouteHost(platform)}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`,
       { headers: riotHeaders(), next: { revalidate: 300 } }
     )
     if (accountRes.status === 404) return { _status: 404 as const }
@@ -83,12 +83,12 @@ export async function GET(req: NextRequest) {
 
     const [leagueRes, matchIdsRes] = await Promise.all([
       fetch(
-        `${LA2}/lol/league/v4/entries/by-puuid/${account.puuid}`,
+        `${platformHost(platform)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(account.puuid)}`,
         { headers: riotHeaders(), next: { revalidate: 120 } }
       ),
       matchWindow
         ? fetch(
-            `${AMERICAS}/lol/match/v5/matches/by-puuid/${encodeURIComponent(account.puuid)}/ids` +
+            `${matchRouteHost(platform)}/lol/match/v5/matches/by-puuid/${encodeURIComponent(account.puuid)}/ids` +
               `?queue=420&startTime=${matchWindow.startTime}&endTime=${matchWindow.endTime}&start=0&count=5`,
             { headers: riotHeaders(), next: { revalidate: 180 } }
           )
@@ -103,7 +103,7 @@ export async function GET(req: NextRequest) {
     const matchDetails = await Promise.all(
       matchIds.map(async (id) => {
         const res = await fetch(
-          `${AMERICAS}/lol/match/v5/matches/${id}`,
+          `${matchHostForMatchId(id, platform)}/lol/match/v5/matches/${encodeURIComponent(id)}`,
           { headers: riotHeaders(), cache: "force-cache" }
         )
         if (!res.ok) return null
@@ -178,6 +178,7 @@ export async function GET(req: NextRequest) {
         soloQ: soloQ
           ? { tier: soloQ.tier, rank: soloQ.rank, leaguePoints: soloQ.leaguePoints, wins: soloQ.wins, losses: soloQ.losses }
           : null,
+        region:         platform,
         alias:          dbRow.alias          ?? null,
         twitchUsername: dbRow.twitch_username ?? null,
         matches,

@@ -125,3 +125,321 @@ Pruebas omitidas (intencional): 2 de aislamiento solo corren en `desktop`; 2 pla
 - **Bloqueos y acciones manuales pendientes:** lista
 - **Riesgos o deuda detectada fuera de alcance:** lista
 ```
+
+---
+
+# Ciclo 2026-12-06 — SoloGae 2 (23 requerimientos)
+
+Rama `feature/automated-development-workflow`, base `6b40a73`. **Sin commits, push, merge ni PR.** Sin migraciones, sin acceso a la base de producción, sin cambios en `.env*` ni en `.claude/`. Todas las pruebas usaron el entorno aislado (BD `.invalid`, claves ficticias, mocks de `/api/*`).
+
+## Resumen ejecutivo
+
+| Estado | Cantidad | Requerimientos |
+|---|---|---|
+| COMPLETADO | 16 | RF-09, RF-02, RF-03, RF-04, RF-58, RF-59, RF-11, RF-15, RF-16, RF-17, RF-19, RF-25, RF-29, RF-28, RF-55, RF-56 |
+| COMPLETADO con hallazgo abierto | 1 | RF-57 (vulnerabilidad Crítica en `next`, requiere decisión) |
+| PARCIALMENTE COMPLETADO | 3 | RF-13 (mínimo/desempate sin definir), RF-51 y RF-52 (meta de tamaño no alcanzada) |
+| YA IMPLEMENTADO Y VALIDADO | 3 | RF-12, RF-14, RF-27 |
+| BLOQUEADO | 0 | — |
+| PENDIENTE DE DEFINICIÓN (sub-puntos) | 4 | Criterio Especialista; mínimo y desempate de Mejor KDA; desempate de Mejor racha; hora exacta y fin inclusivo de SoloGae 2 |
+
+## Detalle por requerimiento
+
+### RF-09 — Parametrización del evento · COMPLETADO
+- `src/constants/edition.ts`: edición 2, inscripción $15.000, fechas anunciadas (pagos 10-ene, 15-ene → 15-feb-2027), `formatClp`, valores opcionales por env (`NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS`, `NEXT_PUBLIC_PRIZE_KDA_MIN_GAMES`).
+- Encabezado de `/ranking` y `/stats` toma el nombre de `getEventConfig()` (ya no "SOLOGAE 2" fijo). El pozo de Inicio ya no usa $10.000.
+- `docs/CONFIGURAR_EDICION.md`: procedimiento y opciones de `NEXT_PUBLIC_EVENT_END` según si el 15-feb se incluye. **No se cambiaron las variables reales** (el periodo de pruebas de nov-2026 sigue vigente).
+- Pendiente de definición: hora de inicio/cierre y si el 15-feb está incluido.
+
+### RF-02 — Participantes multirregión · COMPLETADO
+- `src/constants/regions.ts` (+ tests): plataformas, ruteo regional de match-v5 (incluye `sea`), account-v1 (nunca `sea`), host de detalle derivado del prefijo del `matchId`, alias (LAS, EUW…).
+- LA2/AMERICAS fijos reemplazados en `RiotServerService`, leaderboard, active-game, live-games, player, match-debug, prediction, tournament-stats, snapshot, riot y la ingesta (`runIngestion` + 2 tests multirregión).
+- Lectura tolerante a la columna ausente: `to_jsonb(...) ->> 'region'` con valor por defecto LA2 → el sitio funciona antes y después de la migración.
+- Esquema: `scripts/sql/2026-12-rf02-participants-region.sql` (**propuesta, NO ejecutada**) y la misma sentencia idempotente en `/api/setup` (no se llamó).
+
+### RF-03 — Ranking unificado · COMPLETADO
+- `src/utils/rankingPositions.ts` (+ tests): la posición global se calcula una vez y no cambia con filtros ni orden. Empates comparten posición.
+- Filtro de región dinámico (`Filtrar por región`, parámetro `?region=`), chip de región por fila, enlace OP.GG por región (`buildOpggUrl`, + test), fila "Región" en el perfil.
+
+### RF-04 — Importador CSV · COMPLETADO
+- `/admin/importar-participantes` (noindex) + `POST /api/admin/participants/import` con `Authorization: Bearer SNAPSHOT_SECRET`, vista previa → confirmación con `importId` SHA-256, `ON CONFLICT DO NOTHING`, límite de filas/bytes, 409 si falta la columna `region`.
+- `src/lib/participantImport.ts` (39 tests), ruta (17 tests), componente (tests), plantilla `public/plantillas/participantes.csv`, guía `docs/IMPORTACION_CSV.md`. El middleware aplica el límite de administración a `/api/admin/*`.
+- La confirmación real requiere aplicar antes la migración de RF-02.
+
+### RF-58 — Histórico reconstruido desde partidas · COMPLETADO
+- Causa raíz del caso reportado: la tendencia del perfil dependía solo de `rank_snapshots` (1 por día). Con un único snapshot mostraba "solo línea base" aunque hubiera partidas de varios días.
+- `src/lib/history/performanceSeries.ts` (14 tests: escenario de 5 días, duplicados, desorden, medianoche, días de 23/25 h por horario de verano de Chile, 3000 partidas, tope de buckets).
+- `GET /api/player/history` (4 tests): partidas del torneo + snapshots, validación de Riot ID, 404 si no está inscrito, sin llamadas a Riot.
+- Limitación documentada en la UI: el LP histórico no se puede reconstruir (Riot no lo entrega por partida). "Tendencia de rendimiento" pasa a llamarse "Evolución de rango".
+
+### RF-59 — Gráficos por hora/día · COMPLETADO
+- `PerformanceHistory` (Recharts con carga diferida): periodos 24 h / 7 días / 30 días / Torneo / Fecha; granularidad Por hora / Por día; métricas Partidas, Win rate, KDA y Racha (acumulados); distingue "sin partidas" de "sin información".
+- Todo en America/Santiago. `StatsPage` ahora formatea fechas en la zona del torneo (antes usaba la del navegador).
+
+### RF-11 / RF-16 — Categorías de premios · COMPLETADO
+- `src/constants/prizes.ts`: Campeón general (50 %), Mejor racha, Especialista (*criterio por confirmar*), Mejor KDA y dos categorías *por anunciar* (una inscripción c/u).
+
+### RF-12 / RF-14 · YA IMPLEMENTADO Y VALIDADO
+- No existían como premios en el código. La E2E verifica que no aparezcan "Mayor progresión" ni "5v5". La sección Torneos (`/live`) sigue oculta (no se reactivó).
+
+### RF-13 — Mejor KDA · PARCIALMENTE COMPLETADO
+- `src/utils/kda.ts`: (K+A)/máx(1,M) sobre totales. Se documentaron las 3 definiciones previas inconsistentes; las pantallas existentes no se cambiaron.
+- Clasificación en `src/lib/challenges.ts` y `/api/challenges` (+ tests).
+- Mínimo de partidas configurable (`NEXT_PUBLIC_PRIZE_KDA_MIN_GAMES`, sin valor oficial). Desempate pendiente: los empates se muestran compartidos.
+
+### RF-15 — Pozo dinámico · COMPLETADO
+- `src/utils/prizePool.ts`: montos enteros en CLP, redondeo determinista (floor; el sobrante va en orden racha → especialista → KDA), aviso si el pozo no alcanza, pozo *estimado* (participantes activos) o *confirmado* (pagos configurados). Tests con todos los ejemplos de la tabla del requerimiento.
+
+### RF-17 — Progreso por categoría · COMPLETADO
+- `PlayerChallengeProgress` en el perfil: posición, valor y distancia al líder en cada categoría.
+
+### RF-19 — Página de desafíos · COMPLETADO
+- `/stats` → "Desafíos y estadísticas": distribución del pozo, tableros por categoría (con estados de carga, error y sin datos) y luego las estadísticas existentes, sin cambios.
+
+### RF-25 / RF-29 — Textos y referencias obsoletas · COMPLETADO
+- "Subidones/Bajones" → "Mayores subidas/bajadas", hints más claros en Estadísticas, tarjeta de Inicio "Premios, clasificaciones y estadísticas".
+- `/live` (oculta) ya no menciona "LAS" como único servidor.
+- El reglamento conserva "SOLOGAE 2" literal: es contenido normativo de la edición, no se parametrizó.
+
+### RF-27 — Páginas legales · YA IMPLEMENTADO Y VALIDADO
+- Reglamento, Términos y Privacidad ya usan el componente común `LegalPage` (mismo banner, ancho y tipografía). No hubo cambios, por lo que no hay captura "antes/después" distinta. Se agregaron capturas en las 6 resoluciones (`evidencias/capturas/RF-28/*/{reglamento,terminos,privacidad}.png`).
+
+### RF-28 — Revisión responsive · COMPLETADO
+- `tests/e2e/req-rf28-responsive.spec.ts`: 9 páginas × 6 resoluciones (1920×1080, 1440×900, 1280×720, 768×1024, 390×844, 360×800). Verifica que no haya desbordamiento horizontal (excepto contenedores con scroll propio) ni errores de página. Resultado: 6/6 OK. No hay `overflow-x: hidden` global que oculte problemas.
+- Ajuste: en el tablero Campeón general se acortó la etiqueta (LP a la derecha, rango y distancia debajo) porque se truncaba en tarjetas angostas.
+
+### RF-51 / RF-52 — Rendimiento · PARCIALMENTE COMPLETADO
+First Load JS según `next build` (mismo entorno inerte):
+
+| Ruta | Línea base | Tras nuevas funciones | Final | Meta |
+|---|---|---|---|---|
+| `/` | 121 kB | 123 kB | 124 kB | ~115 kB |
+| `/ranking` | 126 kB | 127 kB | 127 kB (página 12,1 → 7,6 kB) | 126 kB |
+| `/stats` | 110 kB | 126 kB | 126 kB | — |
+| `/player/[riotId]` | 121 kB | 133 kB | **123 kB** | — |
+| Compartido | 103 kB | 103 kB | 104 kB | — |
+
+- Acciones: secciones ocultas de Inicio movidas a `HomeHiddenSections` con carga diferida; `RowDetail` del ranking diferido; `PerformanceHistory` y `PlayerChallengeProgress` del perfil diferidos; gráfico Recharts ya diferido.
+- No se alcanzó la meta de Inicio: 104 kB son compartidos (React, Next, React Query) y el pozo dinámico (RF-15) agrega código a la página. Para llegar a ~115 kB habría que rediseñar la hidratación (convertir Inicio a componentes de servidor), lo que excede el alcance permitido.
+
+### RF-55 — Pruebas integrales · COMPLETADO
+Ver "Validaciones generales".
+
+### RF-56 — Evidencias visuales · COMPLETADO
+- `evidencias/capturas/<REQ>/<proyecto|resolución>/`: RF-03, RF-04, RF-09, RF-19, RF-58, RF-28 (6 resoluciones × 9 páginas, incluidos footer y páginas legales). El fixture ahora agrupa por `RF-NN` cuando el título dice `REQ-RF-NN`.
+
+### RF-57 — Auditoría final · COMPLETADO (hallazgo abierto)
+
+| Severidad | Hallazgo | Acción |
+|---|---|---|
+| **Crítico** | `pnpm audit --prod`: `next` 15.x ≤ 15.5.28 tiene RCE sin autenticación en la optimización de imágenes con SVG (GHSA, parche ≥ 15.5.29) y otros 6 avisos (DoS en Server Actions, cache poisoning, etc.). | **No corregido**: cambiar dependencias está restringido. Recomendado: `pnpm up next@^15.5.29` + validación completa. |
+| Alto | `postcss`, `source-map-js` y `sharp` (transitivas de build/imagen): lectura de archivos vía source maps, DoS, CVE en librsvg. | Se resuelven en gran parte al actualizar `next`. Revisar tras la actualización. |
+| Medio | Middleware: `startsWith("/api/snapshot")` también capturaba la ruta pública `/api/snapshots` y la limitaba a 5 req/min. | **Corregido**, comparación por segmento + `middleware.test.ts`. |
+| Medio | El límite de tasa es en memoria por instancia (en Vercel no es global). | Informativo; requiere almacenamiento compartido si se necesita un límite estricto. |
+| Bajo | `lastSyncMs` del historial se aproxima con `MAX(created_at)` / fin de la última partida. | Recomendado: tabla `ingest_runs` en un ciclo futuro. |
+| Informativo | Sin `dangerouslySetInnerHTML` ni `eval`. Los secretos solo se leen en rutas de servidor. Las rutas nuevas devuelven errores genéricos y no exponen detalles de la BD. | — |
+| Informativo (Riot) | Sin llamadas nuevas a Riot en `/api/challenges` ni `/api/player/history` (solo BD). Ruteo regional correcto (account-v1 sin `sea`). El aviso legal de Riot sigue en el footer. El importador no consulta Riot de forma masiva. | — |
+
+## Validaciones generales (comparación con línea base)
+
+| Validación | Línea base | Final |
+|---|---|---|
+| TypeScript (`pnpm typecheck`) | 0 errores | 0 errores |
+| ESLint app + src | 0 | 0 |
+| ESLint E2E | 0 | 0 |
+| Unitarias (Vitest) | 168 en 38 archivos | **291 en 50 archivos**, todas pasan |
+| Build (entorno inerte) | OK | OK |
+| E2E (`pnpm test:e2e`) | 10 pasan + 4 omitidas | **36 pasan + 12 omitidas**, 0 fallos |
+
+Las omisiones son intencionales: las pruebas `@db` (sin base de pruebas), la matriz responsive que corre solo en el proyecto desktop y pruebas exclusivas de un proyecto.
+
+## Errores encontrados y corregidos durante el ciclo
+- Las pruebas de regiones no importaban los globals de Vitest (fallaba tsc). Corregido.
+- Alias `FROM participants p` rompía el test del leaderboard → `to_jsonb(participants)`.
+- Tipos de Tooltip de Recharts → tipo propio.
+- `beforeEach(() => mock.mockReset())` devolvía el mock y Vitest lo ejecutaba como limpieza → cuerpo con llaves.
+- E2E del perfil: pluralización ("1 día"); la fecha por defecto usaba la última partida del arreglo en lugar de la más reciente → máximo por timestamp; mock de un solo snapshot para el escenario reportado.
+
+## Checklist de revisión manual
+- [ ] Revisar las capturas en `evidencias/capturas/` (en especial `/stats` y el perfil en 360 px).
+- [ ] Decidir la actualización de `next` (Crítico) y luego ejecutar `pnpm validate`.
+- [ ] Confirmar: criterio Especialista, mínimo/desempate de Mejor KDA, desempate de racha, hora y fin inclusivo de SoloGae 2, nombres de las 2 categorías por anunciar.
+- [ ] Aplicar en Neon (manual, con respaldo) `scripts/sql/2026-12-rf02-participants-region.sql` antes de usar el importador o registrar participantes fuera de LAS.
+- [ ] Configurar en Vercel `NEXT_PUBLIC_EVENT_*` (y opcionalmente `NEXT_PUBLIC_PRIZE_*`) según `docs/CONFIGURAR_EDICION.md`.
+- [ ] Probar el importador contra una base de pruebas, no de producción.
+
+## Estado de Git
+- Rama: `feature/automated-development-workflow`. Último commit: `6b40a73` (sin commits nuevos en este ciclo).
+- `git diff --stat`: 32 archivos versionados modificados (+564 / −235, incluidos los docs) y 35 rutas nuevas sin seguimiento (componentes, rutas API, libs, tests, docs, SQL propuesto, plantilla CSV).
+- No se hizo commit, push, merge, PR ni despliegue.
+
+---
+
+# Ciclo 2 — SoloGae 2 (15 requerimientos, iniciado 2026-12-06)
+
+Rama `feature/automated-development-workflow`, sobre los cambios sin commit del ciclo 1 (conservados). Sin commits, push, merge, PR ni despliegues. Las entradas se agregan a medida que se cierra cada requerimiento.
+
+## RF-64 — Revisión del código y pruebas reales en Neon testing
+
+### Verificación del aislamiento (antes de cualquier conexión de escritura)
+| Comprobación | Resultado |
+|---|---|
+| `E2E_DATABASE_URL` presente y con formato `postgresql://` válido | ✅ (valor nunca impreso) |
+| Endpoint Neon de testing vs producción, **normalizado** (sin `-pooler`, también `options=endpoint=`) | ✅ distintos (`ep-…-ln6j` vs `ep-…-9ajc`, solo últimos 4 caracteres) |
+| Comparación local, sin conectarse a producción (DATABASE_URL de `.env.local` leída solo para comparar, nunca impresa) | ✅ |
+| `neon.endpoint_id` informado por el compute = endpoint del host (el pooler no redirige a otro compute) | ✅ |
+| `neon.branch_id` del compute | `br-…-1b8b` (modo `primary`) |
+| Copia solo de esquema: tablas `participants`, `rank_snapshots`, `match_participants` con **0 filas** | ✅ coherente con la rama `testing` sin datos |
+| Guardas de `tests/e2e/global-setup.ts` | Conservadas sin cambios |
+
+**Método:** `tests/db/neonTarget.ts` (funciones puras + tests) y `scripts/testing-db/connection.mjs` (verificación local + confirmación en el servidor; falla cerrado). `pnpm db:verify` repite la verificación. Nota: el *nombre* de la rama (`testing`) no es consultable por SQL sin la API de Neon (no hay `NEON_API_KEY`); la identificación se basa en endpoint/rama distintos de producción + base vacía de copia de esquema. Se considera verificación suficiente e inequívoca respecto de producción.
+
+### Migraciones (solo en testing, idempotentes: se ejecutaron 2 veces sin cambios)
+| Script | Contenido | Revisión |
+|---|---|---|
+| `scripts/sql/2026-12-rf02-participants-region.sql` | `region TEXT NOT NULL DEFAULT 'LA2'` + `CHECK participants_region_chk` (igual a `PLATFORM_IDS`), creado `NOT VALID` y luego validado | Idempotente, no destructiva; DEFAULT constante = solo metadatos en PG ≥ 11; existentes quedan en LAS. Incluye validación y reversión. |
+| `scripts/sql/2026-12-rf71-participant-status.sql` | `competition_status`, `prize_eligible`, `status_updated_at`, tablas `participant_sanctions` (privada) y `prize_draws` | Ver RF-71. |
+| `scripts/sql/2026-12-rf64-indexes.sql` | Índice `(participant_id, game_start_timestamp)` y UNIQUE `(LOWER(game_name), LOWER(tag_line))` | Hallazgos de la auditoría. Antes de producción: consulta de duplicados incluida. |
+
+Aplicación: `pnpm db:migrate:testing` (aborta si el destino no se verifica).
+
+### Infraestructura de pruebas reales
+- `pnpm test:db` → `vitest.db.config.mts`, archivos `tests/db/**/*.db.test.ts` (excluidos de `pnpm test`). `tests/db/setup.ts` verifica el destino antes de redirigir `DATABASE_URL`; sin `E2E_DATABASE_URL` se omiten.
+- Datos ficticios identificados por ejecución: `game_name = zzt<runId><n>`, `tag_line = TST`, `matchId = TST1_…`, alias `[test] …`. La limpieza (`cleanupTestData`) borra solo esos patrones; nunca limpiezas generales.
+- El tráfico externo (Riot/Twitch) se bloquea en las pruebas `@db`; solo pasa el driver HTTP de Neon.
+- Pruebas reales: `tests/db/import.db.test.ts` (4) y `tests/db/tournament.db.test.ts` (7) → **11/11 aprobadas** contra la rama `testing`. Detalle y procedimiento en `docs/PRUEBAS_BD_TESTING.md`.
+- `pnpm db:check-leftovers` (solo lectura) tras la última ejecución: **0 participantes, 0 partidas y 0 sorteos ficticios** remanentes.
+- Revisión del ciclo 1 (subagente auditor de solo lectura, 20 hallazgos): ver "Hallazgos de la auditoría" en el informe final.
+
+**Estado: COMPLETADO.**
+
+## RF-60 — Actualización de seguridad de Next.js y dependencias · COMPLETADO
+- `next` 15.5.26 → **15.5.29** (misma rama 15.x; no se migró a Next 16) y `eslint-config-next` 15.5.29; `vitest` / `@vitest/coverage-v8` 4.1.12.
+- Overrides justificados en `pnpm-workspace.yaml`: `next>postcss ^8.5.23` y `vite ^8.3.3` (resuelto 8.4.1). Sin `--force`.
+- `pnpm audit --prod`: **13 → 0** vulnerabilidades (antes 1 crítica, 5 altas, 7 moderadas).
+- `pnpm audit` completo: 21 → **2 moderadas** (`minimatch`, solo desarrollo, requiere un salto de versión mayor de la herramienta que lo incluye: documentado, no se forzó).
+- Build, typecheck, lint, unitarias y E2E en verde tras la actualización.
+
+## RF-62 — Seguridad del importador CSV · COMPLETADO
+- Clave exclusiva `ADMIN_IMPORT_SECRET` (servidor): se rechaza si falta, si mide < 32 caracteres o si es igual a `SNAPSHOT_SECRET`/`CRON_SECRET` (importación deshabilitada → 401).
+- Comparación en tiempo constante (sha256 + `timingSafeEqual`), sin cortocircuito entre secretos.
+- Inserción con `ON CONFLICT DO NOTHING`, concurrencia limitada (4) e invalidación de caché tras importar.
+- Índice único sin mayúsculas en Riot ID (migración RF-64) como garantía en la base.
+- UI: etiqueta "Clave de importación", ayuda accesible (`aria-describedby`), la clave se borra tras importar.
+- Pruebas: unitarias (`adminAuth`, ruta, componente), E2E `req-rf04-importador` y **4 pruebas reales en testing** (401, CSV inválido, multirregión, duplicados/idempotencia, índice único, `CHECK` de región).
+
+## RF-61 — Unificación del cálculo de KDA · COMPLETADO
+- Definición única en `src/utils/kda.ts`: `calcKda = (K + A) / máx(1, D)` sobre **totales**; `compareKdaTotals` compara sin redondeo (multiplicación cruzada).
+- Reemplazadas las fórmulas duplicadas: `/api/participants/detail` (antes cociente de promedios: con 0 muertes devolvía K+A promedio), `/api/stats/tops`, `RowDetail`, `PlayerProfile` (KDA del resumen = acumulado de las partidas mostradas), `PerformanceHistory`.
+- El detalle del ranking ahora rotula "Promedio por partida · KDA acumulado".
+- Pruebas: `kda.test.ts`, `route.test.ts` de detalle (caso 0 muertes) y `route.kda.test.ts` de tops.
+
+## RF-63 — Validación del histórico de rendimiento · COMPLETADO
+- `/api/player/history` devuelve la duración; el histórico excluye remakes (< 5 min) igual que los premios.
+- Escenario obligatorio de 5 días (`src/lib/history/historyConsistency.test.ts`): snapshot el día 1, sin snapshots días 2–4, sincronización tardía el día 5 con partidas desordenadas y duplicadas; partidas a las 23:58 y 00:03 en su día real; días sin información vs sin partidas; repetir la sincronización no cambia el resultado; **histórico = estadísticas de desafíos** (partidas, victorias, KDA, rachas, partidas perfectas).
+- No se inventa LP: el gráfico de rango solo usa snapshots reales y lo indica.
+- E2E `req-rf63-historial-cinco-dias.spec.ts`: gráfico diario y horario (25-nov), calendario de constancia. Evidencias en `evidencias/capturas/RF-63/`.
+- Corregido hallazgo #7 de la auditoría (dependencias de `useMemo` con objetos `Date` nuevos en cada render).
+
+## RF-66 — Especialista (OTP) · COMPLETADO
+- Mejor campeón por jugador y ranking: victorias con ese campeón → WR → KDA acumulado con ese campeón → posición compartida. Sin mínimo ni campeón declarado.
+- Pruebas unitarias en `challenges.test.ts`, integración real y E2E `req-rf66-categorias-premios.spec.ts`.
+
+## RF-68 — Partidas con KDA perfecto · COMPLETADO
+- `isPerfectKdaMatch`: `deaths === 0 && kills + assists >= 1`, gane o pierda; los remakes no cuentan.
+- Visible en: tablero de Mejor KDA (desempate), nuevo tablero "Partidas con KDA perfecto" en `/stats`, y perfil (total, % y por campeón).
+
+## RF-67 — Mejor KDA · COMPLETADO
+- Requiere **más de 100** partidas válidas (100 no cumple; 101 sí; probado 99/100/101 y en la base real).
+- Desempate: más partidas perfectas → posición compartida. Lista desplegable de quienes aún no cumplen con "faltan N".
+
+## RF-69 — Mejor Racha · COMPLETADO
+- Mejor racha → segunda mejor racha (bloque distinto) → KDA acumulado de la mejor racha (entre rachas de igual longitud máxima, la de mayor KDA) → compartida. Remakes no suman ni cortan; una derrota corta.
+- Probado con el ejemplo oficial A–D. El perfil muestra racha actual, mejor, segunda e historial de rachas.
+
+## RF-71 — Conducta competitiva y estados administrativos · COMPLETADO
+- Reglamento (`/reglamento`): conductas prohibidas, sanciones (advertencia, suspensión, pérdida de premios, descalificación) y sistema progresivo de flameo. Se aclara que las malas estadísticas **no** son infracción y que **no hay sanciones automáticas**.
+- Esquema (migración RF-71 + `/api/setup` idempotente): `competition_status` (`active | withdrawn | suspended | disqualified`), `prize_eligible`, tabla privada `participant_sanctions`. No hay interfaz pública de sanciones ni se modificó ningún participante real.
+- Efecto en premios: retirados, descalificados y sin derecho a premios ven su rendimiento pero no aparecen en clasificaciones con premio; suspendido sigue elegible (el efecto de la suspensión está pendiente de definición).
+
+## RF-70 — Perseverancia · COMPLETADO
+- Penúltimo del ranking general entre elegibles, conservando el orden del ranking. Elegibles: > 100 partidas, ≥ 5 en los últimos 7 días del torneo, no retirado, no descalificado, con derecho a premio.
+- Estados: provisional (en curso), final, sin ganador (< 2 elegibles), empate pendiente de resolución administrativa. Tabla pública de requisitos. Probado con el ejemplo oficial (gana C).
+
+## RF-72 — El Constante · COMPLETADO
+- Días distintos (America/Santiago) con ≥ 3 partidas válidas; un punto por día como máximo.
+- Calendario de constancia en el perfil (cumplido, parcial, sin partidas, en curso, sin información, futuro), días transcurridos y restantes, %, partidas que faltan hoy y posición.
+- Sorteo verificable para empates (`src/lib/constantDraw.ts` + `scripts/admin/constant-draw.mjs`): SHA-256(semilla pública | Riot IDs ordenados) mod n, igual probabilidad (probado estadísticamente), registro **inmutable** en `prize_draws` (`ON CONFLICT DO NOTHING`). `/api/challenges` lo muestra solo si el ganador sigue entre los empatados. El sorteo se probó **solo en testing con candidatos ficticios**; no se ejecutó ningún sorteo real.
+
+## RF-73 — Streams en Inicio · COMPLETADO (revisión manual con Twitch real pendiente)
+- `/api/twitch/live`: consultas Helix por lotes de 100, avatares en lote con caché de 6 h, renovación de token ante 401, caché de 60 s; `status: ok | error | unconfigured` (los errores no se cachean ni exponen detalles).
+- Consulta compartida en el cliente (`useTwitchLiveQuery`, cada **90 s**, pausada con la pestaña oculta) usada por Inicio, la Navbar y el panel de streams: sin solicitudes duplicadas.
+- Banner de Inicio: reproductor oficial (~60 %), lista en directo (~15 %), información (~25 %); en tableta y móvil se apila. **Un solo** reproductor, silenciado, con `parent` del dominio actual (+ `NEXT_PUBLIC_TWITCH_PARENT_DOMAINS` opcional); cambiar de stream solo cambia el canal, sin recargar. El módulo se carga bajo demanda (Inicio se mantiene en 124 kB).
+- No se reactivó el contenido oculto del banner (`FEATURES.homeHeroContent` sigue en `false`); flag nuevo `FEATURES.homeStreams`.
+- Pruebas: utilidades puras, ruta (lotes, 401, error, sin configurar), componente (1, 2, 3, 6 streams; cambio sin recarga) y E2E con 1/2/3/6 streams, cambio de stream, actualización periódica (reloj simulado) en escritorio y móvil. El reproductor se sustituye por una página local: **ninguna prueba contacta Twitch**.
+
+## RF-74 — Estado vacío (TV durmiendo) · COMPLETADO
+- SVG propio con "Z" flotantes; con `prefers-reduced-motion` la animación se desactiva (verificado en E2E).
+- Textos exactos: "No hay participantes en directo" / "Cuando un participante comience a transmitir, podrás ver su stream aquí."; error: "No se pudo comprobar el estado de los streams." (distinto del estado vacío). Si una actualización falla con datos previos, se conservan los últimos streams con un aviso.
+
+## RF-65 — Validación final y auditoría · COMPLETADO
+
+# Informe final — Ciclo 2
+
+## Resumen ejecutivo
+Los 15 requerimientos quedaron **COMPLETADOS**, sin bloqueos ni fallos. RF-73 tiene una revisión manual pendiente con un stream real de Twitch. Las seis categorías de premios tienen criterios confirmados implementados como funciones puras con pruebas, visibles en `/stats`, en el perfil y en el reglamento. Las pruebas reales corren contra la rama Neon `testing` (aislamiento verificado; sin datos remanentes). Las dependencias de producción quedaron sin vulnerabilidades conocidas. Inicio ahora muestra las transmisiones en directo. No se hicieron commits, push, merge, PR ni despliegues; no se tocó producción ni `.env*`.
+
+## Validaciones (comparación con la línea base del ciclo 1)
+| Validación | Ciclo 1 | Ciclo 2 |
+|---|---|---|
+| `pnpm typecheck` | ✅ | ✅ |
+| `pnpm lint` / `pnpm lint:e2e` | ✅ / ✅ | ✅ / ✅ |
+| `pnpm test` (unitarias) | 291 pruebas / 50 archivos | **375 pruebas / 62 archivos**, 0 fallos |
+| `pnpm test:db` (base real `testing`) | — | **11/11** (2 archivos) |
+| `pnpm build` / `pnpm build:isolated` | ✅ | ✅ / ✅ |
+| E2E (Chromium, 1 worker, puerto 3100, headless) | 36 aprobadas / 12 omitidas | **67 aprobadas / 11 omitidas**, 0 fallos |
+| `pnpm validate` (todo, al cierre) | ✅ | ✅ (código de salida 0) |
+| `pnpm audit --prod` | 13 vulnerabilidades | **0** |
+| `pnpm audit` (incluye desarrollo) | 21 | 2 moderadas (`minimatch`, desarrollo) |
+
+Las 11 omisiones son intencionales: verificaciones que basta ejecutar en un proyecto (escritorio), y la comprobación "el servidor no alcanza producción", que se omite cuando hay base exclusiva de pruebas configurada (la plantilla `@db` ahora se ejecuta y aprueba).
+
+### First Load JS (build de producción)
+| Ruta | Línea base | Ciclo 2 | Nota |
+|---|---|---|---|
+| `/` | 124 kB | **124 kB** | Streams cargados bajo demanda |
+| `/ranking` | 127 kB | **127 kB** | |
+| `/stats` | 126 kB | **132 kB** (+6) | Nuevos tableros: Perseverancia, partidas perfectas, pendientes de KDA, El Constante |
+| `/player/[riotId]` | 123 kB | **123 kB** | Actividad del torneo cargada bajo demanda |
+
+## Seguridad
+- Sin secretos en código, pruebas, registros, documentos ni capturas; las salidas de comandos se filtraron para no mostrar cadenas de conexión. `NEXT_PUBLIC_*` no se usa para secretos.
+- Escritura y migraciones solo en la rama `testing` verificada (endpoint y `branch_id`); borrado solo de filas ficticias propias.
+- Sin llamadas a `/api/setup`, `/api/snapshot` ni `/api/ingest-matches`; sin llamadas reales a Riot ni Twitch (fetch bloqueado en `@db`, red externa bloqueada en E2E).
+- Importador con clave exclusiva y comparación en tiempo constante; Twitch: logins validados antes de construir URLs y errores registrados sin detalles sensibles.
+
+## Hallazgos de la auditoría del ciclo 1 (20)
+- **Corregidos:** #1 (retirados excluidos de premios), #2 y #3 (índices), #4 (importación concurrente + invalidación de caché), #5 (clave exclusiva de importación), #7 (dependencias de `useMemo`), #8 (KDA duplicado), #11 parcial (constante `KDA_MIN_GAMES` huérfana eliminada), #13, #14 (clave por Riot ID en vez de alias), #17 (comparación en tiempo constante).
+- **Documentados, fuera de alcance (no se cambió funcionalidad existente):** #6 marca de sincronización global (sugerido `last_ingest_at` por participante), #9 lógica de winrate/racha del leaderboard separada de `src/lib/streaks.ts`, #10 llamadas a la API de espectador, #12 `/api/setup` no crea los `CHECK` (los aplican los scripts SQL), #15 PUUID almacenado no aprovechado, #16 la predicción promedia 8 días en vez de 7, #18 caché de servidor sin límite de tamaño, #19 el leaderboard trae todas las partidas, #20 algunas fechas del perfil usan la zona del navegador.
+
+## Decisiones tomadas
+- Remake = partida de menos de 300 s (no hay indicador de remake en la base).
+- El día de una partida es el de su hora de inicio en America/Santiago.
+- Suspendido conserva el derecho a premios mientras no se defina el efecto de la suspensión.
+- El sorteo de El Constante no se ejecuta al consultar páginas: lo corre la administración una vez y queda registrado de forma inmutable.
+- Intervalo de consulta de streams: 90 s (dentro del rango 60–120 s); por defecto se muestra el stream con más espectadores.
+- La Navbar y el panel de streams pasaron a la consulta compartida (mismo comportamiento visible, menos solicitudes).
+
+## Pendiente de definición (no se inventó)
+Hora exacta de inicio y cierre del torneo; efecto de una suspensión sobre las partidas; acumulación de premios por una misma persona; destino de un premio sin ganador.
+
+## Checklist de revisión manual
+1. Aplicar en producción, en orden, `scripts/sql/2026-12-rf02-…`, `…-rf71-…` y `…-rf64-indexes.sql`, tras ejecutar su consulta previa de duplicados de Riot ID.
+2. Configurar `ADMIN_IMPORT_SECRET` (≥ 32 caracteres, distinto de los demás secretos) en Vercel.
+3. Con un participante realmente en directo: verificar en el dominio de producción que el video carga silenciado y sin error de `parent` (y en `*.vercel.app` si se usa).
+4. Revisar el reglamento publicado (`/reglamento`) con la administración.
+5. Revisar visualmente las evidencias en `evidencias/capturas/RF-63`, `RF-66`…`RF-74` y el reporte `evidencias/playwright-report/index.html` (abrir manualmente).
+6. Al cierre del torneo, si hay empate en El Constante: ejecutar `scripts/admin/constant-draw.mjs` con una semilla pública anunciada de antemano.
+
+## Estado de Git
+Rama `feature/automated-development-workflow` (último commit `6b40a73`). Todos los cambios de ambos ciclos quedan **sin commit** en el árbol de trabajo para revisión: archivos modificados y nuevos (`git status`). No se ejecutaron commits, push, merge, cambios de rama ni comandos destructivos.

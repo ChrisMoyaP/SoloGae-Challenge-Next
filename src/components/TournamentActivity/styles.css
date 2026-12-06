@@ -1,0 +1,57 @@
+/* RF-68 / RF-69 / RF-72 — Actividad del torneo en el perfil */
+.ta { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.ta-empty { color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0; text-align: center; }
+.ta-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+.ta-title { font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--ivory); }
+.ta-sub { font-size: 0.78rem; color: var(--text-muted); margin: 0.25rem 0 0; }
+
+.ta-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.5rem; margin: 0 0 0.9rem; }
+.ta-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ta-kpis > div { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.7rem; min-width: 0; }
+.ta-kpis dt { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.ta-kpis dd { margin: 0.15rem 0 0; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--ivory); }
+
+.ta-weekdays, .ta-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; max-width: 520px; }
+.ta-weekdays { font-size: 0.68rem; color: var(--text-muted); text-align: center; margin-bottom: 0.3rem; }
+.ta-calendar { list-style: none; margin: 0; padding: 0; }
+.ta-day, .ta-pad { aspect-ratio: 1 / 1; min-height: 38px; max-height: 68px; border-radius: 8px; }
+.ta-day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  border: 1px solid var(--border); font-size: 0.68rem; color: var(--text-muted); min-width: 0;
+}
+.ta-games { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--ivory); }
+.ta-met { background: rgba(0, 229, 194, 0.22); border-color: rgba(0, 229, 194, 0.55); }
+.ta-partial { background: rgba(240, 180, 41, 0.2); border-color: rgba(240, 180, 41, 0.5); }
+.ta-none { background: rgba(139, 149, 165, 0.16); }
+.ta-in_progress { background: transparent; border: 1px dashed var(--teal); }
+.ta-unknown { background: repeating-linear-gradient(45deg, var(--bg3), var(--bg3) 4px, transparent 4px, transparent 8px); }
+.ta-future { background: transparent; border-style: dotted; opacity: 0.55; }
+.ta-today { box-shadow: 0 0 0 2px var(--teal); }
+
+.ta-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0; margin: 0.75rem 0 0; font-size: 0.72rem; color: var(--text-muted); }
+.ta-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ta-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--border); }
+
+.ta-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem; }
+.ta-block { background: var(--bg1); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; min-width: 0; }
+.ta-big { font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--teal); margin: 0.25rem 0 0; }
+.ta-list { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; gap: 0.3rem; font-size: 0.8rem; }
+.ta-list li { display: flex; justify-content: space-between; }
+
+.ta-table-wrap { overflow-x: auto; }
+.ta-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.ta-table th, .ta-table td { padding: 0.4rem 0.45rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.ta-table th { color: var(--text-muted); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; }
+.ta-table .num { text-align: right; }
+.ta-best td { color: var(--teal); }
+
+@media (max-width: 768px) {
+  .ta-split { grid-template-columns: minmax(0, 1fr); }
+  .ta-day, .ta-pad { min-height: 34px; }
+  .ta-date { display: none; }
+  .ta-table thead { display: none; }
+  .ta-table tr { display: grid; grid-template-columns: 1fr 1fr; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+  .ta-table td { border: 0; padding: 0.15rem 0; white-space: normal; }
+  .ta-table td::before { content: attr(data-label) ": "; color: var(--text-muted); }
+  .ta-table .num { text-align: left; }
+}

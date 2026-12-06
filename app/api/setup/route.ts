@@ -44,6 +44,9 @@ export async function GET(req: NextRequest) {
   // Cachear el PUUID resuelto de Riot para no repetir la llamada a account/v1 en cada ingesta
   await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS puuid TEXT`
 
+  // RF-02: servidor (plataforma Riot) del participante. Los existentes quedan en LA2.
+  await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS region TEXT NOT NULL DEFAULT 'LA2'`
+
   // Historial de partidas por participante (para Tops, Coincidencias, Duelos, Racha, etc.)
   await sql`
     CREATE TABLE IF NOT EXISTS match_participants (
@@ -70,6 +73,46 @@ export async function GET(req: NextRequest) {
       UNIQUE (match_id, participant_id)
     )
   `
+
+  // RF-64 (auditoría): índices para consultas por participante/periodo y Riot ID sin mayúsculas.
+  // Ver scripts/sql/2026-12-rf64-indexes.sql (comprobar duplicados antes en producción).
+  await sql`CREATE INDEX IF NOT EXISTS match_participants_pid_ts_idx ON match_participants (participant_id, game_start_timestamp)`
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS participants_riot_id_ci ON participants (LOWER(game_name), LOWER(tag_line))`
+
+  // RF-71: estado competitivo y derecho a premios (separados de `active`), sanciones privadas
+  // y registro de sorteos (RF-72). Ver scripts/sql/2026-12-rf71-participant-status.sql.
+  await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS competition_status TEXT NOT NULL DEFAULT 'active'`
+  await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS prize_eligible BOOLEAN NOT NULL DEFAULT true`
+  await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ`
+  await sql`
+    CREATE TABLE IF NOT EXISTS participant_sanctions (
+      id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      participant_id UUID NOT NULL REFERENCES participants(id),
+      kind           TEXT NOT NULL CHECK (kind IN ('warning', 'suspension', 'prize_forfeit', 'disqualification')),
+      reason         TEXT NOT NULL,
+      starts_at      TIMESTAMPTZ,
+      ends_at        TIMESTAMPTZ,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at)
+    )
+  `
+  await sql`
+    CREATE TABLE IF NOT EXISTS prize_draws (
+      id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      category         TEXT NOT NULL,
+      event_key        TEXT NOT NULL,
+      candidates       JSONB NOT NULL,
+      winner_game_name TEXT NOT NULL,
+      winner_tag_line  TEXT NOT NULL,
+      method           TEXT NOT NULL,
+      verification     TEXT NOT NULL,
+      drawn_at         TIMESTAMPTZ NOT NULL,
+      created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (category, event_key)
+    )
+  `
+  // Las restricciones CHECK de region y competition_status (con NOT VALID + VALIDATE) se aplican
+  // con los scripts de scripts/sql/, que verifican su existencia antes de crearlas.
 
   return NextResponse.json({ message: "Esquema verificado (idempotente). No se insertaron datos." })
 }

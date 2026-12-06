@@ -12,7 +12,7 @@ import {
 } from "./matchDetail"
 import { DeadlineReachedError, type RiotClient } from "./riotClient"
 
-const AMERICAS = "https://americas.api.riotgames.com"
+import { accountRouteHost, matchHostForMatchId, matchRouteHost, resolvePlatform, type PlatformId } from "@/constants/regions"
 /** Tope defensivo de páginas por participante (100 ids c/u) para evitar bucles. */
 const MAX_PAGES_PER_PARTICIPANT = 50
 
@@ -22,12 +22,14 @@ interface ParticipantForIngest {
   game_name: string
   tag_line: string
   puuid: string | null
+  region?: string | null
 }
 
 interface PendingRow {
   participantId: string
   alias: string
   puuid: string
+  platform: PlatformId
 }
 
 class RiotListError extends Error {
@@ -50,7 +52,7 @@ function emptyRejected(): Record<MatchRejectReason, number> {
 
 async function resolvePuuid(riot: RiotClient, p: ParticipantForIngest): Promise<string | null> {
   const res = await riot.get(
-    `${AMERICAS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(p.game_name)}/${encodeURIComponent(p.tag_line)}`,
+    `${accountRouteHost(resolvePlatform(p.region))}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(p.game_name)}/${encodeURIComponent(p.tag_line)}`,
   )
   if (!res.ok) return null
   const account = (await res.json()) as { puuid?: unknown }
@@ -62,12 +64,13 @@ async function listAllMatchIds(
   riot: RiotClient,
   puuid: string,
   window: { startTime: number; endTime: number },
+  platform: PlatformId,
 ): Promise<string[]> {
   const all: string[] = []
   for (let page = 0; page < MAX_PAGES_PER_PARTICIPANT; page++) {
     const start = page * MATCH_IDS_PAGE_SIZE
     const res = await riot.get(
-      `${AMERICAS}/lol/match/v5/matches/by-puuid/${encodeURIComponent(puuid)}/ids` +
+      `${matchRouteHost(platform)}/lol/match/v5/matches/by-puuid/${encodeURIComponent(puuid)}/ids` +
         `?queue=${SOLOQ_QUEUE_ID}&type=ranked&startTime=${window.startTime}&endTime=${window.endTime}` +
         `&start=${start}&count=${MATCH_IDS_PAGE_SIZE}`,
     )
@@ -147,7 +150,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   }
 
   const participants = (await sql`
-    SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid
+    SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region
     FROM participants p
     LEFT JOIN LATERAL (
       SELECT MAX(game_start_timestamp) AS last_ts
@@ -166,6 +169,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   for (let i = 0; i < participants.length; i++) {
     const p = participants[i]
     try {
+      const platform = resolvePlatform(p.region)
       let puuid = p.puuid
       if (!puuid) {
         puuid = await resolvePuuid(riot, p)
@@ -177,7 +181,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         await sql`UPDATE participants SET puuid = ${puuid} WHERE id = ${p.id}`
       }
 
-      const listed = await listAllMatchIds(riot, puuid, window)
+      const listed = await listAllMatchIds(riot, puuid, window, platform)
       const existingRows = (await sql`
         SELECT match_id FROM match_participants WHERE participant_id = ${p.id}
       `) as { match_id: string }[]
@@ -187,7 +191,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       report.matches.alreadyStored += listed.length - missing.length
       for (const matchId of missing) {
         const list = needs.get(matchId) ?? []
-        list.push({ participantId: p.id, alias: p.alias, puuid })
+        list.push({ participantId: p.id, alias: p.alias, puuid, platform })
         needs.set(matchId, list)
       }
       report.participants.processed++
@@ -217,7 +221,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
 
     let detail: unknown
     try {
-      const res = await riot.get(`${AMERICAS}/lol/match/v5/matches/${encodeURIComponent(matchId)}`)
+      const res = await riot.get(`${matchHostForMatchId(matchId, rows[0]?.platform)}/lol/match/v5/matches/${encodeURIComponent(matchId)}`)
       if (!res.ok) {
         report.matches.recoverableFailures += rows.length
         report.errors.push(`${matchId}: detalle no disponible (HTTP ${res.status}), se reintentará`)

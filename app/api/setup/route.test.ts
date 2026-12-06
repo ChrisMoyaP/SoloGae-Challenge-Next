@@ -56,7 +56,7 @@ describe("GET /api/setup", () => {
     expect(queries.length).toBeGreaterThan(0)
     for (const q of queries) {
       expect(q).not.toMatch(/\bINSERT\b|\bDELETE\b|\bTRUNCATE\b|\bDROP\b|\bUPDATE\b/)
-      expect(q).toMatch(/CREATE TABLE IF NOT EXISTS|ADD COLUMN IF NOT EXISTS/)
+      expect(q).toMatch(/CREATE TABLE IF NOT EXISTS|ADD COLUMN IF NOT EXISTS|CREATE (UNIQUE )?INDEX IF NOT EXISTS/)
     }
   })
 })

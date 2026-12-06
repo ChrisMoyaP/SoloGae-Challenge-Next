@@ -88,7 +88,7 @@ function RankingContent() {
       {/* ── Header Banner (02. Ranking) ── */}
       <section className="sg-ranking-banner">
         <div>
-          <span className="sg-hero-kicker">SOLOGAE 2</span>
+          <span className="sg-hero-kicker">{getEventConfig().name.toUpperCase()}</span>
           <h1 className="sg-hero-title" style={{ marginBottom: "0.4rem" }}>
             RANKING <span className="accent">GENERAL</span>
           </h1>

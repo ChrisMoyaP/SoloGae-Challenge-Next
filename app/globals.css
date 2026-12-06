@@ -886,3 +886,7 @@ body {
     font-size: 0.7rem;
   }
 }
+
+/* Reserva de espacio mientras carga el módulo de streams (evita saltos de diseño). */
+.hs-placeholder { min-height: 298px; }
+@media (max-width: 860px) { .hs-placeholder { min-height: 200px; } }

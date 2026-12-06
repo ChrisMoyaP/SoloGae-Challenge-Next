@@ -9,6 +9,8 @@ export const FEATURES = {
   tournamentsPage: false,
   /** Contenido del banner principal de Inicio (el contenedor se mantiene). */
   homeHeroContent: false,
+  /** Transmisiones de Twitch en el banner vacío de Inicio (RF-73/RF-74). */
+  homeStreams: true,
   /** Textos decorativos del costado derecho de los banners (.sg-hero-motto). */
   bannerMotto: false,
 } as const

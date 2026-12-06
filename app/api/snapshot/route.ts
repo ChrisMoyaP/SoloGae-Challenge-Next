@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { resolvePlatform } from "@/constants/regions"
 import { isBearerAuthorized } from "@/lib/adminAuth"
 import { getEventConfig, getEventPhase, getEventSnapshotDateRange, toEventDateString, type EventConfig } from "@/constants/events"
 
@@ -46,8 +47,8 @@ export async function POST(req: NextRequest) {
 
   // Obtener participantes activos
   const participants = await sql`
-    SELECT id, game_name, tag_line, puuid FROM participants WHERE active = true
-  ` as { id: string; game_name: string; tag_line: string; puuid?: string | null }[]
+    SELECT p.id, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region FROM participants p WHERE p.active = true
+  ` as { id: string; game_name: string; tag_line: string; puuid?: string | null; region?: string | null }[]
 
   let saved  = 0
   let kept   = 0
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
 
   for (const p of participants) {
     try {
-      const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid)
+      const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid, resolvePlatform(p.region))
       if (!p.puuid && riotData.puuid) {
         await sql`UPDATE participants SET puuid = ${riotData.puuid} WHERE id = ${p.id}`
       }

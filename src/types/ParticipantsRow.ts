@@ -6,6 +6,8 @@ export type ParticipantRow = {
     gameName: string
     tagLine: string
     twitch: string
+    /** Plataforma Riot (p. ej. "LA2", "EUW1"). Ausente en datos anteriores a RF-02 → LA2. */
+    region?: string
   }
   data: RiotPlayer
   online: boolean

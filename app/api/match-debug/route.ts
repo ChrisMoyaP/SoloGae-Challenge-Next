@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { isBearerAuthorized } from "@/lib/adminAuth"
 
-const AMERICAS = "https://americas.api.riotgames.com"
+import { matchHostForMatchId } from "@/constants/regions"
 
 function riotHeaders() {
   return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   }
 
   const res = await fetch(
-    `${AMERICAS}/lol/match/v5/matches/${encodeURIComponent(matchId)}`,
+    `${matchHostForMatchId(matchId)}/lol/match/v5/matches/${encodeURIComponent(matchId)}`,
     { headers: riotHeaders(), next: { revalidate: 300 } }
   )
 

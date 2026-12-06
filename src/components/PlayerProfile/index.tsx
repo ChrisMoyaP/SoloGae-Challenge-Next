@@ -1,5 +1,6 @@
 "use client"
 
+import { calcKda, formatKda, sumKdaTotals } from "@/utils/kda"
 import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import type { PlayerSnapshots } from "@/types/Snapshot"
@@ -16,6 +17,18 @@ import {
   getRuneImageUrl,
 } from "@/utils/dataDragon"
 import { ApiRequestError } from "@/lib/clientApi"
+import { PLATFORMS, resolvePlatform } from "@/constants/regions"
+// RF-51/52: secciones bajo el pliegue, cargadas bajo demanda.
+const PerformanceHistory = dynamic(() => import("@/components/PerformanceHistory"), {
+  loading: () => <p className="empty-state">Cargando historial…</p>,
+})
+const TournamentActivity = dynamic(() => import("@/components/TournamentActivity"), {
+  loading: () => <p className="empty-state">Cargando actividad…</p>,
+})
+const PlayerChallengeProgress = dynamic(
+  () => import("@/components/Challenges").then((m) => m.PlayerChallengeProgress),
+  { loading: () => <p className="empty-state">Cargando desafíos…</p> },
+)
 import { usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
 import { formatEventDate, getEventConfig } from "@/constants/events"
 
@@ -66,8 +79,9 @@ function avg(arr: number[]) {
   return arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length
 }
 
-function kdaRatio(k: number, d: number, a: number) {
-  return d === 0 ? k + a : (k + a) / d
+/** KDA de una partida (RF-61: definición única en src/utils/kda). */
+function kdaRatio(kills: number, deaths: number, assists: number) {
+  return calcKda({ kills, deaths, assists })
 }
 
 function formatDate(ts: number) {
@@ -221,11 +235,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
           k: avg(matches.map((m) => m.kills)).toFixed(1),
           d: avg(matches.map((m) => m.deaths)).toFixed(1),
           a: avg(matches.map((m) => m.assists)).toFixed(1),
-          ratio: kdaRatio(
-            avg(matches.map((m) => m.kills)),
-            avg(matches.map((m) => m.deaths)),
-            avg(matches.map((m) => m.assists)),
-          ).toFixed(1),
+          // RF-61: KDA acumulado de las partidas mostradas (no cociente de promedios).
+          ratio: formatKda(calcKda(sumKdaTotals(matches))),
         }
       : null
 
@@ -378,7 +389,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                   {following ? "★ Siguiendo" : "Seguir"}
                 </button>
                 <a
-                  href={buildOpggUrl(gameName, tagLine)}
+                  href={buildOpggUrl(gameName, tagLine, data?.region)}
                   target="_blank"
                   rel="noreferrer"
                   className="sg-btn sg-btn-secondary sg-btn-sm"
@@ -490,7 +501,9 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 <div className="sg-prof-info-list">
                   <div className="sg-prof-info-row">
                     <span className="sg-prof-info-label">🌐 Región</span>
-                    <span className="sg-prof-info-val">LAS (LATAM)</span>
+                    <span className="sg-prof-info-val">
+                      {PLATFORMS[resolvePlatform(data.region)].label} ({PLATFORMS[resolvePlatform(data.region)].name})
+                    </span>
                   </div>
                   <div className="sg-prof-info-row">
                     <span className="sg-prof-info-label">⚔️ Rol principal</span>
@@ -524,7 +537,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
               <div className="sg-card">
                 <div className="sg-section-header">
                   <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
-                    Tendencia de rendimiento
+                    Evolución de rango
                   </h2>
                   <span className="sg-badge sg-badge-teal">{trendDeltaPct}</span>
                 </div>
@@ -535,8 +548,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                   ) : (
                     <p className="empty-state">
                       {playerSnapshotCount === 0
-                        ? "Sin línea base: aún no hay snapshots de rango en este torneo."
-                        : "Solo existe la línea base; la tendencia aparecerá con el próximo snapshot diario."}
+                        ? "Aún no hay registros diarios de rango en este torneo."
+                        : "Solo hay un registro diario de rango. El LP se guarda una vez al día; la evolución de partidas está en «Evolución del rendimiento»."}
                     </p>
                   )}
                 </div>
@@ -584,6 +597,35 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 )}
               </div>
             </section>
+          )}
+
+          {/* ── RF-58/RF-59: evolución reconstruida desde las partidas reales ── */}
+          {(activeTab === "resumen" || activeTab === "estadisticas") && (
+            <section className="sg-card" style={{ marginBottom: "1.25rem" }}>
+              <div className="sg-section-header">
+                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
+                  Evolución del rendimiento
+                </h2>
+              </div>
+              <PerformanceHistory gameName={gameName} tagLine={tagLine} />
+            </section>
+          )}
+
+          {/* ── RF-68/RF-69/RF-72: constancia, partidas perfectas y rachas ── */}
+          {(activeTab === "resumen" || activeTab === "logros") && (
+            <section className="sg-card" style={{ marginBottom: "1.25rem" }} aria-label="Actividad en el torneo">
+              <div className="sg-section-header">
+                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Actividad en el torneo</h2>
+              </div>
+              <TournamentActivity gameName={gameName} tagLine={tagLine} />
+            </section>
+          )}
+
+          {/* ── RF-17: progreso en las categorías de premios ── */}
+          {(activeTab === "resumen" || activeTab === "logros") && (
+            <div style={{ marginBottom: "1.25rem" }}>
+              <PlayerChallengeProgress gameName={gameName} tagLine={tagLine} />
+            </div>
           )}
 
           {/* ── Comparativa en el Torneo (visible en Estadísticas y Logros) ── */}

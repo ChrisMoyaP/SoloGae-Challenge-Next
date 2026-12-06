@@ -4,6 +4,7 @@ import { compareByRank } from "@/utils/sortByRank"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { resolvePlatform } from "@/constants/regions"
 import type { Rank } from "@/types/Rank"
 import { eventCacheKey, getEventConfig, getEventSnapshotDateRange } from "@/constants/events"
 
@@ -12,6 +13,7 @@ interface TournamentRow {
   tagLine: string
   alias: string
   puuid?: string | null
+  region?: string | null
   snapshotRankValue: number
   tournamentGames: number
   tournamentWins: number
@@ -31,6 +33,7 @@ export async function GET() {
         p.tag_line    AS "tagLine",
         p.alias,
         p.puuid,
+        to_jsonb(p) ->> 'region' AS region,
         COALESCE(s.rank_value, 0) AS "snapshotRankValue",
         COALESCE(t.games, 0)::int AS "tournamentGames",
         COALESCE(t.wins, 0)::int  AS "tournamentWins"
@@ -62,7 +65,7 @@ export async function GET() {
         const losses = tournamentGames - tournamentWins
         const wr = tournamentGames > 0 ? Math.round((wins / tournamentGames) * 100) : 0
         try {
-          const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, row.puuid)
+          const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, row.puuid, resolvePlatform(row.region))
           const soloQ = riotData.soloQ
 
           if (!soloQ) return { ...row, tier: null, rank: null, lp: 0, wins, losses, wr, rankValue: 0 }

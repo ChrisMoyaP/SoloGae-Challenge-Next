@@ -2,13 +2,13 @@ import { NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { platformHost, resolvePlatform } from "@/constants/regions"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { compareByRank } from "@/utils/sortByRank"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { Rank } from "@/types/Rank"
 import { eventCacheKey, getEventConfig, getEventSnapshotDateRange, toEventDateString } from "@/constants/events"
 
-const LA2 = "https://la2.api.riotgames.com"
 const STREAK_LENGTH = 10
 
 function riotHeaders() {
@@ -21,6 +21,7 @@ interface ParticipantDBRow {
   alias: string
   twitch: string
   puuid: string | null
+  region: string | null
 }
 
 interface TodayRow {
@@ -65,7 +66,8 @@ export async function GET() {
           tag_line         AS "tagLine",
           alias,
           COALESCE(twitch_username, '') AS twitch,
-          puuid
+          puuid,
+          to_jsonb(participants) ->> 'region' AS region
         FROM participants
         WHERE active = true
         ORDER BY created_at ASC
@@ -120,9 +122,10 @@ export async function GET() {
       4,
       async (p) => {
         const key = `${p.gameName}#${p.tagLine}`
+        const platform = resolvePlatform(p.region)
 
         const [riotData, inGame] = await Promise.all([
-          fetchRiotPlayerSoloQ(p.gameName, p.tagLine, p.puuid).catch(() => ({
+          fetchRiotPlayerSoloQ(p.gameName, p.tagLine, p.puuid, platform).catch(() => ({
             puuid: p.puuid ?? "",
             riotId: key,
             soloQ: null,
@@ -131,7 +134,7 @@ export async function GET() {
             if (!p.puuid) return false
             try {
               const res = await fetch(
-                `${LA2}/lol/spectator/v5/active-games/by-summoner/${p.puuid}`,
+                `${platformHost(platform)}/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(p.puuid)}`,
                 { headers: riotHeaders(), next: { revalidate: 30 } },
               )
               return res.ok
@@ -169,6 +172,7 @@ export async function GET() {
             gameName: p.gameName,
             tagLine: p.tagLine,
             twitch: p.twitch,
+            region: platform,
           },
           data: {
             puuid: riotData.puuid,

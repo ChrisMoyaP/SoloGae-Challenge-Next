@@ -1,0 +1,141 @@
+/* Evolución del rendimiento (RF-58, RF-59) */
+
+.ph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.ph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ph-segment {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg3);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ph-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.38rem 0.65rem;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 32px;
+}
+
+.ph-seg-btn + .ph-seg-btn {
+  border-left: 1px solid var(--border);
+}
+
+.ph-seg-btn.active {
+  background: var(--teal-dim);
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.ph-seg-btn:focus-visible,
+.ph-select:focus-visible,
+.ph-date input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+.ph-select,
+.ph-date input {
+  background: var(--bg3);
+  color: var(--ivory);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+  font-size: 0.8rem;
+  min-height: 32px;
+  color-scheme: dark;
+}
+
+.ph-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.ph-summary strong {
+  color: var(--ivory);
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-size: 1rem;
+}
+
+.ph-chart {
+  width: 100%;
+  height: 230px;
+}
+
+.ph-chart-placeholder {
+  height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.ph-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ph-legend {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.ph-tooltip {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.78rem;
+  color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: 240px;
+}
+
+.ph-tooltip-date {
+  font-weight: 600;
+}
+
+.ph-tooltip-muted {
+  color: var(--text-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

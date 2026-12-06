@@ -42,8 +42,10 @@ type Fixtures = {
 
 /** Extrae el ID de requerimiento del título (p. ej. "REQ-003 ...") para agrupar evidencias. */
 function requirementId(testInfo: TestInfo): string {
-  const match = testInfo.titlePath.join(" ").match(/\bREQ-\d{3,}\b/)
-  return match?.[0] ?? "infra"
+  // "REQ-003" → "REQ-003"; "REQ-RF-09" → "RF-09" (el primero que aparezca en el título).
+  const match = testInfo.titlePath.join(" ").match(/\bREQ-(RF-\d+|\d{3,})\b/)
+  if (!match) return "infra"
+  return match[1].startsWith("RF-") ? match[1] : match[0]
 }
 
 function slug(text: string): string {

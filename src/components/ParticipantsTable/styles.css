@@ -780,3 +780,17 @@
     margin-left: 0;
   }
 }
+/* RF-03: servidor del participante en el ranking unificado */
+.region-chip {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--text-muted);
+  vertical-align: middle;
+}

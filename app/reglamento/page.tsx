@@ -83,34 +83,129 @@ export default function RulesPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="6. Conducta">
+      <LegalSection title="6. Conducta competitiva">
+        <p>Están prohibidas las siguientes conductas, dentro y fuera del juego:</p>
+        <ul>
+          <li>Trolear intencionalmente.</li>
+          <li>Perder partidas deliberadamente.</li>
+          <li>Feeding intencional.</li>
+          <li>Manipular resultados para obtener premios.</li>
+          <li>Coordinar derrotas o victorias con otras personas.</li>
+          <li>Abandonar partidas deliberadamente.</li>
+          <li>Sabotear intencionalmente el rendimiento del equipo.</li>
+          <li>Hostigar a otros participantes, jugadores, la organización o la comunidad.</li>
+          <li>Mantener un comportamiento tóxico reiterado.</li>
+        </ul>
         <p>
-          Está prohibido el hostigamiento y el comportamiento tóxico hacia otros participantes,
-          jugadores, la organización o la comunidad, tanto dentro como fuera del juego.
-        </p>
-        <p>
-          Los incumplimientos se sancionan mediante un sistema progresivo de advertencias y
-          suspensiones aplicado por la organización.
-        </p>
-        <p className="sg-legal-pending">
-          El detalle de las etapas del sistema de advertencias y suspensiones se publicará en
-          esta sección.
+          Una mala partida, un KDA bajo, una derrota o los errores de juego <strong>no</strong> constituyen
+          por sí mismos una infracción. La organización no aplica sanciones automáticas basadas solo en
+          estadísticas: cada caso se revisa.
         </p>
       </LegalSection>
 
-      <LegalSection title="7. Trampas y manipulación de resultados">
+      <LegalSection title="7. Sanciones">
+        <p>Según la gravedad y la reincidencia, la organización podrá aplicar:</p>
+        <ul>
+          <li>Advertencias.</li>
+          <li>Suspensiones.</li>
+          <li>Pérdida del derecho a premios.</li>
+          <li>Descalificación de la competición.</li>
+        </ul>
+        <p>Para el flameo y las faltas ordinarias se aplica un sistema progresivo:</p>
+        <ul>
+          <li>Primera infracción ordinaria: advertencia.</li>
+          <li>Reincidencia: suspensión inicial de un día.</li>
+          <li>Reincidencias posteriores: suspensiones progresivas.</li>
+        </ul>
         <p>
-          Está prohibido cualquier tipo de trampa, el uso de programas o medios no permitidos por
-          Riot Games y la manipulación de resultados. La organización podrá aplicar las sanciones
-          contempladas en este reglamento ante cualquier incumplimiento.
+          Las conductas graves, las trampas (programas o medios no permitidos por Riot Games) y la
+          manipulación deliberada de resultados pueden justificar sanciones mayores, incluida la
+          descalificación, según la evaluación de la organización. El detalle de cada sanción es
+          información reservada de la administración.
+        </p>
+        <p className="sg-legal-pending">
+          El efecto de una suspensión sobre las partidas ya jugadas o jugadas durante la suspensión se
+          publicará en esta sección.
         </p>
       </LegalSection>
 
       <LegalSection title="8. Premios">
-        <p>Los premios se distribuyen en distintas categorías.</p>
+        <p>
+          <strong>Pozo:</strong> participantes con pago confirmado × $15.000 CLP. Mientras no exista una
+          cantidad confirmada de pagos, el pozo que muestra el sitio es una <strong>estimación</strong>.
+        </p>
+        <ul>
+          <li><strong>Campeón general:</strong> 50 % del pozo.</li>
+          <li><strong>Perseverancia:</strong> $15.000 CLP.</li>
+          <li><strong>El Constante:</strong> $15.000 CLP.</li>
+          <li>
+            <strong>Especialista (OTP), Mejor KDA y Mejor Racha:</strong> se reparten en partes iguales el
+            monto restante (pozo − Campeón general − Perseverancia − El Constante).
+          </li>
+        </ul>
+        <p>
+          Los montos se calculan en pesos enteros; los pesos sobrantes del redondeo se asignan en un orden
+          fijo. Si el pozo no alcanza para la distribución, el sitio lo indica y no muestra montos.
+        </p>
+
+        <h3>Partidas válidas</h3>
+        <p>
+          Partidas de Ranked Solo/Duo jugadas dentro del periodo de la competición. No cuentan los remakes
+          (partidas que terminan antes de los 5 minutos) ni las partidas repetidas. El día de cada partida
+          se determina por su hora de inicio en Chile (America/Santiago).
+        </p>
+
+        <h3>Campeón general</h3>
+        <p>Primer lugar del ranking general al cierre de la competición.</p>
+
+        <h3>Especialista (OTP)</h3>
+        <p>
+          Mayor cantidad de victorias con un mismo campeón. Se considera el mejor campeón de cada
+          participante con los mismos criterios. Desempates: 1) mayor win rate con ese campeón; 2) mayor
+          KDA acumulado con ese campeón. No hay mínimo de partidas ni es necesario declarar el campeón.
+        </p>
+
+        <h3>Mejor KDA</h3>
+        <p>
+          Mayor KDA acumulado: (asesinatos totales + asistencias totales) / máx(1, muertes totales).
+          Requiere <strong>más de 100 partidas válidas</strong> (con 100 no se cumple; con 101 sí).
+          Desempate: mayor cantidad de partidas con KDA perfecto (0 muertes y al menos un asesinato o
+          asistencia, sin importar el resultado).
+        </p>
+
+        <h3>Mejor Racha</h3>
+        <p>
+          Mayor cantidad de victorias consecutivas. Una derrota corta la racha; los remakes no la suman ni
+          la cortan. Desempates: 1) segunda mejor racha (otra racha distinta); 2) mayor KDA acumulado
+          durante la mejor racha (si hay varias rachas de igual longitud máxima, se considera la de mayor
+          KDA).
+        </p>
+
+        <h3>Perseverancia</h3>
+        <p>
+          Penúltimo lugar del ranking general final entre quienes cumplen todos los requisitos: más de 100
+          partidas válidas, al menos 5 partidas válidas en los últimos 7 días de la competición, no haber
+          abandonado formalmente, no estar descalificado y no haber perdido el derecho a premios. Se
+          conserva el orden del ranking. Si hay menos de dos participantes que cumplan, no se asigna. Si un
+          empate impide identificar al penúltimo, lo resuelve la organización.
+        </p>
+
+        <h3>El Constante</h3>
+        <p>
+          Mayor cantidad de días distintos con al menos 3 partidas válidas (hora de Chile). Cada día suma
+          como máximo un punto, sin importar el resultado de las partidas. Si hay empate en el primer
+          lugar al cierre, el ganador se define por sorteo entre los empatados, con la misma probabilidad
+          para todos, y el resultado se registra y publica de forma verificable.
+        </p>
+
+        <p>
+          Mientras la competición está en curso, todas las clasificaciones son provisionales. En cualquier
+          categoría, los empates que persistan tras los criterios indicados se muestran como posiciones
+          compartidas y los resuelve la organización.
+        </p>
         <p className="sg-legal-pending">
-          Las categorías, los montos y los criterios de asignación de cada premio se publicarán
-          en esta sección antes del inicio de la competición.
+          La acumulación de varios premios por una misma persona y el destino de un premio sin ganador se
+          publicarán en esta sección.
         </p>
       </LegalSection>
 

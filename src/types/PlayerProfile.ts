@@ -8,6 +8,8 @@ export interface PlayerProfileData {
     wins: number
     losses: number
   } | null
+  /** Plataforma Riot del participante (RF-02). */
+  region?: string
   alias: string | null
   twitchUsername: string | null
   matches?: {

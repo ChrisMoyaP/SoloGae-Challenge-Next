@@ -29,4 +29,23 @@ describe("GET /api/participants/detail", () => {
       expect(call.slice(1, 5)).toEqual(["Bob", "LAS", start, end])
     }
   })
+
+  it("RF-61: KDA acumulado sobre totales, no cociente de promedios", async () => {
+    // 2 partidas: 10/0/10 y 0/2/0 → (10 + 10) / 2 = 10. El cociente de promedios daría lo mismo
+    // aquí, pero con 0 muertes totales la fórmula anterior devolvía K+A promedio (10) en vez de K+A (20).
+    sqlMock.mockImplementation((strings: TemplateStringsArray) =>
+      Promise.resolve((strings?.join("?") ?? "").includes("COUNT(*)")
+        ? [{ games: 2, wins: 1, avg_kills: 5, avg_deaths: 1, avg_assists: 5, total_kills: 10, total_deaths: 2, total_assists: 10, avg_kp: null, avg_dpm: null, avg_cs_per_min: null }]
+        : []))
+    const { GET } = await import("./route")
+    const body = await (await GET(new NextRequest("http://localhost/api/participants/detail?gameName=Kda&tagLine=LAS"))).json()
+    expect(body.stats.avgKda).toBe(10)
+
+    sqlMock.mockImplementation((strings: TemplateStringsArray) =>
+      Promise.resolve((strings?.join("?") ?? "").includes("COUNT(*)")
+        ? [{ games: 2, wins: 2, avg_kills: 4, avg_deaths: 0, avg_assists: 6, total_kills: 8, total_deaths: 0, total_assists: 12, avg_kp: null, avg_dpm: null, avg_cs_per_min: null }]
+        : []))
+    const perfect = await (await GET(new NextRequest("http://localhost/api/participants/detail?gameName=Kdb&tagLine=LAS"))).json()
+    expect(perfect.stats.avgKda).toBe(20) // (8 + 12) / max(1, 0)
+  })
 })

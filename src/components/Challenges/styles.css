@@ -1,0 +1,291 @@
+/* Desafíos y premios (RF-15, RF-17, RF-19) */
+
+.chl-pool {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.chl-pool-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.chl-pool-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg3);
+  min-width: 0;
+}
+
+.chl-kpi-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.chl-kpi-value {
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-size: 1.45rem;
+  color: var(--ivory);
+}
+
+.chl-note,
+.chl-footnote {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.chl-warning {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(240, 180, 41, 0.4);
+  border-radius: 8px;
+  background: rgba(240, 180, 41, 0.1);
+  color: var(--gold);
+  font-size: 0.82rem;
+}
+
+.chl-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.chl-table th,
+.chl-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.chl-table th {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.chl-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+}
+
+.chl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.chl-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.chl-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--ivory);
+}
+
+.chl-card-desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.chl-card-prize {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.chl-card-prize strong {
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-size: 1.25rem;
+  color: var(--teal);
+}
+
+.chl-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.chl-board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.chl-board li {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg3);
+}
+
+.chl-board li.leader {
+  border-color: rgba(0, 229, 194, 0.45);
+  background: var(--teal-dim);
+}
+
+.chl-pos {
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.chl-board li.leader .chl-pos {
+  color: var(--gold);
+}
+
+.chl-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chl-alias {
+  color: var(--ivory);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chl-alias:hover {
+  color: var(--teal);
+}
+
+.chl-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chl-value {
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-weight: 700;
+  color: var(--ivory);
+  white-space: nowrap;
+}
+
+.chl-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .chl-pool-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .chl-card-head {
+    flex-direction: column;
+  }
+
+  .chl-card-prize {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.stats-challenges {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stats-page-heading {
+  margin: 0.5rem 0 -0.5rem;
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-size: 1.35rem;
+  color: var(--ivory);
+}
+
+/* ── Ciclo 2: categorías definitivas ── */
+.chl-champ {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.chl-pending {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.chl-pending summary {
+  cursor: pointer;
+  color: var(--text-secondary, var(--text-muted));
+}
+
+.chl-pending ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.chl-pending li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.chl-ok { color: var(--teal); font-weight: 700; }
+.chl-no { color: var(--coral, #ff6b6b); font-weight: 700; }
+
+.chl-scroll { max-height: 320px; overflow-y: auto; }
+
+.chl-compact th,
+.chl-compact td { padding: 0.4rem 0.5rem; font-size: 0.8rem; }
+
+.chl-row-highlight td { background: rgba(0, 212, 200, 0.08); }

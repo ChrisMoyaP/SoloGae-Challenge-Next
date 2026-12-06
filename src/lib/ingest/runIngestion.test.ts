@@ -5,7 +5,7 @@ import { createRiotClient, type RiotClientState } from "./riotClient"
 // ===== DB en memoria =====
 interface StoredRow { match_id: string; participant_id: string; game_start_timestamp: number }
 const db = {
-  participants: [] as { id: string; alias: string; game_name: string; tag_line: string; puuid: string | null }[],
+  participants: [] as { id: string; alias: string; game_name: string; tag_line: string; puuid: string | null; region?: string | null }[],
   matches: [] as StoredRow[],
   hideExistingFor: new Set<string>(),
 }
@@ -284,5 +284,38 @@ describe("runIngestion", () => {
     const r = await run()
     expect(r.participants.processed).toBe(1)
     expect(db.participants[0].puuid).toBe("resolved-puuid")
+  })
+
+  it("RF-02: usa el enrutamiento regional de cada participante (multirregión)", async () => {
+    db.participants = [
+      { id: "p1", alias: "Ana", game_name: "Ana", tag_line: "LAS", puuid: "puuid-ana", region: "LA2" },
+      { id: "p3", alias: "Eve", game_name: "Eve", tag_line: "EUW", puuid: "puuid-eve", region: "EUW1" },
+      { id: "p4", alias: "Kim", game_name: "Kim", tag_line: "KR1", puuid: null, region: "KR" },
+      { id: "p5", alias: "Leo", game_name: "Leo", tag_line: "OCE", puuid: "puuid-leo", region: "OC1" },
+    ]
+    riotMatches = [
+      match(1, ["puuid-ana"]),
+      { id: "EUW1_5", ts: START + 5 * 60_000, puuids: ["puuid-eve"] },
+      { id: "KR_7", ts: START + 7 * 60_000, puuids: ["resolved-puuid"] },
+      { id: "OC1_9", ts: START + 9 * 60_000, puuids: ["puuid-leo"] },
+    ]
+    const r = await run()
+    expect(r.matches.inserted).toBe(4)
+    const lists = fetchLog.filter((u) => u.includes("/ids?"))
+    expect(lists.some((u) => u.startsWith("https://americas.api.riotgames.com/") && u.includes("puuid-ana"))).toBe(true)
+    expect(lists.some((u) => u.startsWith("https://europe.api.riotgames.com/") && u.includes("puuid-eve"))).toBe(true)
+    expect(lists.some((u) => u.startsWith("https://asia.api.riotgames.com/") && u.includes("resolved-puuid"))).toBe(true)
+    expect(lists.some((u) => u.startsWith("https://sea.api.riotgames.com/") && u.includes("puuid-leo"))).toBe(true)
+    // Detalle según el prefijo del matchId; account-v1 de KR por ASIA.
+    expect(fetchLog).toContain("https://europe.api.riotgames.com/lol/match/v5/matches/EUW1_5")
+    expect(fetchLog).toContain("https://asia.api.riotgames.com/lol/match/v5/matches/KR_7")
+    expect(fetchLog).toContain("https://sea.api.riotgames.com/lol/match/v5/matches/OC1_9")
+    expect(fetchLog.some((u) => u.startsWith("https://asia.api.riotgames.com/riot/account/v1/"))).toBe(true)
+  })
+
+  it("RF-02: participantes sin región (datos anteriores) siguen usando LAS/AMERICAS", async () => {
+    riotMatches = [match(1, ["puuid-ana"])]
+    await run()
+    expect(fetchLog.every((u) => u.startsWith("https://americas.api.riotgames.com/"))).toBe(true)
   })
 })

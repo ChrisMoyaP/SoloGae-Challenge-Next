@@ -1,5 +1,6 @@
 "use client"
 
+import { calcKda, formatKda } from "@/utils/kda"
 import { useEffect, useState } from "react"
 import type { PlayerDetail } from "@/types/MatchSummary"
 import { ROLE_LABEL } from "@/constants/roles"
@@ -44,8 +45,9 @@ function formatDuration(seconds: number) {
   return `${m}:${s}`
 }
 
-function kdaRatio(k: number, d: number, a: number) {
-  return d === 0 ? k + a : (k + a) / d
+/** KDA de una partida (RF-61: definición única en src/utils/kda). */
+function kdaRatio(kills: number, deaths: number, assists: number) {
+  return calcKda({ kills, deaths, assists })
 }
 
 function formatDate(ts: number) {
@@ -191,7 +193,7 @@ export default function RowDetail({ gameName, tagLine }: Props) {
                 {s.avgAssists.toFixed(1)}
               </div>
               <div className="row-stat-label">
-                KDA promedio (ratio {s.avgKda.toFixed(2)})
+                Promedio por partida · KDA acumulado {formatKda(s.avgKda)}
               </div>
             </div>
             {s.avgCsPerMinute !== null && (

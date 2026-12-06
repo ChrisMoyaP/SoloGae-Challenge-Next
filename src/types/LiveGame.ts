@@ -12,6 +12,8 @@ export interface LiveGamePlayer {
 
 export interface LiveGame {
   gameId: number
+  /** Plataforma Riot de la partida (RF-02). */
+  platform?: string
   queueId: number
   queueName: string
   gameLengthSeconds: number
