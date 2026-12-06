@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { NextRequest } from "next/server"
+
+const lookupMock = vi.fn()
+vi.mock("@/lib/participantLookup", () => ({
+  findParticipantByRiotId: (...args: unknown[]) => lookupMock(...args),
+}))
+
 import { GET } from "./route"
 
 function makeRequest(query: string) {
@@ -9,6 +15,18 @@ function makeRequest(query: string) {
 describe("GET /api/riot", () => {
   beforeEach(() => {
     vi.stubEnv("RIOT_API_KEY", "test-key")
+    lookupMock.mockReset()
+    lookupMock.mockResolvedValue({ alias: "Nico", twitch_username: null })
+  })
+
+  it("devuelve 404 sin consultar a Riot si el Riot ID no es de un participante registrado", async () => {
+    lookupMock.mockResolvedValue(null)
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+
+    const response = await GET(makeRequest("?gameName=Desconocido&tagLine=XYZ"))
+    expect(response.status).toBe(404)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   afterEach(() => {

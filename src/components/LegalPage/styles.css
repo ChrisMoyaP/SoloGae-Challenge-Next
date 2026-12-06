@@ -1,0 +1,104 @@
+/* ═════════ Páginas institucionales (reglamento, términos, privacidad) ═════════ */
+.sg-card.sg-legal {
+  /* Mismo marco y fondo que el banner superior (.sg-ranking-banner) y a todo el ancho
+     del contenedor, alineado con él. */
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(95deg, #0D1018 0%, rgba(21, 25, 35, 0.9) 55%, rgba(0, 229, 194, 0.14) 100%),
+    radial-gradient(circle at 80% 35%, rgba(124, 58, 237, 0.24), transparent 65%);
+  padding: 2.2rem 2.25rem;
+  line-height: 1.7;
+  font-size: 0.92rem;
+  color: rgba(245, 247, 250, 0.86);
+}
+
+.sg-legal-updated {
+  margin: 0 0 1.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.sg-legal-section + .sg-legal-section {
+  margin-top: 1.75rem;
+}
+
+.sg-legal-section {
+  scroll-margin-top: 90px;
+}
+
+.sg-legal h2 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+}
+
+.sg-legal h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+.sg-legal p {
+  margin: 0 0 0.75rem;
+}
+
+.sg-legal ul {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.sg-legal li + li {
+  margin-top: 0.35rem;
+}
+
+.sg-legal a {
+  color: var(--teal);
+}
+
+.sg-legal strong {
+  color: var(--ivory);
+}
+
+.sg-legal-pending {
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--bg3);
+  color: var(--text-muted);
+}
+
+.sg-legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.sg-legal-table th,
+.sg-legal-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sg-legal-table th {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.sg-legal-table-wrap {
+  overflow-x: auto;
+}
+
+@media (max-width: 860px) {
+  .sg-card.sg-legal {
+    padding: 1.6rem 1.35rem;
+  }
+}

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import sql from "@/lib/db"
+import { findParticipantByRiotId } from "@/lib/participantLookup"
 import { enforceRateLimit } from "@/lib/rateLimit"
 import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
@@ -68,6 +68,11 @@ export async function GET(req: NextRequest) {
   const { window: matchWindow } = computeIngestWindow(Date.now(), cfg)
   const cacheKey = eventCacheKey(`api:player:${gameName.toLowerCase()}#${tagLine.toLowerCase()}`, cfg)
   const result = await withServerCache(cacheKey, 180, async () => {
+    // Solo participantes registrados: se valida en la base ANTES de usar la clave de
+    // Riot, para que el endpoint no funcione como proxy abierto de la API.
+    const dbRow = await findParticipantByRiotId(gameName, tagLine)
+    if (!dbRow) return { _status: 404 as const }
+
     const accountRes = await fetch(
       `${AMERICAS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`,
       { headers: riotHeaders(), next: { revalidate: 300 } }
@@ -76,7 +81,7 @@ export async function GET(req: NextRequest) {
     if (!accountRes.ok)            return { _status: 502 as const }
     const account = await accountRes.json() as RiotAccount
 
-    const [leagueRes, matchIdsRes, dbRows] = await Promise.all([
+    const [leagueRes, matchIdsRes] = await Promise.all([
       fetch(
         `${LA2}/lol/league/v4/entries/by-puuid/${account.puuid}`,
         { headers: riotHeaders(), next: { revalidate: 120 } }
@@ -88,17 +93,10 @@ export async function GET(req: NextRequest) {
             { headers: riotHeaders(), next: { revalidate: 180 } }
           )
         : null,
-      sql`
-        SELECT alias, twitch_username
-        FROM participants
-        WHERE LOWER(game_name) = LOWER(${gameName}) AND LOWER(tag_line) = LOWER(${tagLine})
-        LIMIT 1
-      `,
     ])
 
     const leagueEntries: LeagueEntry[] = leagueRes.ok    ? await leagueRes.json()    : []
     const matchIds: string[]            = matchIdsRes?.ok ? await matchIdsRes.json() : []
-    const dbRow = dbRows[0] as { alias: string; twitch_username: string | null } | undefined
 
     const soloQ = leagueEntries.find((e) => e.queueType === "RANKED_SOLO_5x5") ?? null
 
@@ -180,8 +178,8 @@ export async function GET(req: NextRequest) {
         soloQ: soloQ
           ? { tier: soloQ.tier, rank: soloQ.rank, leaguePoints: soloQ.leaguePoints, wins: soloQ.wins, losses: soloQ.losses }
           : null,
-        alias:          dbRow?.alias          ?? null,
-        twitchUsername: dbRow?.twitch_username ?? null,
+        alias:          dbRow.alias          ?? null,
+        twitchUsername: dbRow.twitch_username ?? null,
         matches,
         topChamps,
       },
