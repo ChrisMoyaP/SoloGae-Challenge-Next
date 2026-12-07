@@ -32,3 +32,4 @@ next-env.d.ts
 
 # Modo simulación (pnpm dev:mock)
 /.next-mock/
+/.next-demo/

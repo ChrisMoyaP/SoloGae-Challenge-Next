@@ -1,5 +1,7 @@
 import type { MockMatchRow, MockParticipant } from "../../../mocks/types"
 import { activeStreams, liveRank, playedMatches, simNow, world } from "./store"
+import { DEMO_STREAMER } from "@/mock/demo"
+import { isDemoMode } from "@/mock/guard"
 
 /**
  * RF-84/88 — `fetch` del servidor en modo simulación.
@@ -193,6 +195,17 @@ function toUrl(input: RequestInfo | URL): URL | null {
   }
 }
 
+/** RF-101 — Única consulta real permitida en DEMO: el estado del canal de la demostración. */
+export function demoTwitchAllowed(url: URL): boolean {
+  if (url.protocol !== "https:") return false
+  if (url.hostname === "id.twitch.tv") return url.pathname === "/oauth2/token"
+  if (url.hostname !== "api.twitch.tv") return false
+  const key = url.pathname === "/helix/streams" ? "user_login" : url.pathname === "/helix/users" ? "login" : null
+  if (!key) return false
+  const logins = url.searchParams.getAll(key).map((l) => l.toLowerCase())
+  return logins.length > 0 && logins.every((l) => l === DEMO_STREAMER.twitch)
+}
+
 const blockedHosts = new Set<string>()
 
 export async function mockFetchResponse(input: RequestInfo | URL): Promise<Response | "passthrough"> {
@@ -203,15 +216,20 @@ export async function mockFetchResponse(input: RequestInfo | URL): Promise<Respo
 
   const isRiot = RIOT_HOST.test(host)
   const isTwitch = host === "api.twitch.tv" || host === "id.twitch.tv"
+  // RF-101: en DEMO, Twitch real solo para el canal de la demo (token + streams/users de flyypy).
+  if (isTwitch && isDemoMode()) {
+    if (demoTwitchAllowed(url)) return "passthrough"
+    throw new TypeError("Consulta de Twitch no permitida en el modo DEMO.")
+  }
   if (isRiot || isTwitch) {
     if (world().state.apiErrors) return json({ status: { message: "Error simulado", status_code: 503 } }, 503)
     return isRiot ? riotResponse(url) : twitchResponse(url)
   }
   if (!blockedHosts.has(host)) {
     blockedHosts.add(host)
-    console.warn(`[modo simulación] Acceso externo bloqueado: ${host}`)
+    console.warn(`[${isDemoMode() ? "modo DEMO" : "modo simulación"}] Acceso externo bloqueado: ${host}`)
   }
-  throw new TypeError(`Acceso externo bloqueado por el modo simulación (${host}).`)
+  throw new TypeError(`Acceso externo bloqueado por el modo ${isDemoMode() ? "DEMO" : "simulación"} (${host}).`)
 }
 
 interface FetchHolder {

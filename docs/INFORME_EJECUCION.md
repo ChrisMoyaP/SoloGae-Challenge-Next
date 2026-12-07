@@ -797,3 +797,67 @@ Orden y reglas: `docs/MIGRACIONES.md`.
 ## Estado de Git
 
 Sin commits, push, merge, Pull Requests ni despliegues. Todos los cambios quedan sin commit en `feature/automated-development-workflow`. No quedan servidores iniciados por este ciclo. Al cierre seguía activo en el puerto 3101 un `pnpm dev:mock` iniciado el 2026-12-06 a las 11:34, antes de este ciclo (probablemente la sesión de revisión manual). No se detuvo. Conviene reiniciarlo para que cargue los cambios del servidor y de la configuración.
+
+---
+
+# RF-101 — Despliegue temporal en modo DEMO · COMPLETADO (despliegue pendiente)
+
+> 2026-12-07. Guía de uso, Vercel, comprobación y desactivación: `docs/MODO_DEMO.md`.
+
+## Implementación (mínima, sin dependencias nuevas)
+
+- **Activación:** `isDemoMode()` en `src/mock/guard.ts`, solo `DEMO_MODE=true` del servidor. `isMockDataEnabled()` = simulación local **o** DEMO. Las restricciones de `pnpm dev:mock` no cambian: el panel, la API `/api/mock/*`, el reproductor simulado y el reloj ajustable siguen exigiendo `next dev` + `SOLOGAE_MOCK=1`.
+- **Datos:** mismo emulador SQL (`src/mock/server/sql.ts`) y mismos JSON. `src/lib/db.ts` e `instrumentation.ts` los activan también en DEMO, sin alternativa a Neon. Las rutas, los componentes y los cálculos son los reales.
+- **Flyypy** (`src/mock/demo.ts`, `applyDemoOverrides`): adapta a Racha Dorada (p04, LAS, 260 partidas, con stream).
+  - Alias, Riot ID `Flyypy#6969`, LA2 y canal `flyypy`, también en las listas de jugadores de las partidas.
+  - El resto queda sin canal (se conserva el marcador `RETIRADO`) y no hay streams ficticios.
+  - Los JSON no se modifican.
+- **Reloj determinista:** día 20 del torneo a la hora actual de Chile (`demoClockOffset`). Es el mismo en servidor (por `simNow`) y en navegador (script previo a la hidratación), sin estado compartido entre instancias. El vencimiento de la caché del servidor usa ahora el reloj real.
+- **Twitch** (`fetchInterceptor`: `demoTwitchAllowed`): solo el token y `helix/streams` / `helix/users` de `flyypy` salen a la red. Riot se responde con datos ficticios y el resto se bloquea.
+  - `/api/twitch/live` en DEMO: si Helix no responde o no hay credenciales, devuelve `status: "unverified"` con el canal de flyypy.
+  - La hora de inicio real del stream se traslada al reloj de la demo.
+  - Inicio muestra "Canal de Twitch · estado no verificado" sin espectadores, y la barra no lo cuenta como en directo.
+- **Bloqueos** (`src/lib/demoGuard.ts` + `middleware.ts`):
+  - 403 para setup, snapshot, ingesta/cron, depuración, `/api/admin/*` y cualquier escritura;
+  - 404 para `/admin/*` y `/api/mock/*`.
+- **Visual** (`app/layout.tsx`): indicador `DemoBadge` "DEMO · Datos de prueba", `robots: noindex`; sin panel.
+- **Build** (`next.config.ts`, solo con `DEMO_MODE=true`):
+  - periodo, nombre y pagos del torneo ficticio en `NEXT_PUBLIC_*`, sin tocar las variables oficiales;
+  - inclusión de `mocks/data/*.json` en las funciones;
+  - `X-Robots-Tag`.
+  - Sin DEMO: exclusión explícita de `mocks/**` del artefacto del servidor. El trazado ya los incluía por la lectura del modo simulación, aunque nunca se servían. La exclusión de Next no actúa con rutas de Windows; la lógica se verificó con rutas Linux, que son las del build de Vercel.
+- **Local:** `pnpm demo:build` / `pnpm demo:start` (`scripts/demo-local.mjs`). Carpeta `.next-demo/`, puerto 3102, Neon y Riot inertes, sin modificar `.env*`.
+
+## Validación
+
+| Verificación | Resultado |
+|---|---|
+| `pnpm typecheck` / `lint` / `lint:e2e` | 0 errores |
+| `pnpm test` | **464 aprobadas / 79 archivos** (+13: `src/mock/demo.test.ts`, `src/lib/demoGuard.test.ts`, `src/mock/server/demoRoutes.test.ts`) |
+| Build DEMO (`pnpm demo:build`) | OK; los 8 JSON quedan en las 23 funciones de API; nada en `public/` ni en `.next-demo/static` |
+| Build normal (`pnpm build:isolated`) + `mock:check-bundle` | OK; sin rastros de la simulación en el código público |
+| `pnpm test:e2e:demo` (nuevo, headless, 1 worker, sin internet en el navegador) | **6 aprobadas** (escritorio + móvil) |
+| `pnpm test:e2e` / `pnpm test:e2e:mock` (regresión) | 71 aprobadas · 11 omitidas / 45 aprobadas · 7 omitidas |
+| `pnpm audit --prod` | 0 vulnerabilidades |
+
+**Comprobaciones específicas:**
+
+- **Aislamiento de Neon:** con `DEMO_MODE=true` y un `DATABASE_URL` ficticio, `neon()` nunca se llama.
+- **Aislamiento de Riot:** ninguna solicitud llega a la red al recorrer ranking, desafíos y perfil.
+- **Bloqueos:** 403 en setup, snapshot, ingesta, depuración, importador, simulador (POST) y POST público; 404 en `/admin/importar-participantes`, `/api/mock/state` y `/mocks/data/participants.json`.
+- **Reproductor:** `player.twitch.tv`, `channel=flyypy`, `muted=true`, `autoplay=true`, `parent=localhost`, proporción 16:9, un único canal en la lista.
+- **Twitch real:** con las credenciales de `.env.local`, el servidor DEMO local consultó solo `flyypy` en Helix y recibió su estado real (estaba en directo durante la prueba).
+- **Evidencias:** `evidencias/capturas/RF-101/{desktop,mobile}/` (inicio, ranking, desafíos, perfil de Flyypy).
+
+## Decisiones tomadas
+
+- Participante adaptado: Racha Dorada (LAS, con stream y muchas partidas), que encabeza Mejor Racha en la demo.
+- Día mostrado: 20 de 32, avanzando con la hora real de Chile. Cada medianoche vuelve al inicio del día 20.
+- Nombre del evento en la DEMO: "SoloGae 2 · Demo". Pozo con los 16 pagos confirmados ficticios.
+- Se recomienda un proyecto de Vercel aparte para no tocar las variables de producción.
+
+## Limitaciones
+
+- Una URL de Twitch con otro `parent` no se puede probar sin desplegar: queda en la checklist de `docs/MODO_DEMO.md` (punto 4).
+- El despliegue, el commit y el push no se realizaron.
+- Sin migraciones; no se modificaron `.env*`; no se probó contra bases reales.

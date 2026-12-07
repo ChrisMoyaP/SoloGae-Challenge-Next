@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit } from "@/lib/rateLimit"
-import { isMockServerEnabled } from "@/mock/guard"
+import { isDemoMode, isMockServerEnabled } from "@/mock/guard"
+import { demoBlock } from "@/lib/demoGuard"
 
 const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug"]
-
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const mock = isMockServerEnabled()
+  const demo = isDemoMode()
+
+  if (demo) {
+    const blocked = demoBlock(pathname, req.method)
+    if (blocked) return blocked
+  }
+  // Páginas /admin fuera de la DEMO: sin cambios (el matcher las incluye solo para la DEMO).
+  if (!pathname.startsWith("/api/")) return NextResponse.next()
 
   // RF-88: las rutas del simulador no existen fuera de `pnpm dev:mock`.
   if (pathname === "/api/mock" || pathname.startsWith("/api/mock/")) {
@@ -59,11 +67,12 @@ export function middleware(req: NextRequest) {
   // Simulación: los datos cambian al mover la fecha o el escenario; el navegador no debe reutilizar
   // respuestas (stale-while-revalidate mostraría datos del escenario anterior).
   if (mock) response.headers.set("Cache-Control", "no-store")
+  if (demo) response.headers.set("X-Robots-Tag", "noindex, nofollow")
   response.headers.set("X-RateLimit-Limit", String(res.limit))
   response.headers.set("X-RateLimit-Remaining", String(res.remaining))
   return response
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: ["/api/:path*", "/admin/:path*", "/admin"],
 }

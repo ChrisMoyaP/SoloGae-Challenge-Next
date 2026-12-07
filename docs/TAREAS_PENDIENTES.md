@@ -164,3 +164,13 @@ Restante = pozo − Campeón − Perseverancia − El Constante. Pozo = pagos co
 | 15 | RF-82 | Optimizar consultas del ranking | Alta | RF-76 | COMPLETADO |
 | 16 | RF-78 | Consistencia del esquema de base de datos | Media-Alta | RF-75 | COMPLETADO (migraciones propuestas, no aplicadas) |
 | 17 | — | Validación integral final del tercer ciclo | Alta | todos | COMPLETADO |
+
+---
+
+# RF-101 — Despliegue temporal en modo DEMO
+
+> 2026-12-07, rama `feature/automated-development-workflow`. Guía: `docs/MODO_DEMO.md`. Detalle: `docs/INFORME_EJECUCION.md` (sección "RF-101").
+
+| # | ID | Título | Prioridad | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | RF-101 | Modo DEMO desplegable en Vercel (datos ficticios, solo lectura, Flyypy con Twitch real) | Alta | Simulación, tercer ciclo | COMPLETADO (despliegue pendiente: lo realiza el usuario) |
