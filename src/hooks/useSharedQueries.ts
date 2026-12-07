@@ -8,6 +8,9 @@ import type { PlayerProfileData } from "@/types/PlayerProfile"
 import type { PlayerSnapshots } from "@/types/Snapshot"
 import type { LiveGamesResponse } from "@/types/LiveGame"
 import { getEventConfig } from "@/constants/events"
+import type { ChallengesResponse } from "@/types/Challenges"
+import type { PlayerHistoryResponse } from "@/types/PlayerHistory"
+import type { TwitchLiveResponse } from "@/types/TwitchLive"
 
 export interface TournamentPlayer {
   gameName: string; tagLine: string; alias: string; position: number; rankValue: number
@@ -31,7 +34,10 @@ export const queryKeys = {
   snapshots: () => ["snapshots", period()] as const,
   player: (gameName: string, tagLine: string) => ["player", period(), gameName, tagLine] as const,
   tournamentStats: () => ["tournament-stats", period()] as const,
+  challenges: () => ["challenges", period()] as const,
+  playerHistory: (gameName: string, tagLine: string) => ["player-history", period(), gameName.toLowerCase(), tagLine.toLowerCase()] as const,
   liveGames: ["live-games"] as const,
+  twitchLive: ["twitch-live"] as const,
 }
 
 const SNAPSHOTS_STORAGE_PREFIX = "sologae:query:snapshots"
@@ -116,5 +122,38 @@ export function useLiveGamesQuery() {
     staleTime: 25_000,
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
+  })
+}
+
+/** Clasificaciones de desafíos (Mejor racha, Mejor KDA) desde la base. RF-17/RF-19. */
+export function useChallengesQuery() {
+  return useQuery({ queryKey: queryKeys.challenges(), queryFn: ({ signal }) => fetchApi<ChallengesResponse>("/api/challenges", signal), staleTime: 2 * 60_000 })
+}
+
+/** Partidas y snapshots almacenados de un participante para los gráficos históricos (RF-58/59). */
+export function usePlayerHistoryQuery(gameName: string, tagLine: string) {
+  return useQuery({
+    queryKey: queryKeys.playerHistory(gameName, tagLine),
+    queryFn: ({ signal }) => fetchApi<PlayerHistoryResponse>(`/api/player/history?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}`, signal),
+    staleTime: 2 * 60_000,
+  })
+}
+
+/** Intervalo de consulta de transmisiones (RF-73: entre 60 y 120 s). */
+export const TWITCH_LIVE_POLL_MS = 90_000
+
+/**
+ * Transmisiones en directo (RF-73). Una sola consulta compartida por Navbar, panel de streams
+ * e Inicio; se pausa con la pestaña oculta y se refresca al volver.
+ */
+export function useTwitchLiveQuery() {
+  return useQuery({
+    queryKey: queryKeys.twitchLive,
+    queryFn: ({ signal }) => fetchApi<TwitchLiveResponse>("/api/twitch/live", signal),
+    staleTime: 60_000,
+    refetchInterval: TWITCH_LIVE_POLL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: 1,
   })
 }

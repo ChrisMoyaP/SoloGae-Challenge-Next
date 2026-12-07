@@ -1,0 +1,26 @@
+[
+  {
+    "id": "sanction-0001",
+    "participantId": "00000000-0000-4000-8000-0013c3786454",
+    "kind": "warning",
+    "reason": "Flameo en el chat de partida (primera infracción ordinaria).",
+    "startsAt": "2027-01-21T03:00:00.000Z",
+    "endsAt": null
+  },
+  {
+    "id": "sanction-0002",
+    "participantId": "00000000-0000-4000-8000-001664032cfb",
+    "kind": "suspension",
+    "reason": "Reincidencia en conducta tóxica: suspensión de dos días.",
+    "startsAt": "2027-02-03T03:00:00.000Z",
+    "endsAt": "2027-02-05T03:00:00.000Z"
+  },
+  {
+    "id": "sanction-0003",
+    "participantId": "00000000-0000-4000-8000-001784534ea2",
+    "kind": "disqualification",
+    "reason": "Manipulación de resultados comprobada.",
+    "startsAt": "2027-02-08T03:00:00.000Z",
+    "endsAt": null
+  }
+]

@@ -193,6 +193,32 @@ export function formatEventDateTime(date: Date): string {
   return `${formatEventDate(date)} ${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`
 }
 
+/** "21:30" — hora del torneo (RF-83). */
+export function formatEventTime(date: Date | number): string {
+  const p = getZonedParts(typeof date === "number" ? new Date(date) : date)
+  return `${pad2(p.hour)}:${pad2(p.minute)}`
+}
+
+/** "23 nov." — día y mes en la zona del torneo (RF-83). */
+export function formatEventDayMonth(date: Date | number): string {
+  const p = getZonedParts(typeof date === "number" ? new Date(date) : date)
+  return `${p.day} ${MONTHS_ES[p.month - 1]}`
+}
+
+/** "23 nov., 21:30" — fecha y hora de una partida en la zona del torneo (RF-83). */
+export function formatEventShortDateTime(date: Date | number): string {
+  return `${formatEventDayMonth(date)}, ${formatEventTime(date)}`
+}
+
+/**
+ * "23 nov." para una fecha calendario YYYY-MM-DD (ya expresada en la zona del torneo, p. ej.
+ * snapshot_date). No convierte zonas: no depende del navegador ni del servidor.
+ */
+export function formatCalendarDayMonth(isoDate: string): string {
+  const [, m, d] = isoDate.split("-").map(Number)
+  return m && d ? `${d} ${MONTHS_ES[m - 1]}` : isoDate
+}
+
 /** "23 nov. 2026 – 30 nov. 2026 23:59:59" (fin = último instante incluido). */
 export function formatEventRange(cfg: EventConfig): string {
   return `${formatEventDate(cfg.start)} – ${formatEventDateTime(getEventLastInstant(cfg))}`
@@ -207,6 +233,27 @@ export function getEventSnapshotDateRange(cfg: EventConfig): { from: string; to:
     from: toEventDateString(cfg.start),
     to: toEventDateString(getEventLastInstant(cfg)),
   }
+}
+
+/** Suma días a una fecha de calendario YYYY-MM-DD (sin zona horaria: aritmética de calendario). */
+export function addCalendarDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+/** Días de snapshots que promedia la predicción (RF-80). */
+export const PREDICTION_WINDOW_DAYS = 7
+
+/**
+ * RF-80 — Ventana de la predicción: exactamente los últimos 7 días de calendario (hora de Chile),
+ * incluido el día de referencia, recortada al periodo del torneo. El día de referencia es "hoy"
+ * o, si el torneo ya terminó, su último día. Antes del inicio la ventana queda vacía (from > to).
+ */
+export function getPredictionSnapshotWindow(today: string, cfg: EventConfig): { from: string; to: string } {
+  const event = getEventSnapshotDateRange(cfg)
+  const to = today < event.to ? today : event.to
+  const sevenBack = addCalendarDays(to, -(PREDICTION_WINDOW_DAYS - 1))
+  return { from: sevenBack > event.from ? sevenBack : event.from, to }
 }
 
 /** Prefija una clave de caché con el periodo para no mezclar datos de torneos distintos. */

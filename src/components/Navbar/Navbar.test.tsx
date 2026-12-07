@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { render, screen, cleanup } from "@testing-library/react"
+import { render as rtlRender, screen, cleanup } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import type { ReactElement } from "react"
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -9,6 +11,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/RightPanel", () => ({ default: () => null }))
 
 import Navbar from "./index"
+
+// RF-73: la Navbar usa la consulta compartida de transmisiones (React Query).
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
 
 describe("Navbar (RF-03: sitio público sin login)", () => {
   beforeEach(() => {

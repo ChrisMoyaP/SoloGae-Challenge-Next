@@ -11,8 +11,9 @@ import {
   validateMatchDetail,
 } from "./matchDetail"
 import { DeadlineReachedError, type RiotClient } from "./riotClient"
+import { recordSyncResults, type SyncErrorCode } from "@/lib/syncStatus"
 
-const AMERICAS = "https://americas.api.riotgames.com"
+import { accountRouteHost, matchHostForMatchId, matchRouteHost, resolvePlatform, type PlatformId } from "@/constants/regions"
 /** Tope defensivo de páginas por participante (100 ids c/u) para evitar bucles. */
 const MAX_PAGES_PER_PARTICIPANT = 50
 
@@ -22,12 +23,14 @@ interface ParticipantForIngest {
   game_name: string
   tag_line: string
   puuid: string | null
+  region?: string | null
 }
 
 interface PendingRow {
   participantId: string
   alias: string
   puuid: string
+  platform: PlatformId
 }
 
 class RiotListError extends Error {
@@ -50,7 +53,7 @@ function emptyRejected(): Record<MatchRejectReason, number> {
 
 async function resolvePuuid(riot: RiotClient, p: ParticipantForIngest): Promise<string | null> {
   const res = await riot.get(
-    `${AMERICAS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(p.game_name)}/${encodeURIComponent(p.tag_line)}`,
+    `${accountRouteHost(resolvePlatform(p.region))}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(p.game_name)}/${encodeURIComponent(p.tag_line)}`,
   )
   if (!res.ok) return null
   const account = (await res.json()) as { puuid?: unknown }
@@ -62,12 +65,13 @@ async function listAllMatchIds(
   riot: RiotClient,
   puuid: string,
   window: { startTime: number; endTime: number },
+  platform: PlatformId,
 ): Promise<string[]> {
   const all: string[] = []
   for (let page = 0; page < MAX_PAGES_PER_PARTICIPANT; page++) {
     const start = page * MATCH_IDS_PAGE_SIZE
     const res = await riot.get(
-      `${AMERICAS}/lol/match/v5/matches/by-puuid/${encodeURIComponent(puuid)}/ids` +
+      `${matchRouteHost(platform)}/lol/match/v5/matches/by-puuid/${encodeURIComponent(puuid)}/ids` +
         `?queue=${SOLOQ_QUEUE_ID}&type=ranked&startTime=${window.startTime}&endTime=${window.endTime}` +
         `&start=${start}&count=${MATCH_IDS_PAGE_SIZE}`,
     )
@@ -147,7 +151,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   }
 
   const participants = (await sql`
-    SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid
+    SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region
     FROM participants p
     LEFT JOIN LATERAL (
       SELECT MAX(game_start_timestamp) AS last_ts
@@ -162,22 +166,31 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   // ── Fase 1: listar ids y calcular faltantes ──
   const needs = new Map<string, PendingRow[]>()
   let deadlineHit = false
+  // RF-75: resultado por participante (solo quienes tuvieron un intento real).
+  const sync = new Map<string, { attemptMs: number; error: SyncErrorCode | null }>()
+  const fail = (id: string, error: SyncErrorCode) => {
+    const entry = sync.get(id)
+    if (entry && entry.error === null) entry.error = error
+  }
 
   for (let i = 0; i < participants.length; i++) {
     const p = participants[i]
+    sync.set(p.id, { attemptMs: clock(), error: null })
     try {
+      const platform = resolvePlatform(p.region)
       let puuid = p.puuid
       if (!puuid) {
         puuid = await resolvePuuid(riot, p)
         if (!puuid) {
           report.participants.failed++
           report.errors.push(`${p.alias}: no se pudo resolver el PUUID`)
+          fail(p.id, "puuid_unresolved")
           continue
         }
         await sql`UPDATE participants SET puuid = ${puuid} WHERE id = ${p.id}`
       }
 
-      const listed = await listAllMatchIds(riot, puuid, window)
+      const listed = await listAllMatchIds(riot, puuid, window, platform)
       const existingRows = (await sql`
         SELECT match_id FROM match_participants WHERE participant_id = ${p.id}
       `) as { match_id: string }[]
@@ -187,7 +200,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       report.matches.alreadyStored += listed.length - missing.length
       for (const matchId of missing) {
         const list = needs.get(matchId) ?? []
-        list.push({ participantId: p.id, alias: p.alias, puuid })
+        list.push({ participantId: p.id, alias: p.alias, puuid, platform })
         needs.set(matchId, list)
       }
       report.participants.processed++
@@ -195,9 +208,11 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (err instanceof DeadlineReachedError) {
         deadlineHit = true
         report.participants.pending = participants.slice(i).map((x) => x.alias)
+        sync.delete(p.id) // no alcanzó a revisarse: no es un intento completo
         break
       }
       report.participants.failed++
+      fail(p.id, err instanceof RiotListError ? "list_failed" : "unexpected")
       if (err instanceof RiotListError) {
         report.errors.push(
           `${p.alias}: no se pudo listar partidas${err.status ? ` (HTTP ${err.status})` : " (respuesta inválida)"}`,
@@ -217,10 +232,11 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
 
     let detail: unknown
     try {
-      const res = await riot.get(`${AMERICAS}/lol/match/v5/matches/${encodeURIComponent(matchId)}`)
+      const res = await riot.get(`${matchHostForMatchId(matchId, rows[0]?.platform)}/lol/match/v5/matches/${encodeURIComponent(matchId)}`)
       if (!res.ok) {
         report.matches.recoverableFailures += rows.length
         report.errors.push(`${matchId}: detalle no disponible (HTTP ${res.status}), se reintentará`)
+        for (const r of rows) fail(r.participantId, "detail_pending")
         continue
       }
       detail = await res.json()
@@ -228,11 +244,13 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (err instanceof DeadlineReachedError) {
         deadlineHit = true
         report.matches.pending = ordered.slice(i).reduce((acc, id) => acc + (needs.get(id)?.length ?? 0), 0)
+        for (const id of ordered.slice(i)) for (const r of needs.get(id) ?? []) fail(r.participantId, "detail_pending")
         break
       }
       console.error("[ingest-matches] Error obteniendo detalle", matchId, err)
       report.matches.recoverableFailures += rows.length
       report.errors.push(`${matchId}: error de red al obtener el detalle, se reintentará`)
+      for (const r of rows) fail(r.participantId, "detail_pending")
       continue
     }
 
@@ -249,11 +267,15 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         console.error("[ingest-matches] Error guardando partida", matchId, row.alias, err)
         report.matches.recoverableFailures++
         report.errors.push(`${row.alias}: no se pudo guardar ${matchId}, se reintentará`)
+        fail(row.participantId, "save_failed")
       }
     }
   }
 
   report.incomplete = deadlineHit
+  report.syncStatus = await recordSyncResults(
+    [...sync.entries()].map(([participantId, r]) => ({ participantId, attemptMs: r.attemptMs, ok: r.error === null, error: r.error })),
+  )
   report.durationMs = clock() - startedAt
   return report
 }

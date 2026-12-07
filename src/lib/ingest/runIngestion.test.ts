@@ -5,9 +5,11 @@ import { createRiotClient, type RiotClientState } from "./riotClient"
 // ===== DB en memoria =====
 interface StoredRow { match_id: string; participant_id: string; game_start_timestamp: number }
 const db = {
-  participants: [] as { id: string; alias: string; game_name: string; tag_line: string; puuid: string | null }[],
+  participants: [] as { id: string; alias: string; game_name: string; tag_line: string; puuid: string | null; region?: string | null }[],
   matches: [] as StoredRow[],
   hideExistingFor: new Set<string>(),
+  /** RF-75: filas de participant_sync_status; null = tabla inexistente (migración sin aplicar). */
+  sync: new Map<string, { attempt: string; success: string | null; error: string | null }>() as Map<string, { attempt: string; success: string | null; error: string | null }> | null,
 }
 const sqlMock = vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
   const q = strings.join("?")
@@ -27,6 +29,13 @@ const sqlMock = vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
     if (db.matches.some((m) => m.match_id === matchId && m.participant_id === pid)) return Promise.resolve([])
     db.matches.push({ match_id: matchId, participant_id: pid, game_start_timestamp: ts })
     return Promise.resolve([{ match_id: matchId }])
+  }
+  if (q.includes("INSERT INTO participant_sync_status")) {
+    if (!db.sync) return Promise.reject(Object.assign(new Error("relation does not exist"), { code: "42P01" }))
+    const [pid, attempt, success, error] = values as [string, string, string | null, string | null]
+    const prev = db.sync.get(pid)
+    db.sync.set(pid, { attempt, success: success ?? prev?.success ?? null, error })
+    return Promise.resolve([])
   }
   throw new Error(`Query inesperada: ${q}`)
 })
@@ -125,6 +134,7 @@ beforeEach(() => {
   ]
   db.matches = []
   db.hideExistingFor = new Set()
+  db.sync = new Map()
   riotMatches = []
   detailFailures = new Map()
   fetchLog = []
@@ -284,5 +294,87 @@ describe("runIngestion", () => {
     const r = await run()
     expect(r.participants.processed).toBe(1)
     expect(db.participants[0].puuid).toBe("resolved-puuid")
+  })
+
+  it("RF-02: usa el enrutamiento regional de cada participante (multirregión)", async () => {
+    db.participants = [
+      { id: "p1", alias: "Ana", game_name: "Ana", tag_line: "LAS", puuid: "puuid-ana", region: "LA2" },
+      { id: "p3", alias: "Eve", game_name: "Eve", tag_line: "EUW", puuid: "puuid-eve", region: "EUW1" },
+      { id: "p4", alias: "Kim", game_name: "Kim", tag_line: "KR1", puuid: null, region: "KR" },
+      { id: "p5", alias: "Leo", game_name: "Leo", tag_line: "OCE", puuid: "puuid-leo", region: "OC1" },
+    ]
+    riotMatches = [
+      match(1, ["puuid-ana"]),
+      { id: "EUW1_5", ts: START + 5 * 60_000, puuids: ["puuid-eve"] },
+      { id: "KR_7", ts: START + 7 * 60_000, puuids: ["resolved-puuid"] },
+      { id: "OC1_9", ts: START + 9 * 60_000, puuids: ["puuid-leo"] },
+    ]
+    const r = await run()
+    expect(r.matches.inserted).toBe(4)
+    const lists = fetchLog.filter((u) => u.includes("/ids?"))
+    expect(lists.some((u) => u.startsWith("https://americas.api.riotgames.com/") && u.includes("puuid-ana"))).toBe(true)
+    expect(lists.some((u) => u.startsWith("https://europe.api.riotgames.com/") && u.includes("puuid-eve"))).toBe(true)
+    expect(lists.some((u) => u.startsWith("https://asia.api.riotgames.com/") && u.includes("resolved-puuid"))).toBe(true)
+    expect(lists.some((u) => u.startsWith("https://sea.api.riotgames.com/") && u.includes("puuid-leo"))).toBe(true)
+    // Detalle según el prefijo del matchId; account-v1 de KR por ASIA.
+    expect(fetchLog).toContain("https://europe.api.riotgames.com/lol/match/v5/matches/EUW1_5")
+    expect(fetchLog).toContain("https://asia.api.riotgames.com/lol/match/v5/matches/KR_7")
+    expect(fetchLog).toContain("https://sea.api.riotgames.com/lol/match/v5/matches/OC1_9")
+    expect(fetchLog.some((u) => u.startsWith("https://asia.api.riotgames.com/riot/account/v1/"))).toBe(true)
+  })
+
+  it("RF-02: participantes sin región (datos anteriores) siguen usando LAS/AMERICAS", async () => {
+    riotMatches = [match(1, ["puuid-ana"])]
+    await run()
+    expect(fetchLog.every((u) => u.startsWith("https://americas.api.riotgames.com/"))).toBe(true)
+  })
+})
+
+describe("RF-75 registro de sincronización por participante", () => {
+  it("éxito: registra intento y éxito; un participante sin partidas nuevas también queda sincronizado", async () => {
+    riotMatches = [match(1, ["puuid-ana"])]
+    const r = await run()
+    expect(r.syncStatus).toBe("recorded")
+    expect(db.sync!.get("p1")).toMatchObject({ error: null })
+    expect(db.sync!.get("p1")!.success).toBe(db.sync!.get("p1")!.attempt)
+    expect(db.sync!.get("p2")).toMatchObject({ error: null }) // Bob no jugó: igual está actualizado
+  })
+
+  it("error de detalle: intento con error y conserva el último éxito anterior", async () => {
+    riotMatches = [match(1, ["puuid-ana"])]
+    await run()
+    const firstSuccess = db.sync!.get("p1")!.success
+    riotMatches.push(match(2, ["puuid-ana"]))
+    detailFailures.set("LA2_2", [500])
+    clockMs += 3_600_000
+    await run()
+    const ana = db.sync!.get("p1")!
+    expect(ana.error).toBe("detail_pending")
+    expect(ana.success).toBe(firstSuccess)
+    expect(ana.attempt).not.toBe(firstSuccess)
+    expect(db.sync!.get("p2")!.error).toBeNull()
+  })
+
+  it("PUUID irresoluble → puuid_unresolved; sin mensajes de Riot en el registro", async () => {
+    db.participants.push({ id: "p3", alias: "Sin", game_name: "Sin", tag_line: "LAS", puuid: null })
+    riotMatches = []
+    const r = await runIngestion({
+      cfg, nowMs: NOW, clock: () => clockMs,
+      riot: createRiotClient({
+        deadlineMs: clockMs + 600_000, minIntervalMs: 0, now: () => clockMs, sleep: async () => {}, state: { lastRequestAt: 0 },
+        fetchImpl: (async (input: RequestInfo | URL) => (String(input).includes("by-riot-id") ? jsonResponse({}, 404) : fakeFetch(input))) as typeof fetch,
+      }),
+    })
+    expect(r.participants.failed).toBe(1)
+    expect(db.sync!.get("p3")).toMatchObject({ success: null, error: "puuid_unresolved" })
+  })
+
+  it("migración sin aplicar: la ingesta termina igual e informa table_missing", async () => {
+    db.sync = null
+    riotMatches = [match(1, ["puuid-ana"])]
+    const r = await run()
+    expect(r.status).toBe("ok")
+    expect(r.matches.inserted).toBe(1)
+    expect(r.syncStatus).toBe("table_missing")
   })
 })

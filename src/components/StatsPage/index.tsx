@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import type { TopsResponse, BestDaysResponse, TopEntry, DayDelta } from "@/types/Stats"
 import type { CoincidenciasResponse, DuelPair, RecentCoincidenceMatch } from "@/types/Coincidencias"
 import { buildPlayerUrl } from "@/utils/playerUrl"
+import { formatCalendarDayMonth, formatEventShortDateTime } from "@/constants/events"
 import "./styles.css"
 
 const STAT_CARDS: {
@@ -20,17 +21,9 @@ const STAT_CARDS: {
   { key: "kda",         title: "KDA",         subtitle: "Kills + Asist. / Muertes", format: (v) => v.toFixed(2) },
 ]
 
-function formatShortDate(iso: string): string {
-  const [y, m, d] = iso.split("-")
-  const date = new Date(Number(y), Number(m) - 1, Number(d))
-  return date.toLocaleDateString("es-AR", { day: "numeric", month: "short" })
-}
-
-function formatDateTime(ts: number): string {
-  const d = new Date(ts)
-  return d.toLocaleDateString("es-AR", { day: "numeric", month: "short" }) +
-    ", " + d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
-}
+// Fechas en la zona horaria del torneo (no la del navegador). RF-59, RF-83: helpers centrales.
+const formatShortDate = formatCalendarDayMonth
+const formatDateTime = formatEventShortDateTime
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60)
@@ -188,7 +181,7 @@ export default function StatsPage() {
       <section className="stats-section">
         <h2 className="stats-section-title">
           Mejores días
-          <span className="stats-section-hint">Quién más ganó (o perdió) en un solo día, y qué día fue</span>
+          <span className="stats-section-hint">Mayor variación de rango en un solo día</span>
         </h2>
 
         <div className="day-tabs">
@@ -196,13 +189,13 @@ export default function StatsPage() {
             className={`day-tab${daysTab === "subidas" ? " active" : ""}`}
             onClick={() => setDaysTab("subidas")}
           >
-            Subidones
+            Mayores subidas
           </button>
           <button
             className={`day-tab${daysTab === "bajadas" ? " active" : ""}`}
             onClick={() => setDaysTab("bajadas")}
           >
-            Bajones
+            Mayores bajadas
           </button>
         </div>
 
@@ -215,13 +208,13 @@ export default function StatsPage() {
             ))}
           </ol>
         )}
-        <p className="stats-footnote">Diferencia de elo entre el cierre de un día y el del anterior.</p>
+        <p className="stats-footnote">Diferencia de puntaje de rango entre el registro de un día y el del día anterior.</p>
       </section>
 
       <section className="stats-section">
         <h2 className="stats-section-title">
           Coincidencias
-          <span className="stats-section-hint">Cuando dos o más participantes caen en la misma partida</span>
+          <span className="stats-section-hint">Partidas en las que coincidieron dos o más participantes</span>
         </h2>
 
         <div className="coincidencias-counter">

@@ -8,29 +8,45 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "db:verify": "node scripts/testing-db/verify-target.mjs",
+    "db:migrate:testing": "node scripts/testing-db/apply-migrations.mjs",
+    "db:check-leftovers": "node scripts/testing-db/check-leftovers.mjs",
+    "build:isolated": "node scripts/build-isolated.mjs",
+    "mock:generate": "node mocks/generate.ts",
+    "dev:mock": "node scripts/dev-mock.mjs",
+    "test:e2e:mock": "playwright test --config playwright.mock.config.ts",
+    "mock:check-bundle": "node scripts/mock/check-bundle.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint:e2e": "next lint --dir tests --file playwright.config.ts --file playwright.mock.config.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:desktop": "playwright test --project=desktop",
+    "test:e2e:mobile": "playwright test --project=mobile",
+    "validate": "pnpm typecheck && pnpm lint && pnpm lint:e2e && pnpm test && pnpm build && pnpm test:e2e"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
     "@tanstack/react-query": "^5.104.4",
-    "next": "^15.2.3",
+    "next": "^15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^3.7.0",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^22.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.5",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.2.3",
+    "eslint-config-next": "^15.5.29",
     "jsdom": "^29.1.1",
     "typescript": "^5.7.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }

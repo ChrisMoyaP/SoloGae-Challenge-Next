@@ -21,3 +21,14 @@ dist/
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright / evidencias E2E (artefactos generados; se conserva la estructura)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/evidencias/*
+!/evidencias/README.md
+
+# Modo simulación (pnpm dev:mock)
+/.next-mock/

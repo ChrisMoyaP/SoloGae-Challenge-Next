@@ -4,11 +4,8 @@ import type { LiveGame, LiveGamePlayer } from "@/types/LiveGame"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { getDataDragonDataUrl } from "@/utils/dataDragon"
 
-const LA2 = "https://la2.api.riotgames.com"
-
-function riotHeaders() {
-  return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
-}
+import { resolvePlatform } from "@/constants/regions"
+import { fetchActiveGame } from "@/lib/spectator"
 
 const QUEUE_NAMES: Record<number, string> = {
   420: "Ranked Solo/Duo",
@@ -40,46 +37,28 @@ interface ParticipantDB {
   game_name: string
   tag_line: string
   puuid: string | null
-}
-
-interface SpectatorParticipant {
-  puuid: string
-  championId: number
-  teamId: number
-  spell1Id: number
-  spell2Id: number
-  riotId?: string
-}
-
-interface SpectatorGame {
-  gameId: number
-  gameQueueConfigId: number
-  gameLength: number
-  gameStartTime: number
-  participants: SpectatorParticipant[]
+  region: string | null
 }
 
 export async function GET() {
   const games = await withServerCache("api:riot:live-games", 45, async () => {
     const rows = await sql`
-      SELECT alias, game_name, tag_line, puuid FROM participants WHERE active = true
+      SELECT p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region FROM participants p WHERE p.active = true
     ` as ParticipantDB[]
 
     const champMap = await getChampionMap()
-    const gamesById = new Map<number, LiveGame>()
+    // Clave plataforma:gameId: los gameId no son únicos entre servidores distintos.
+    const gamesById = new Map<string, LiveGame>()
 
     await mapWithConcurrency(rows, 4, async (p) => {
-      if (!p.puuid) return
-
       try {
-        const res = await fetch(
-          `${LA2}/lol/spectator/v5/active-games/by-summoner/${p.puuid}`,
-          { headers: riotHeaders(), next: { revalidate: 30 } }
-        )
-        if (!res.ok) return
-        const game = await res.json() as SpectatorGame
+        const platform = resolvePlatform(p.region)
+        // RF-77: consulta compartida con ranking y active-game (caché de 30 s por PUUID).
+        const game = await fetchActiveGame(p.puuid, platform)
+        if (!game) return
 
-        if (!gamesById.has(game.gameId)) {
+        const gameKey = `${platform}:${game.gameId}`
+        if (!gamesById.has(gameKey)) {
           const players: LiveGamePlayer[] = game.participants.map((sp) => ({
             puuid:         sp.puuid,
             riotId:        sp.riotId ?? null,
@@ -92,8 +71,9 @@ export async function GET() {
             trackedAlias:  null,
           }))
 
-          gamesById.set(game.gameId, {
+          gamesById.set(gameKey, {
             gameId:            game.gameId,
+            platform,
             queueId:           game.gameQueueConfigId,
             queueName:         QUEUE_NAMES[game.gameQueueConfigId] ?? "Partida",
             gameLengthSeconds: game.gameLength,
@@ -103,7 +83,7 @@ export async function GET() {
           })
         }
 
-        const entry = gamesById.get(game.gameId)!
+        const entry = gamesById.get(gameKey)!
         const player = entry.players.find((pl) => pl.puuid === p.puuid)
         if (player) {
           player.isTracked = true

@@ -780,3 +780,34 @@
     margin-left: 0;
   }
 }
+/* RF-03: servidor del participante en el ranking unificado */
+.region-chip {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+
+/* RF-92 — Participante sin derecho a premios (descalificado, retirado o sin derecho). */
+.admin-status-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 107, 107, 0.12);
+  color: var(--coral, #ff6b6b);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: middle;
+}

@@ -1,0 +1,232 @@
+/* RF-04 — Importación de participantes (administración) */
+
+.pimp {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.pimp-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.8rem;
+  color: var(--ivory);
+}
+
+.pimp-desc,
+.pimp-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.pimp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pimp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pimp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.pimp-field input[type="password"],
+.pimp-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--bg3);
+  color: var(--ivory);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.pimp-field input[type="password"] {
+  max-width: 420px;
+}
+
+.pimp-field textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.pimp-field input[type="file"] {
+  color: var(--ivory);
+  font-size: 0.85rem;
+  max-width: 100%;
+}
+
+.pimp-template {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pimp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--ivory);
+  cursor: pointer;
+}
+
+.pimp-check input {
+  margin-top: 0.2rem;
+  accent-color: var(--teal);
+}
+
+.pimp-actions,
+.pimp-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pimp-confirm {
+  margin-top: 1rem;
+}
+
+.pimp .sg-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pimp-error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--coral-dim);
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  color: var(--coral);
+  font-size: 0.9rem;
+}
+
+.pimp-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.pimp-summary div {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+
+.pimp-summary dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pimp-summary dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.4rem;
+  color: var(--ivory);
+}
+
+.pimp-warnings {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+
+/* La tabla se desplaza horizontalmente dentro de su contenedor en pantallas pequeñas. */
+.pimp-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.pimp-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.pimp-table th,
+.pimp-table td {
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--ivory);
+}
+
+.pimp-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg3);
+  color: var(--text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pimp-table td:first-child {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  color: var(--text-muted);
+}
+
+.pimp-row-invalid td {
+  background: rgba(255, 107, 107, 0.04);
+}
+
+.pimp-errors {
+  margin: 0;
+  padding-left: 1rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.pimp-row-invalid .pimp-errors {
+  color: var(--coral);
+}
+
+.pimp-result .pimp-errors {
+  color: var(--coral);
+}
+
+@media (max-width: 640px) {
+  .pimp {
+    padding-top: 1.25rem;
+  }
+
+  .pimp-title {
+    font-size: 1.45rem;
+  }
+
+  .pimp-actions .sg-btn,
+  .pimp-confirm .sg-btn {
+    width: 100%;
+  }
+}

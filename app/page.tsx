@@ -1,16 +1,14 @@
 "use client"
 
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import Countdown from "@/components/Countdown"
 import {
   formatEventRange,
   getEventConfig,
-  type EventConfig,
 } from "@/constants/events"
-import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
-import BannerMotto from "@/components/BannerMotto"
-import { useEventPhase } from "@/hooks/useEventPhase"
+import { FEATURES } from "@/constants/features"
 import { calcWinrate } from "@/utils/CalcWinrate"
 import {
   buildPlayerUrl,
@@ -19,6 +17,9 @@ import {
 } from "@/utils/playerUrl"
 import { getChampionImageUrl } from "@/utils/dataDragon"
 import FallbackImage from "@/components/FallbackImage"
+import { prizeEligibleRows } from "@/lib/eligibility"
+import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
+import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
 import {
   useLeaderboardQuery,
   usePredictionQuery,
@@ -49,11 +50,17 @@ function formatRelativeTime(ts: number): string {
   return `Hace ${days} d`
 }
 
-const PHASE_BADGE = {
-  before: "PRÓXIMAMENTE",
-  active: "EN CURSO",
-  finished: "FINALIZADO",
-} as const
+// RF-51: secciones ocultas por flags (FEATURES.homeHeroContent, SHOW_COMMUNITY_BANNER) se
+// cargan bajo demanda para no enviarlas en el JavaScript inicial de Inicio.
+const HomeHeroContent = dynamic(() => import("@/components/HomeHiddenSections").then((m) => m.HomeHeroContent))
+const CommunityBanner = dynamic(() => import("@/components/HomeHiddenSections").then((m) => m.CommunityBanner))
+const SHOW_COMMUNITY_BANNER = false
+// RF-73/RF-74: transmisiones en directo dentro del banner vacío (cargadas bajo demanda: el
+// reproductor de Twitch y su lógica no forman parte del JavaScript inicial de Inicio).
+const HomeStreams = dynamic(() => import("@/components/HomeStreams"), {
+  ssr: false,
+  loading: () => <div className="hs-placeholder" aria-hidden="true" />,
+})
 
 export default function HomePage() {
   const event = getEventConfig()
@@ -66,10 +73,9 @@ export default function HomePage() {
     [],
   )
 
-  const PRICE_PER_PLAYER = 10_000
-  const activePlayers = rows.filter((p) => p.base.twitch !== "RETIRADO").length
-  const prize = activePlayers * PRICE_PER_PLAYER
-  const formatCLP = (n: number) => n.toLocaleString("es-CL")
+  // Pozo dinámico (RF-15): cálculo centralizado en usePrizeDistribution.
+  const { distribution: prizeDistribution, basis: prizeBasis } = usePrizeDistribution()
+  const prizeLabel = formatClp(prizeDistribution.total)
 
   useEffect(() => {
     fetch("/api/stats/recent-matches")
@@ -80,21 +86,24 @@ export default function HomePage() {
       .catch(() => {})
   }, [])
 
-  const featuredPlayers = rows.slice(0, 4)
+  // RF-92: Jugadores destacados solo entre participantes habilitados para premios.
+  const featuredPlayers = prizeEligibleRows(rows).slice(0, 4)
   const top5Players = rows.slice(0, 5)
   const topPrediction = predictions[0]
 
   return (
     <main className="sg-container sg-home">
       {/* ── Hero Banner (01. Inicio) ──
-          Contenido oculto temporalmente (FEATURES.homeHeroContent): se conserva
-          el contenedor con su fondo, bordes y dimensiones. */}
+          Contenido original oculto (FEATURES.homeHeroContent). El contenedor aloja las
+          transmisiones en directo (FEATURES.homeStreams, RF-73/RF-74). */}
       <section
-        className={`sg-hero${FEATURES.homeHeroContent ? "" : " sg-hero--empty"}`}
+        className={`sg-hero${FEATURES.homeHeroContent ? "" : FEATURES.homeStreams ? " sg-hero--empty sg-hero--streams" : " sg-hero--empty"}`}
+        aria-label={!FEATURES.homeHeroContent && FEATURES.homeStreams ? "Transmisiones en directo" : undefined}
       >
         {FEATURES.homeHeroContent && (
-          <HomeHeroContent event={event} prizeLabel={formatCLP(prize)} />
+          <HomeHeroContent event={event} prizeLabel={prizeLabel} />
         )}
+        {!FEATURES.homeHeroContent && FEATURES.homeStreams && <HomeStreams />}
       </section>
 
       {/* ── 3 Cards de Resumen Superior ── */}
@@ -120,21 +129,23 @@ export default function HomePage() {
               <div className="sg-summary-kicker">PREMIO</div>
               <h2 className="sg-summary-heading">Pozo del torneo</h2>
               <div className="sg-summary-meta">
-                Total acumulado:{" "}
+                {prizeBasis === "confirmed" ? "Total confirmado" : "Total estimado"}:{" "}
                 <strong style={{ color: "var(--teal)" }}>
-                  ${formatCLP(prize)} CLP
+                  {prizeLabel} CLP
                 </strong>
               </div>
             </div>
           </div>
           <div className="sg-summary-footer">
             <span>
-              {activePlayers} jugadores activos
+              {prizeDistribution.participants}{" "}
+              {prizeBasis === "confirmed" ? "pagos confirmados" : "jugadores activos"} ·{" "}
+              {formatClp(ENTRY_FEE_CLP)} c/u
             </span>
             <Link
-              href="/ranking"
+              href="/stats"
               className="sg-arrow-circle"
-              aria-label="Ver clasificación"
+              aria-label="Ver distribución de premios"
             >
               →
             </Link>
@@ -156,7 +167,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="sg-summary-footer">
-            <span>Tops, mejores días y coincidencias</span>
+            <span>Premios, clasificaciones y estadísticas</span>
             <Link
               href="/stats"
               className="sg-arrow-circle"
@@ -390,93 +401,5 @@ export default function HomePage() {
 
       {SHOW_COMMUNITY_BANNER && <CommunityBanner />}
     </main>
-  )
-}
-
-// Contenido del banner principal. Se reactiva con FEATURES.homeHeroContent = true.
-function HomeHeroContent({
-  event,
-  prizeLabel,
-}: {
-  event: EventConfig
-  prizeLabel: string
-}) {
-  const phase = useEventPhase(event)
-
-  return (
-    <>
-      <div className="sg-hero-content">
-        <span className="sg-hero-kicker">{event.name.toUpperCase()}</span>
-        <h1 className="sg-hero-title">
-          GRANDES JUGADORES HACEN <span className="accent">HISTORIA</span>
-        </h1>
-        <p className="sg-hero-desc">
-          Compite en desafíos, asciende en el ranking de SoloQ. Escala y
-          supera a Diego en cantidad de juegos.
-        </p>
-        <div className="sg-hero-actions">
-          <Link href="/ranking" className="sg-btn sg-btn-primary">
-            Ver ranking
-          </Link>
-          {FEATURES.tournamentsPage && (
-            <Link href={TOURNAMENTS_PATH} className="sg-btn sg-btn-secondary">
-              Ver torneos
-            </Link>
-          )}
-        </div>
-      </div>
-
-      <div className="sg-hero-visual">
-        <div className="sg-hero-art-card">
-          <FallbackImage
-            src="/GaePicaro.png"
-            alt="SoloGae Challenge"
-            className="sg-hero-art-logo"
-          />
-          <div>
-            <div className="sg-badge sg-badge-teal">
-              {phase ? PHASE_BADGE[phase] : " "}
-            </div>
-            <div
-              style={{
-                fontWeight: 700,
-                fontSize: "1.05rem",
-                marginTop: "0.35rem",
-              }}
-            >
-              {event.name}
-            </div>
-            <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-              Pozo actual: ${prizeLabel} CLP
-            </div>
-          </div>
-        </div>
-
-        <BannerMotto lines={["DISCIPLINA", "RIVALES", "PROGRESO", "TU HISTORIA"]} />
-      </div>
-    </>
-  )
-}
-
-// RF-03: banner inferior "Una comunidad que nunca se detiene" deshabilitado en esta
-// edición. Para reactivarlo basta con poner el flag en true (estilos en globals.css).
-const SHOW_COMMUNITY_BANNER = false
-
-function CommunityBanner() {
-  return (
-    <section className="sg-community-banner">
-      <div>
-        <h2 className="sg-community-title">
-          UNA COMUNIDAD QUE NUNCA SE DETIENE
-        </h2>
-        <p className="sg-community-sub">
-          Sigue las partidas en directo, revisa los duelos entre participantes
-          y acompaña los streams oficiales.
-        </p>
-      </div>
-      <Link href="/live" className="sg-btn sg-btn-purple">
-        Juega. Compite. Evoluciona <span>→</span>
-      </Link>
-    </section>
   )
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import sql from "@/lib/db"
+import { calcKda } from "@/utils/kda"
 import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
 
@@ -55,6 +56,7 @@ export async function GET() {
       WHERE p.active = true
         AND mp.game_start_timestamp >= ${startMs}
         AND mp.game_start_timestamp < ${endMs}
+        AND (mp.game_duration IS NULL OR mp.game_duration >= 300)
       GROUP BY p.id, p.alias, p.game_name, p.tag_line
     ` as unknown as AggRow[]
 
@@ -63,7 +65,7 @@ export async function GET() {
       deaths:      topBy(rows, (r) => r.total_deaths),
       assists:     topBy(rows, (r) => r.total_assists),
       csPerMinute: topBy(rows, (r) => r.avg_cs_per_min ?? 0),
-      kda:         topBy(rows, (r) => (r.total_kills + r.total_assists) / Math.max(r.total_deaths, 1)),
+      kda:         topBy(rows, (r) => calcKda({ kills: r.total_kills, deaths: r.total_deaths, assists: r.total_assists })),
     }
   })
 

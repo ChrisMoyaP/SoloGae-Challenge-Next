@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/db"
+import { calcKda } from "@/utils/kda"
 import { enforceRateLimit } from "@/lib/rateLimit"
 import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
@@ -30,6 +31,9 @@ interface StatsRow {
   wins: number
   avg_kills: number | null
   avg_deaths: number | null
+  total_kills: number | null
+  total_deaths: number | null
+  total_assists: number | null
   avg_assists: number | null
   avg_kp: number | null
   avg_dpm: number | null
@@ -72,6 +76,9 @@ export async function GET(req: NextRequest) {
         SELECT
           COUNT(*)::int AS games,
           SUM(CASE WHEN mp.win THEN 1 ELSE 0 END)::int AS wins,
+          SUM(mp.kills)::int AS total_kills,
+          SUM(mp.deaths)::int AS total_deaths,
+          SUM(mp.assists)::int AS total_assists,
           AVG(mp.kills)::float AS avg_kills,
           AVG(mp.deaths)::float AS avg_deaths,
           AVG(mp.assists)::float AS avg_assists,
@@ -84,6 +91,7 @@ export async function GET(req: NextRequest) {
           AND p.active = true
           AND mp.game_start_timestamp >= ${startMs}
           AND mp.game_start_timestamp < ${endMs}
+          AND (mp.game_duration IS NULL OR mp.game_duration >= 300)
       ` as unknown as Promise<StatsRow[]>,
     ])
 
@@ -124,7 +132,8 @@ export async function GET(req: NextRequest) {
         avgKills,
         avgDeaths,
         avgAssists,
-        avgKda: avgDeaths === 0 ? avgKills + avgAssists : (avgKills + avgAssists) / avgDeaths,
+        // RF-61: KDA acumulado sobre totales (antes: cociente de promedios; con 0 muertes daba K+A promedio).
+        avgKda: calcKda({ kills: s?.total_kills ?? 0, deaths: s?.total_deaths ?? 0, assists: s?.total_assists ?? 0 }),
         avgKillParticipation: s?.avg_kp ?? null,
         avgDamagePerMinute:   s?.avg_dpm ?? null,
         avgCsPerMinute:       s?.avg_cs_per_min ?? null,

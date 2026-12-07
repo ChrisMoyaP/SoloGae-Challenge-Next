@@ -1,2 +1,9 @@
 allowBuilds:
   unrs-resolver: false
+# RF-60 (seguridad): next@15.5.29 fija postcss@8.4.31, afectado por GHSA-6g55-p6wh-862q,
+# GHSA-r28c-9q8g-f849, GHSA-fxqj-rqcc-2cmp y GHSA-qx2v-qp2m-jg93 (y su source-map-js por
+# GHSA-68fv-2mgg-jv7q). Override acotado a la dependencia de next, misma versión mayor 8.x.
+overrides:
+  "next>postcss": "^8.5.23"
+  # Solo desarrollo (vitest): vite >= 8.3.3 corrige GHSA-587h-7wmj-h5pm y avisos relacionados.
+  "vite": "^8.3.3"

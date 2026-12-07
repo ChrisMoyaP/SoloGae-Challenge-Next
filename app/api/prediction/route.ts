@@ -3,7 +3,8 @@ import sql from "@/lib/db"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
-import { eventCacheKey, getEventConfig, getEventSnapshotDateRange, toEventDateString } from "@/constants/events"
+import { resolvePlatform } from "@/constants/regions"
+import { eventCacheKey, getEventConfig, getPredictionSnapshotWindow, toEventDateString } from "@/constants/events"
 
 // ===== DB types =====
 interface ParticipantDB {
@@ -12,6 +13,7 @@ interface ParticipantDB {
   tag_line: string
   alias: string
   puuid?: string | null
+  region?: string | null
   tournament_games: number
   tournament_wins: number
 }
@@ -24,17 +26,17 @@ interface SnapshotAvg {
 // Fórmula (sin cambios): score = rank_value_actual + (winrate × 10) + (rank_value_promedio_7d × 0.5)
 // Cambio de fuente: winrate = victorias / partidas del TORNEO (match_participants en
 // [START, END)); con 0 partidas el winrate es 0 (sin división por cero). El promedio
-// diario usa solo snapshots del periodo de los últimos 7 días (fecha America/Santiago).
+// diario usa exactamente los últimos 7 días de calendario del periodo (RF-80, America/Santiago).
 export async function GET() {
   const cfg = getEventConfig()
   const startMs = cfg.start.getTime()
   const endMs = cfg.end.getTime()
-  const { from, to } = getEventSnapshotDateRange(cfg)
   const today = toEventDateString(new Date())
+  const window7 = getPredictionSnapshotWindow(today, cfg)
   const final = await withServerCache(eventCacheKey(`api:prediction:result:${today}`, cfg), 300, async () => {
     const [participants, snapshotAvgs] = await Promise.all([
       sql`
-        SELECT p.id, p.game_name, p.tag_line, p.alias, p.puuid,
+        SELECT p.id, p.game_name, p.tag_line, p.alias, p.puuid, to_jsonb(p) ->> 'region' AS region,
                COALESCE(t.games, 0)::int AS tournament_games,
                COALESCE(t.wins, 0)::int  AS tournament_wins
         FROM participants p
@@ -44,14 +46,15 @@ export async function GET() {
           WHERE participant_id = p.id
             AND game_start_timestamp >= ${startMs}
             AND game_start_timestamp < ${endMs}
+            AND (game_duration IS NULL OR game_duration >= 300)
         ) t ON true
         WHERE p.active = true
       ` as unknown as Promise<ParticipantDB[]>,
       sql`
         SELECT participant_id, AVG(rank_value)::float AS avg_rank_value
         FROM rank_snapshots
-        WHERE snapshot_date >= GREATEST(${today}::date - 7, ${from}::date)
-          AND snapshot_date <= ${to}::date
+        WHERE snapshot_date >= ${window7.from}::date
+          AND snapshot_date <= ${window7.to}::date
         GROUP BY participant_id
       ` as unknown as Promise<SnapshotAvg[]>,
     ])
@@ -65,7 +68,7 @@ export async function GET() {
       participants,
       4,
       async (p) => {
-        const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid).catch(() => null)
+        const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid, resolvePlatform(p.region)).catch(() => null)
         const ranked = riotData?.soloQ ?? null
 
         const currentRankValue = ranked

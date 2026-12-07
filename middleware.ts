@@ -1,16 +1,35 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit } from "@/lib/rateLimit"
+import { isMockServerEnabled } from "@/mock/guard"
+
+const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug"]
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
+  const mock = isMockServerEnabled()
 
+  // RF-88: las rutas del simulador no existen fuera de `pnpm dev:mock`.
+  if (pathname === "/api/mock" || pathname.startsWith("/api/mock/")) {
+    if (!mock) return NextResponse.json({ error: "No encontrado" }, { status: 404 })
+    return NextResponse.next()
+  }
+
+  // RF-57: comparación por segmento completo. Antes "/api/snapshot" también capturaba
+  // la ruta pública "/api/snapshots" y la limitaba a 5 req/min.
   const isAdminRoute =
-    pathname.startsWith("/api/setup") ||
-    pathname.startsWith("/api/snapshot") ||
-    pathname.startsWith("/api/ingest-matches") ||
-    pathname.startsWith("/api/match-debug")
+    ADMIN_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`)) ||
+    pathname.startsWith("/api/admin/")
 
-  const limit = isAdminRoute ? 5 : 60
+  // RF-88: en simulación no se ejecutan procesos reales (snapshot, ingesta, setup, depuración).
+  if (mock && ADMIN_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) {
+    return NextResponse.json(
+      { error: "Proceso deshabilitado en el modo simulación: no se ejecutan tareas reales." },
+      { status: 403 },
+    )
+  }
+
+  // La revisión manual del modo simulación recorre muchas páginas seguidas: límite más holgado.
+  const limit = mock ? (isAdminRoute ? 60 : 1_000) : isAdminRoute ? 5 : 60
   const bucketId = isAdminRoute ? `admin:${pathname}` : "api:public"
 
   const res = checkRateLimit(req, {
@@ -37,6 +56,9 @@ export function middleware(req: NextRequest) {
   }
 
   const response = NextResponse.next()
+  // Simulación: los datos cambian al mover la fecha o el escenario; el navegador no debe reutilizar
+  // respuestas (stale-while-revalidate mostraría datos del escenario anterior).
+  if (mock) response.headers.set("Cache-Control", "no-store")
   response.headers.set("X-RateLimit-Limit", String(res.limit))
   response.headers.set("X-RateLimit-Remaining", String(res.remaining))
   return response

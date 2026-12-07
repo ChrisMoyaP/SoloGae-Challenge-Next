@@ -1,0 +1,102 @@
+[
+  {
+    "participantId": "00000000-0000-4000-8000-0001e414b8a5",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-10T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-000224c4b991",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-11T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-0003e0cc7208",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-12T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-000435b336eb",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-13T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-000507c93e35",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-14T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-000696bfccc5",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-10T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-0007d477bbae",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-11T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-00080792ec28",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-12T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-00090421edc0",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-13T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-00104d90fc24",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-14T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-0011ad2dd7fd",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-10T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-0012f9ef0412",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-11T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-0013c3786454",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-12T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001457b94cb3",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-13T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-00159e91fb44",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-14T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001664032cfb",
+    "status": "confirmed",
+    "confirmedAt": "2027-01-10T03:00:00.000Z"
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001784534ea2",
+    "status": "pending",
+    "confirmedAt": null
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001808345349",
+    "status": "pending",
+    "confirmedAt": null
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001991984d4c",
+    "status": "pending",
+    "confirmedAt": null
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-0020d856bf95",
+    "status": "pending",
+    "confirmedAt": null
+  }
+]

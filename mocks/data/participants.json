@@ -1,0 +1,498 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-0001e414b8a5",
+    "gameName": "AuroraBoreal",
+    "tagLine": "SIM",
+    "alias": "Aurora Boreal",
+    "twitchUsername": "sim_auroraboreal",
+    "active": true,
+    "region": "KR",
+    "puuid": "sim-puuid-p01-02d0ad59ef51995eaf64ee90b746319a0c930171",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-16T03:00:00.000Z",
+    "startRank": {
+      "tier": "CHALLENGER",
+      "rank": "I",
+      "lp": 820
+    },
+    "seasonRecord": {
+      "wins": 115,
+      "losses": 79
+    },
+    "mainRole": "MIDDLE",
+    "mainChampion": "Ahri",
+    "scenario": "Más de 200 partidas (400); campeón principal Ahri: líder de Especialista; racha > 10."
+  },
+  {
+    "id": "00000000-0000-4000-8000-000224c4b991",
+    "gameName": "KrakenAzul",
+    "tagLine": "SIM",
+    "alias": "Kraken Azul",
+    "twitchUsername": null,
+    "active": true,
+    "region": "EUW1",
+    "puuid": "sim-puuid-p02-7abf60d0cd61efd50627adb559346813abf31d91",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-17T03:00:00.000Z",
+    "startRank": {
+      "tier": "GRANDMASTER",
+      "rank": "I",
+      "lp": 540
+    },
+    "seasonRecord": {
+      "wins": 153,
+      "losses": 52
+    },
+    "mainRole": "UTILITY",
+    "mainChampion": "Thresh",
+    "scenario": "Gemelo de KDA A: mismo K/D/A partida a partida que Kraken Rojo. Lidera Mejor KDA; con el escenario 'Empate en Mejor KDA' empatan exactamente."
+  },
+  {
+    "id": "00000000-0000-4000-8000-0003e0cc7208",
+    "gameName": "KrakenRojo",
+    "tagLine": "SIM",
+    "alias": "Kraken Rojo",
+    "twitchUsername": null,
+    "active": true,
+    "region": "EUW1",
+    "puuid": "sim-puuid-p03-1d24fe8bfbe164edaa416fc4f52d91fc9a128b28",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-18T03:00:00.000Z",
+    "startRank": {
+      "tier": "GRANDMASTER",
+      "rank": "I",
+      "lp": 470
+    },
+    "seasonRecord": {
+      "wins": 206,
+      "losses": 133
+    },
+    "mainRole": "UTILITY",
+    "mainChampion": "Nautilus",
+    "scenario": "Gemelo de KDA B: una muerte extra rompe el empate (desaparece con 'Empate en Mejor KDA'). Mismas partidas perfectas."
+  },
+  {
+    "id": "00000000-0000-4000-8000-000435b336eb",
+    "gameName": "RachaDorada",
+    "tagLine": "SIM",
+    "alias": "Racha Dorada",
+    "twitchUsername": "sim_rachadorada",
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-p04-21c4aa51f7037de43c389a71b96c1a85092f5942",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-19T03:00:00.000Z",
+    "startRank": {
+      "tier": "MASTER",
+      "rank": "I",
+      "lp": 210
+    },
+    "seasonRecord": {
+      "wins": 200,
+      "losses": 189
+    },
+    "mainRole": "JUNGLE",
+    "mainChampion": "LeeSin",
+    "scenario": "Gemela de racha C: mejor racha 14 y segunda 9. Líder de Mejor Racha."
+  },
+  {
+    "id": "00000000-0000-4000-8000-000507c93e35",
+    "gameName": "RachaPlateada",
+    "tagLine": "SIM",
+    "alias": "Racha Plateada",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-p05-95bd42ba3757530c86e48ecc1854d20c5687983d",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-20T03:00:00.000Z",
+    "startRank": {
+      "tier": "DIAMOND",
+      "rank": "I",
+      "lp": 60
+    },
+    "seasonRecord": {
+      "wins": 155,
+      "losses": 54
+    },
+    "mainRole": "JUNGLE",
+    "mainChampion": "Viego",
+    "scenario": "Gemela de racha D: copia exacta de las rachas de C, pero la partida 14 de su mejor racha es derrota (13). Con 'Empate en Mejor Racha' empata en mejor, segunda y KDA de racha."
+  },
+  {
+    "id": "00000000-0000-4000-8000-000696bfccc5",
+    "gameName": "ConstanteEterno",
+    "tagLine": "SIM",
+    "alias": "Constante Eterno",
+    "twitchUsername": "sim_constante",
+    "active": true,
+    "region": "LA1",
+    "puuid": "sim-puuid-p06-9e10dd350826fc071462d3d8709e5e55978ab5f7",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-21T03:00:00.000Z",
+    "startRank": {
+      "tier": "EMERALD",
+      "rank": "II",
+      "lp": 40
+    },
+    "seasonRecord": {
+      "wins": 189,
+      "losses": 67
+    },
+    "mainRole": "TOP",
+    "mainChampion": "Ornn",
+    "scenario": "El Constante: al menos 3 partidas válidas los 32 días."
+  },
+  {
+    "id": "00000000-0000-4000-8000-0007d477bbae",
+    "gameName": "ConstanteFiel",
+    "tagLine": "SIM",
+    "alias": "Constante Fiel",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA1",
+    "puuid": "sim-puuid-p07-669748037da9f322a168907dc8bc343ae2474469",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-22T03:00:00.000Z",
+    "startRank": {
+      "tier": "EMERALD",
+      "rank": "III",
+      "lp": 75
+    },
+    "seasonRecord": {
+      "wins": 143,
+      "losses": 153
+    },
+    "mainRole": "BOTTOM",
+    "mainChampion": "Jhin",
+    "scenario": "El Constante: 31 días cumplidos (el día 18 solo 2 partidas). 'Empate en El Constante' agrega la tercera ese día."
+  },
+  {
+    "id": "00000000-0000-4000-8000-00080792ec28",
+    "gameName": "DuoSurA",
+    "tagLine": "SIM",
+    "alias": "Dúo Sur A",
+    "twitchUsername": "sim_duosur",
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-p08-0cfa9fb99c0811e2f8c8b13245771724fb75460e",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-23T03:00:00.000Z",
+    "startRank": {
+      "tier": "PLATINUM",
+      "rank": "I",
+      "lp": 40
+    },
+    "seasonRecord": {
+      "wins": 136,
+      "losses": 105
+    },
+    "mainRole": "BOTTOM",
+    "mainChampion": "Caitlyn",
+    "scenario": "Juega en dúo con Dúo Sur B: mismas partidas y resultados → empate en rango y LP; mismas victorias con su campeón principal."
+  },
+  {
+    "id": "00000000-0000-4000-8000-00090421edc0",
+    "gameName": "DuoSurB",
+    "tagLine": "SIM",
+    "alias": "Dúo Sur B",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-p09-a55992946750283539911d7107a21039b9efe5c1",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-24T03:00:00.000Z",
+    "startRank": {
+      "tier": "PLATINUM",
+      "rank": "I",
+      "lp": 40
+    },
+    "seasonRecord": {
+      "wins": 104,
+      "losses": 138
+    },
+    "mainRole": "UTILITY",
+    "mainChampion": "Lulu",
+    "scenario": "Pareja de dúo (ver Dúo Sur A)."
+  },
+  {
+    "id": "00000000-0000-4000-8000-00104d90fc24",
+    "gameName": "Umbral99",
+    "tagLine": "SIM",
+    "alias": "Umbral 99",
+    "twitchUsername": null,
+    "active": true,
+    "region": "NA1",
+    "puuid": "sim-puuid-p10-d9ae43abd34cc20454462424c67e525823fe75ff",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-25T03:00:00.000Z",
+    "startRank": {
+      "tier": "GOLD",
+      "rank": "I",
+      "lp": 55
+    },
+    "seasonRecord": {
+      "wins": 83,
+      "losses": 156
+    },
+    "mainRole": "MIDDLE",
+    "mainChampion": "Syndra",
+    "scenario": "Exactamente 99 partidas válidas: no opta a Mejor KDA ni Perseverancia. Duelos contra Umbral 100."
+  },
+  {
+    "id": "00000000-0000-4000-8000-0011ad2dd7fd",
+    "gameName": "Umbral100",
+    "tagLine": "SIM",
+    "alias": "Umbral 100",
+    "twitchUsername": null,
+    "active": true,
+    "region": "NA1",
+    "puuid": "sim-puuid-p11-7a61e2f00d2303b5838c0ac456c2101ffab8059c",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-26T03:00:00.000Z",
+    "startRank": {
+      "tier": "GOLD",
+      "rank": "II",
+      "lp": 30
+    },
+    "seasonRecord": {
+      "wins": 131,
+      "losses": 208
+    },
+    "mainRole": "TOP",
+    "mainChampion": "Camille",
+    "scenario": "Exactamente 100 partidas válidas: aún no cumple 'más de 100'."
+  },
+  {
+    "id": "00000000-0000-4000-8000-0012f9ef0412",
+    "gameName": "Umbral101",
+    "tagLine": "SIM",
+    "alias": "Umbral 101",
+    "twitchUsername": null,
+    "active": true,
+    "region": "NA1",
+    "puuid": "sim-puuid-p12-c4fe75bb5bf82c5b193b73e751f2290617449aa4",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-27T03:00:00.000Z",
+    "startRank": {
+      "tier": "GOLD",
+      "rank": "III",
+      "lp": 70
+    },
+    "seasonRecord": {
+      "wins": 134,
+      "losses": 142
+    },
+    "mainRole": "JUNGLE",
+    "mainChampion": "Hecarim",
+    "scenario": "Exactamente 101 partidas válidas: primera cantidad que opta a Mejor KDA."
+  },
+  {
+    "id": "00000000-0000-4000-8000-0013c3786454",
+    "gameName": "HierroNocturno",
+    "tagLine": "SIM",
+    "alias": "Hierro Nocturno",
+    "twitchUsername": null,
+    "active": true,
+    "region": "BR1",
+    "puuid": "sim-puuid-p13-3fb04d3010f9692a6ef3d54d0be246c8cfecd0ad",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-28T03:00:00.000Z",
+    "startRank": {
+      "tier": "IRON",
+      "rank": "II",
+      "lp": 30
+    },
+    "seasonRecord": {
+      "wins": 83,
+      "losses": 63
+    },
+    "mainRole": "TOP",
+    "mainChampion": "Garen",
+    "scenario": "Partidas cerca de medianoche, 8 remakes, partidas 0/0/0 válidas y partidas de los días 10–12 recuperadas tardíamente (día 13). Último del ranking."
+  },
+  {
+    "id": "00000000-0000-4000-8000-001457b94cb3",
+    "gameName": "BronceTenaz",
+    "tagLine": "SIM",
+    "alias": "Bronce Tenaz",
+    "twitchUsername": "sim_broncetenaz",
+    "active": true,
+    "region": "BR1",
+    "puuid": "sim-puuid-p14-ffc14e437418d8df8c2126ee6d251145fdfcd539",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-29T03:00:00.000Z",
+    "startRank": {
+      "tier": "BRONZE",
+      "rank": "I",
+      "lp": 50
+    },
+    "seasonRecord": {
+      "wins": 132,
+      "losses": 107
+    },
+    "mainRole": "UTILITY",
+    "mainChampion": "Leona",
+    "scenario": "Más de 300 partidas; penúltimo elegible → candidato a Perseverancia."
+  },
+  {
+    "id": "00000000-0000-4000-8000-00159e91fb44",
+    "gameName": "PlataSinSemana",
+    "tagLine": "SIM",
+    "alias": "Plata Sin Semana",
+    "twitchUsername": null,
+    "active": true,
+    "region": "EUW1",
+    "puuid": "sim-puuid-p15-12876ae6e14bdf6a61612e62fcd52974f0e7ec03",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2026-12-30T03:00:00.000Z",
+    "startRank": {
+      "tier": "SILVER",
+      "rank": "II",
+      "lp": 45
+    },
+    "seasonRecord": {
+      "wins": 131,
+      "losses": 142
+    },
+    "mainRole": "MIDDLE",
+    "mainChampion": "Annie",
+    "scenario": "Más de 100 partidas pero solo 4 en los últimos 7 días: no elegible para Perseverancia."
+  },
+  {
+    "id": "00000000-0000-4000-8000-001664032cfb",
+    "gameName": "SuspendidoTemporal",
+    "tagLine": "SIM",
+    "alias": "Suspendido Temporal",
+    "twitchUsername": "sim_suspendido",
+    "active": true,
+    "region": "LA1",
+    "puuid": "sim-puuid-p16-f86e1ec92626f8b92ad2c4336b912979b1d2a7ad",
+    "competitionStatus": "suspended",
+    "prizeEligible": true,
+    "createdAt": "2026-12-31T03:00:00.000Z",
+    "startRank": {
+      "tier": "DIAMOND",
+      "rank": "IV",
+      "lp": 20
+    },
+    "seasonRecord": {
+      "wins": 52,
+      "losses": 99
+    },
+    "mainRole": "MIDDLE",
+    "mainChampion": "Zed",
+    "scenario": "Suspendido (sanción días 20–21, sin partidas esos días). Sigue elegible mientras no se defina otra cosa."
+  },
+  {
+    "id": "00000000-0000-4000-8000-001784534ea2",
+    "gameName": "DescalificadoSim",
+    "tagLine": "SIM",
+    "alias": "Descalificado",
+    "twitchUsername": null,
+    "active": true,
+    "region": "NA1",
+    "puuid": "sim-puuid-p17-b43e23f7dbfe7f5fd4a0a3865f6a42f31aa0bffb",
+    "competitionStatus": "disqualified",
+    "prizeEligible": false,
+    "createdAt": "2027-01-01T03:00:00.000Z",
+    "startRank": {
+      "tier": "MASTER",
+      "rank": "I",
+      "lp": 120
+    },
+    "seasonRecord": {
+      "wins": 119,
+      "losses": 204
+    },
+    "mainRole": "JUNGLE",
+    "mainChampion": "Khazix",
+    "scenario": "Descalificado: KDA y racha de 15 que liderarían, pero no aparece en clasificaciones con premio."
+  },
+  {
+    "id": "00000000-0000-4000-8000-001808345349",
+    "gameName": "RetiradaTemprana",
+    "tagLine": "SIM",
+    "alias": "Retirada Temprana",
+    "twitchUsername": "RETIRADO",
+    "active": true,
+    "region": "KR",
+    "puuid": "sim-puuid-p18-a3c2ff8e07b8e433cfe3d523e01a9004a8f50b7a",
+    "competitionStatus": "withdrawn",
+    "prizeEligible": true,
+    "createdAt": "2027-01-02T03:00:00.000Z",
+    "startRank": {
+      "tier": "PLATINUM",
+      "rank": "III",
+      "lp": 10
+    },
+    "seasonRecord": {
+      "wins": 173,
+      "losses": 43
+    },
+    "mainRole": "BOTTOM",
+    "mainChampion": "Ezreal",
+    "scenario": "Retirada (marcador RETIRADO y estado 'withdrawn') con pocas partidas (6)."
+  },
+  {
+    "id": "00000000-0000-4000-8000-001991984d4c",
+    "gameName": "RetiradoTardio",
+    "tagLine": "SIM",
+    "alias": "Retirado Tardío",
+    "twitchUsername": null,
+    "active": true,
+    "region": "EUW1",
+    "puuid": "sim-puuid-p19-8015ae61b206d2bba212881a43455733ca51719e",
+    "competitionStatus": "withdrawn",
+    "prizeEligible": true,
+    "createdAt": "2027-01-03T03:00:00.000Z",
+    "startRank": {
+      "tier": "DIAMOND",
+      "rank": "II",
+      "lp": 35
+    },
+    "seasonRecord": {
+      "wins": 177,
+      "losses": 65
+    },
+    "mainRole": "TOP",
+    "mainChampion": "Fiora",
+    "scenario": "Retirado formalmente tras el día 22 (estado 'withdrawn')."
+  },
+  {
+    "id": "00000000-0000-4000-8000-0020d856bf95",
+    "gameName": "RecienLlegado",
+    "tagLine": "SIM",
+    "alias": "Recién Llegado",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-p20-48e2d38e591804e957452fe2f920fbd642bcbc8b",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2027-01-04T03:00:00.000Z",
+    "startRank": null,
+    "seasonRecord": {
+      "wins": 66,
+      "losses": 141
+    },
+    "mainRole": "MIDDLE",
+    "mainChampion": null,
+    "scenario": "Sin partidas ni clasificación (sin clasificar en Riot)."
+  }
+]

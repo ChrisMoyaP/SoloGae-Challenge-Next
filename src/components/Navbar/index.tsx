@@ -1,8 +1,9 @@
 "use client"
 
+import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import BrandShield from "@/components/BrandShield"
 import RightPanel from "@/components/RightPanel"
 import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
@@ -29,16 +30,8 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [streamsOpen, setStreamsOpen] = useState(false)
-  const [liveCount, setLiveCount] = useState(0)
-
-  useEffect(() => {
-    fetch("/api/twitch/live")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.streamers) setLiveCount(d.streamers.length)
-      })
-      .catch(() => {})
-  }, [])
+  // RF-73: misma consulta compartida que el panel de streams e Inicio (sin solicitudes duplicadas).
+  const liveCount = useTwitchLiveQuery().data?.streamers.length ?? 0
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -158,7 +151,7 @@ export default function Navbar() {
                 ✕
               </button>
             </div>
-            <RightPanel onStreamersChange={setLiveCount} />
+            <RightPanel />
           </div>
         </div>
       )}

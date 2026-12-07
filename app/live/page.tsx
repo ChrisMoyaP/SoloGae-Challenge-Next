@@ -21,7 +21,7 @@ function LiveTournamentContent() {
             PARTIDAS EN <span className="accent">VIVO</span> & STREAMS
           </h1>
           <p className="sg-hero-desc" style={{ marginBottom: 0 }}>
-            Monitoreo en tiempo real de las partidas activas en el servidor LAS
+            Monitoreo en tiempo real de las partidas activas de los participantes
             y transmisiones de Twitch.
           </p>
         </div>
@@ -36,7 +36,7 @@ function LiveTournamentContent() {
         <div className="sg-card">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
-              <h2 className="sg-section-title">Partidas activas en Riot LAS</h2>
+              <h2 className="sg-section-title">Partidas activas</h2>
               <span className="sg-badge sg-badge-live">● Live</span>
             </div>
           </div>

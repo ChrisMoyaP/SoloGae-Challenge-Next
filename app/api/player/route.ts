@@ -5,8 +5,7 @@ import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
 import { computeIngestWindow } from "@/lib/ingest/matchDetail"
 
-const AMERICAS = "https://americas.api.riotgames.com"
-const LA2      = "https://la2.api.riotgames.com"
+import { accountRouteHost, matchHostForMatchId, matchRouteHost, platformHost, resolvePlatform } from "@/constants/regions"
 
 function riotHeaders() {
   return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
@@ -72,30 +71,46 @@ export async function GET(req: NextRequest) {
     // Riot, para que el endpoint no funcione como proxy abierto de la API.
     const dbRow = await findParticipantByRiotId(gameName, tagLine)
     if (!dbRow) return { _status: 404 as const }
+    const platform = resolvePlatform(dbRow.region)
 
-    const accountRes = await fetch(
-      `${AMERICAS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`,
-      { headers: riotHeaders(), next: { revalidate: 300 } }
-    )
-    if (accountRes.status === 404) return { _status: 404 as const }
-    if (!accountRes.ok)            return { _status: 502 as const }
-    const account = await accountRes.json() as RiotAccount
-
-    const [leagueRes, matchIdsRes] = await Promise.all([
+    // RF-79: con PUUID almacenado no se consulta Riot por Riot ID (una llamada menos por perfil).
+    // Solo se resuelve por Riot ID si no hay PUUID o si Riot rechaza el almacenado (400).
+    const resolveAccount = async (): Promise<RiotAccount | 404 | 502> => {
+      const accountRes = await fetch(
+        `${accountRouteHost(platform)}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`,
+        { headers: riotHeaders(), next: { revalidate: 300 } }
+      )
+      if (accountRes.status === 404) return 404
+      if (!accountRes.ok) return 502
+      return (await accountRes.json()) as RiotAccount
+    }
+    const leagueFor = (puuid: string) =>
       fetch(
-        `${LA2}/lol/league/v4/entries/by-puuid/${account.puuid}`,
+        `${platformHost(platform)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`,
         { headers: riotHeaders(), next: { revalidate: 120 } }
-      ),
-      matchWindow
-        ? fetch(
-            `${AMERICAS}/lol/match/v5/matches/by-puuid/${encodeURIComponent(account.puuid)}/ids` +
-              `?queue=420&startTime=${matchWindow.startTime}&endTime=${matchWindow.endTime}&start=0&count=5`,
-            { headers: riotHeaders(), next: { revalidate: 180 } }
-          )
-        : null,
-    ])
+      )
 
-    const leagueEntries: LeagueEntry[] = leagueRes.ok    ? await leagueRes.json()    : []
+    let puuid = dbRow.puuid
+    let leagueRes = puuid ? await leagueFor(puuid) : null
+    if (!puuid || leagueRes?.status === 400) {
+      // Sin PUUID, o PUUID cifrado con otra clave de API (400): verificar por Riot ID.
+      const resolved = await resolveAccount()
+      if (resolved === 404) return { _status: 404 as const }
+      if (resolved === 502) return { _status: 502 as const }
+      puuid = resolved.puuid
+      leagueRes = await leagueFor(puuid)
+    }
+    const account: RiotAccount = { puuid }
+
+    const matchIdsRes = matchWindow
+      ? await fetch(
+          `${matchRouteHost(platform)}/lol/match/v5/matches/by-puuid/${encodeURIComponent(account.puuid)}/ids` +
+            `?queue=420&startTime=${matchWindow.startTime}&endTime=${matchWindow.endTime}&start=0&count=5`,
+          { headers: riotHeaders(), next: { revalidate: 180 } }
+        )
+      : null
+
+    const leagueEntries: LeagueEntry[] = leagueRes?.ok   ? await leagueRes.json()    : []
     const matchIds: string[]            = matchIdsRes?.ok ? await matchIdsRes.json() : []
 
     const soloQ = leagueEntries.find((e) => e.queueType === "RANKED_SOLO_5x5") ?? null
@@ -103,7 +118,7 @@ export async function GET(req: NextRequest) {
     const matchDetails = await Promise.all(
       matchIds.map(async (id) => {
         const res = await fetch(
-          `${AMERICAS}/lol/match/v5/matches/${id}`,
+          `${matchHostForMatchId(id, platform)}/lol/match/v5/matches/${encodeURIComponent(id)}`,
           { headers: riotHeaders(), cache: "force-cache" }
         )
         if (!res.ok) return null
@@ -178,6 +193,7 @@ export async function GET(req: NextRequest) {
         soloQ: soloQ
           ? { tier: soloQ.tier, rank: soloQ.rank, leaguePoints: soloQ.leaguePoints, wins: soloQ.wins, losses: soloQ.losses }
           : null,
+        region:         platform,
         alias:          dbRow.alias          ?? null,
         twitchUsername: dbRow.twitch_username ?? null,
         matches,

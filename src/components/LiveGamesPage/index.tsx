@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { formatEventTime } from "@/constants/events"
 import { useEffect, useState } from "react"
 import type { LiveGame } from "@/types/LiveGame"
 import { getChampionImageUrl } from "@/utils/dataDragon"
@@ -121,17 +122,14 @@ export default function LiveGamesPage() {
   if (liveGames.isError && games.length === 0) {
     const retryAt =
       isRateLimited(liveGames.error) && liveGames.error.retryAfterAt
-        ? new Intl.DateTimeFormat("es-CL", {
-            hour: "2-digit",
-            minute: "2-digit",
-          }).format(liveGames.error.retryAfterAt)
+        ? formatEventTime(liveGames.error.retryAfterAt)
         : null
 
     return (
       <div className="live-games-page">
         <p className="live-games-empty">
           {retryAt
-            ? `Las partidas en vivo estarán disponibles nuevamente a las ${retryAt}.`
+            ? `Las partidas en vivo estarán disponibles nuevamente a las ${retryAt} (hora de Chile).`
             : "No se pudieron consultar las partidas en vivo temporalmente."}
         </p>
         <button
