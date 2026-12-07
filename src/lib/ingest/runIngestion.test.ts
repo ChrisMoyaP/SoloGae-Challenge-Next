@@ -8,6 +8,8 @@ const db = {
   participants: [] as { id: string; alias: string; game_name: string; tag_line: string; puuid: string | null; region?: string | null }[],
   matches: [] as StoredRow[],
   hideExistingFor: new Set<string>(),
+  /** RF-75: filas de participant_sync_status; null = tabla inexistente (migración sin aplicar). */
+  sync: new Map<string, { attempt: string; success: string | null; error: string | null }>() as Map<string, { attempt: string; success: string | null; error: string | null }> | null,
 }
 const sqlMock = vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
   const q = strings.join("?")
@@ -27,6 +29,13 @@ const sqlMock = vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
     if (db.matches.some((m) => m.match_id === matchId && m.participant_id === pid)) return Promise.resolve([])
     db.matches.push({ match_id: matchId, participant_id: pid, game_start_timestamp: ts })
     return Promise.resolve([{ match_id: matchId }])
+  }
+  if (q.includes("INSERT INTO participant_sync_status")) {
+    if (!db.sync) return Promise.reject(Object.assign(new Error("relation does not exist"), { code: "42P01" }))
+    const [pid, attempt, success, error] = values as [string, string, string | null, string | null]
+    const prev = db.sync.get(pid)
+    db.sync.set(pid, { attempt, success: success ?? prev?.success ?? null, error })
+    return Promise.resolve([])
   }
   throw new Error(`Query inesperada: ${q}`)
 })
@@ -125,6 +134,7 @@ beforeEach(() => {
   ]
   db.matches = []
   db.hideExistingFor = new Set()
+  db.sync = new Map()
   riotMatches = []
   detailFailures = new Map()
   fetchLog = []
@@ -317,5 +327,54 @@ describe("runIngestion", () => {
     riotMatches = [match(1, ["puuid-ana"])]
     await run()
     expect(fetchLog.every((u) => u.startsWith("https://americas.api.riotgames.com/"))).toBe(true)
+  })
+})
+
+describe("RF-75 registro de sincronización por participante", () => {
+  it("éxito: registra intento y éxito; un participante sin partidas nuevas también queda sincronizado", async () => {
+    riotMatches = [match(1, ["puuid-ana"])]
+    const r = await run()
+    expect(r.syncStatus).toBe("recorded")
+    expect(db.sync!.get("p1")).toMatchObject({ error: null })
+    expect(db.sync!.get("p1")!.success).toBe(db.sync!.get("p1")!.attempt)
+    expect(db.sync!.get("p2")).toMatchObject({ error: null }) // Bob no jugó: igual está actualizado
+  })
+
+  it("error de detalle: intento con error y conserva el último éxito anterior", async () => {
+    riotMatches = [match(1, ["puuid-ana"])]
+    await run()
+    const firstSuccess = db.sync!.get("p1")!.success
+    riotMatches.push(match(2, ["puuid-ana"]))
+    detailFailures.set("LA2_2", [500])
+    clockMs += 3_600_000
+    await run()
+    const ana = db.sync!.get("p1")!
+    expect(ana.error).toBe("detail_pending")
+    expect(ana.success).toBe(firstSuccess)
+    expect(ana.attempt).not.toBe(firstSuccess)
+    expect(db.sync!.get("p2")!.error).toBeNull()
+  })
+
+  it("PUUID irresoluble → puuid_unresolved; sin mensajes de Riot en el registro", async () => {
+    db.participants.push({ id: "p3", alias: "Sin", game_name: "Sin", tag_line: "LAS", puuid: null })
+    riotMatches = []
+    const r = await runIngestion({
+      cfg, nowMs: NOW, clock: () => clockMs,
+      riot: createRiotClient({
+        deadlineMs: clockMs + 600_000, minIntervalMs: 0, now: () => clockMs, sleep: async () => {}, state: { lastRequestAt: 0 },
+        fetchImpl: (async (input: RequestInfo | URL) => (String(input).includes("by-riot-id") ? jsonResponse({}, 404) : fakeFetch(input))) as typeof fetch,
+      }),
+    })
+    expect(r.participants.failed).toBe(1)
+    expect(db.sync!.get("p3")).toMatchObject({ success: null, error: "puuid_unresolved" })
+  })
+
+  it("migración sin aplicar: la ingesta termina igual e informa table_missing", async () => {
+    db.sync = null
+    riotMatches = [match(1, ["puuid-ana"])]
+    const r = await run()
+    expect(r.status).toBe("ok")
+    expect(r.matches.inserted).toBe(1)
+    expect(r.syncStatus).toBe("table_missing")
   })
 })

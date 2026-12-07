@@ -14,7 +14,7 @@ export default defineConfig({
     globals: true,
     include: ["**/*.test.{ts,tsx}"],
     // Las pruebas *.db.test.ts usan la base real de testing: van por `pnpm test:db`.
-    exclude: ["node_modules", ".next", "tests/db/**/*.db.test.ts"],
+    exclude: ["node_modules", ".next", ".next-mock", "tests/db/**/*.db.test.ts", "tests/e2e-mock/**"],
     // Periodo de pruebas por defecto para la suite (no afecta dev/build). Los tests que
     // validan la configuración lo sobrescriben con vi.stubEnv.
     env: {

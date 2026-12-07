@@ -8,6 +8,10 @@ export type ParticipantRow = {
     twitch: string
     /** Plataforma Riot (p. ej. "LA2", "EUW1"). Ausente en datos anteriores a RF-02 → LA2. */
     region?: string
+    /** Estado administrativo (RF-71/RF-92). Ausente antes de la migración → "active". */
+    competitionStatus?: string
+    /** Derecho a premios (RF-71/RF-92). Ausente antes de la migración → true. */
+    prizeEligible?: boolean
   }
   data: RiotPlayer
   online: boolean

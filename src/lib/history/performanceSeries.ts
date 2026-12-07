@@ -1,4 +1,4 @@
-import { isRemake } from "@/lib/matchRules"
+import { validTournamentMatches, type TournamentMatch } from "@/lib/matchRules"
 import { EVENT_TIME_ZONE, getZonedParts, toEventDateString } from "@/constants/events"
 import { calcKda } from "@/utils/kda"
 
@@ -174,15 +174,18 @@ function enumerateBuckets(granularity: Granularity, range: SeriesRange, max: num
 }
 
 /**
- * Elimina duplicados por matchId, excluye remakes (mismo criterio que los premios: no suman
- * ni cortan rachas) y ordena cronológicamente (las partidas pueden llegar desordenadas).
+ * Elimina duplicados por matchId, excluye remakes (no suman ni cortan rachas) y ordena
+ * cronológicamente. RF-76: delega en `validTournamentMatches`, la misma regla de los premios
+ * y del ranking (antes conservaba el último duplicado y no validaba `win`).
  */
-export function normalizeMatches(matches: HistoryMatch[]): HistoryMatch[] {
-  const byId = new Map<string, HistoryMatch>()
-  for (const m of matches) {
-    if (m && typeof m.matchId === "string" && Number.isFinite(m.ts) && !isRemake(m.duration)) byId.set(m.matchId, m)
-  }
-  return [...byId.values()].sort((a, b) => a.ts - b.ts || a.matchId.localeCompare(b.matchId))
+export function normalizeMatches<T extends HistoryMatch>(matches: readonly T[]): T[] {
+  const byRef = new Map<TournamentMatch, T>()
+  const asTournament = matches.map((m) => {
+    const t: TournamentMatch = { ...m, championName: m?.championName ?? "", duration: m?.duration ?? null }
+    byRef.set(t, m)
+    return t
+  })
+  return validTournamentMatches(asTournament).map((t) => byRef.get(t)!)
 }
 
 export function buildPerformanceSeries(opts: BuildSeriesOptions): PerformanceBucket[] {

@@ -48,6 +48,7 @@ export async function GET() {
         WHERE p.active = true
           AND mp.game_start_timestamp >= ${startMs}
           AND mp.game_start_timestamp < ${endMs}
+          AND (mp.game_duration IS NULL OR mp.game_duration >= 300)
         ORDER BY mp.game_start_timestamp DESC
       ` as unknown as Promise<MatchRow[]>,
       sql`

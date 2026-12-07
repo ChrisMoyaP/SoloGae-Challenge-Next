@@ -11,6 +11,13 @@
  */
 export const REMAKE_MAX_DURATION_SECONDS = 300
 
+/**
+ * RF-76 — Mismo criterio en SQL para las rutas que agregan en la base (ranking, perfil,
+ * estadísticas, predicción): `(game_duration IS NULL OR game_duration >= 300)`. Si cambia el
+ * umbral, actualizar esas consultas (la prueba `statsConsistency.test.ts` lo verifica).
+ */
+export const REMAKE_SQL_CONDITION = `(game_duration IS NULL OR game_duration >= ${REMAKE_MAX_DURATION_SECONDS})`
+
 export function isRemake(gameDurationSeconds: number | null | undefined): boolean {
   return typeof gameDurationSeconds === "number" && Number.isFinite(gameDurationSeconds) && gameDurationSeconds < REMAKE_MAX_DURATION_SECONDS
 }

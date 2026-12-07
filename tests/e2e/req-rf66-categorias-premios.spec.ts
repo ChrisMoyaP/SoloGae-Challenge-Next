@@ -47,11 +47,13 @@ test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
     await expect(state).toBeVisible()
     // Elegibles en orden del ranking: MockAlfa (1), MockBeta (2), MockDelta (4) → penúltimo: MockBeta.
     await expect(state).toContainText("MockBeta")
-    const table = perseverance.getByRole("table", { name: "Requisitos de Perseverancia" })
-    await expect(table.locator("tbody tr")).toHaveCount(5)
+    // RF-95: vista compacta + clasificación completa desplegable (sin tabla con scroll horizontal).
+    await perseverance.getByText(/Ver clasificación completa/).click()
+    const list = perseverance.getByRole("list", { name: "Requisitos de Perseverancia" })
+    await expect(list.locator("li")).toHaveCount(5)
     // MockGamma: 85 partidas (no cumple "más de 100"), aunque su estado administrativo esté habilitado.
-    await expect(table.locator("tr", { hasText: "MockGamma" }).getByLabel("no cumple")).toHaveCount(1)
-    await expect(table.locator("tr", { hasText: "MockGamma" })).toContainText("85")
+    await expect(list.locator("li", { hasText: "MockGamma" }).getByLabel("no cumple")).toHaveCount(1)
+    await expect(list.locator("li", { hasText: "MockGamma" })).toContainText("85")
     await perseverance.scrollIntoViewIfNeeded()
     await evidence("categoria-perseverancia")
 

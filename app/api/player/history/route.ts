@@ -3,6 +3,7 @@ import sql from "@/lib/db"
 import { withServerCache } from "@/lib/serverCache"
 import { EVENT_TIME_ZONE, eventCacheKey, getEventConfig, getEventSnapshotDateRange } from "@/constants/events"
 import type { PlayerHistoryResponse, PlayerHistorySnapshot } from "@/types/PlayerHistory"
+import { evaluateSync, loadParticipantSync } from "@/lib/syncStatus"
 
 /**
  * Historial de rendimiento de un participante (RF-58, RF-59).
@@ -11,8 +12,9 @@ import type { PlayerHistoryResponse, PlayerHistorySnapshot } from "@/types/Playe
  * capturados por el snapshot diario). Las series por hora/día se arman en el cliente con
  * src/lib/history/performanceSeries.ts para cambiar de granularidad sin volver a pedir datos.
  *
- * `lastSyncMs` se estima como el máximo entre la última inserción de partidas y el fin de
- * la última partida registrada (no existe una tabla de ejecuciones de la ingesta).
+ * `lastSyncMs` (RF-75): última sincronización exitosa de este participante según
+ * `participant_sync_status`. Sin esa tabla (migración pendiente) se usa la estimación global
+ * anterior: máximo entre la última inserción de partidas y el fin de la última partida.
  */
 
 const NAME_RE = /^[\p{L}\p{N} ._'-]{1,32}$/u
@@ -63,7 +65,7 @@ export async function GET(req: NextRequest) {
         if (participant.length === 0) return null
         const pid = participant[0].id
 
-        const [matches, snapshots, sync] = await Promise.all([
+        const [matches, snapshots, sync, individual] = await Promise.all([
           sql`
             SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration
             FROM match_participants
@@ -86,16 +88,34 @@ export async function GET(req: NextRequest) {
               MAX(game_start_timestamp + game_duration::bigint * 1000) AS last_end_ms
             FROM match_participants
           ` as unknown as Promise<{ inserted_ms: number | string | null; last_end_ms: number | string | null }[]>,
+          loadParticipantSync(pid),
         ])
 
         const syncCandidates = [sync[0]?.inserted_ms, sync[0]?.last_end_ms]
           .map((v) => (v === null || v === undefined ? NaN : Number(v)))
           .filter((v) => Number.isFinite(v))
 
+        const globalEstimate = syncCandidates.length > 0 ? Math.max(...syncCandidates) : null
+        const lastMatch = matches.reduce<number | null>((acc, m) => Math.max(acc ?? 0, Number(m.game_start_timestamp)), null)
+        const syncInfo = evaluateSync(
+          individual
+            ? { ...individual, lastMatchMs: lastMatch, lastSnapshotDate: snapshots.at(-1)?.snapshot_date ?? null, source: "registro" }
+            : {
+                lastAttemptMs: null,
+                lastSuccessMs: globalEstimate,
+                lastError: null,
+                lastMatchMs: lastMatch,
+                lastSnapshotDate: snapshots.at(-1)?.snapshot_date ?? null,
+                source: globalEstimate === null ? "none" : "global",
+              },
+          Date.now(),
+        )
+
         return {
           timeZone: EVENT_TIME_ZONE,
           event: { start: cfg.startIso, end: cfg.endIso },
-          lastSyncMs: syncCandidates.length > 0 ? Math.max(...syncCandidates) : null,
+          lastSyncMs: syncInfo.lastSuccessMs,
+          sync: syncInfo,
           matches: matches.map((m) => ({
             matchId: m.match_id,
             ts: Number(m.game_start_timestamp),

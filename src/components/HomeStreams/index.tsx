@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import FallbackImage from "@/components/FallbackImage"
 import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
 import {
-  buildTwitchEmbedUrl,
+  streamEmbedUrl,
   formatLiveDuration,
   formatViewers,
   resolveSelectedStream,
@@ -86,7 +86,7 @@ export default function HomeStreams() {
         {parents.length > 0 && (
           <iframe
             key="twitch-player"
-            src={buildTwitchEmbedUrl(current.username, parents)}
+            src={streamEmbedUrl(current.username, parents)}
             title={`Transmisión en directo de ${current.alias}`}
             allow="autoplay; fullscreen"
             allowFullScreen

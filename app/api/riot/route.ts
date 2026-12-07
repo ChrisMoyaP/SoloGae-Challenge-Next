@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const response = await fetchRiotPlayerSoloQ(gameName, tagLine, null, resolvePlatform(participant.region))
+    const response = await fetchRiotPlayerSoloQ(gameName, tagLine, participant.puuid, resolvePlatform(participant.region))
     return NextResponse.json(response, {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=240" },
     })

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import type { TopsResponse, BestDaysResponse, TopEntry, DayDelta } from "@/types/Stats"
 import type { CoincidenciasResponse, DuelPair, RecentCoincidenceMatch } from "@/types/Coincidencias"
 import { buildPlayerUrl } from "@/utils/playerUrl"
-import { EVENT_TIME_ZONE } from "@/constants/events"
+import { formatCalendarDayMonth, formatEventShortDateTime } from "@/constants/events"
 import "./styles.css"
 
 const STAT_CARDS: {
@@ -21,20 +21,9 @@ const STAT_CARDS: {
   { key: "kda",         title: "KDA",         subtitle: "Kills + Asist. / Muertes", format: (v) => v.toFixed(2) },
 ]
 
-function formatShortDate(iso: string): string {
-  const [y, m, d] = iso.split("-")
-  const date = new Date(Number(y), Number(m) - 1, Number(d))
-  return date.toLocaleDateString("es-AR", { day: "numeric", month: "short" })
-}
-
-// Fechas en la zona horaria del torneo (no la del navegador). RF-59.
-const DATE_TIME_FMT = new Intl.DateTimeFormat("es-CL", {
-  timeZone: EVENT_TIME_ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-})
-
-function formatDateTime(ts: number): string {
-  return DATE_TIME_FMT.format(new Date(ts))
-}
+// Fechas en la zona horaria del torneo (no la del navegador). RF-59, RF-83: helpers centrales.
+const formatShortDate = formatCalendarDayMonth
+const formatDateTime = formatEventShortDateTime
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60)

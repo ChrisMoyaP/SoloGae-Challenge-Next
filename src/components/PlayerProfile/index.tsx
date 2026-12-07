@@ -1,6 +1,8 @@
 "use client"
 
 import { calcKda, formatKda, sumKdaTotals } from "@/utils/kda"
+import { formatEventShortDateTime } from "@/constants/events"
+import { calcWinrate } from "@/utils/CalcWinrate"
 import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import type { PlayerSnapshots } from "@/types/Snapshot"
@@ -71,8 +73,9 @@ function formatDuration(seconds: number) {
   return `${m}:${s}`
 }
 
+/** RF-76: misma fórmula y precisión que el ranking (`calcWinrate`). */
 function winrate(wins: number, total: number) {
-  return total === 0 ? 0 : Math.round((wins / total) * 100)
+  return calcWinrate(wins, total - wins)
 }
 
 function avg(arr: number[]) {
@@ -84,18 +87,8 @@ function kdaRatio(kills: number, deaths: number, assists: number) {
   return calcKda({ kills, deaths, assists })
 }
 
-function formatDate(ts: number) {
-  const d = new Date(ts)
-  const dateStr = d.toLocaleDateString("es-AR", {
-    day: "numeric",
-    month: "short",
-  })
-  const timeStr = d.toLocaleTimeString("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-  return `${dateStr}, ${timeStr}`
-}
+/** RF-83: fecha y hora de la partida en la zona del torneo (no la del navegador). */
+const formatDate = formatEventShortDateTime
 
 function formatRelative(ts: number): string {
   if (!ts) return "Reciente"

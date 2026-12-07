@@ -1,12 +1,14 @@
 import type { EventConfig } from "@/constants/events"
 import { calcKda, compareKdaTotals, countPerfectKdaMatches, perfectKdaRate, sumKdaTotals } from "@/utils/kda"
-import { constantSummary, dailyGameCounts, gamesInLastWeek, CONSTANT_MIN_GAMES_PER_DAY } from "./activity"
+import {
+  constantSummary, dailyGameCounts, gamesInLastWeek, lastWeekWindow, CONSTANT_MIN_GAMES_PER_DAY, PERSEVERANCE_MIN_LAST_WEEK_GAMES,
+} from "./activity"
+import { isPrizeEligible, parseBool, parseCompetitionStatus } from "./eligibility"
 import { validTournamentMatches, type TournamentMatch } from "./matchRules"
 import { summarizeStreaks, type StreakBlock } from "./streaks"
 import type {
   ChallengeStanding,
   ChallengesResponse,
-  CompetitionStatus,
   KdaPendingEntry,
   PlayerChallengeStats,
   PrizeDrawRecord,
@@ -56,25 +58,10 @@ export function drawEventKey(cfg: EventConfig): string {
   return `${cfg.startIso}|${cfg.endIso}`
 }
 
+export { isPrizeEligible, leaderboardAdminFlags, parseCompetitionStatus, prizeIneligibilityReason } from "./eligibility"
+
 export function riotIdKey(gameName: string, tagLine: string): string {
   return `${gameName.toLowerCase()}#${tagLine.toLowerCase()}`
-}
-
-const STATUSES: readonly CompetitionStatus[] = ["active", "withdrawn", "suspended", "disqualified"]
-
-export function parseCompetitionStatus(v: unknown): CompetitionStatus {
-  return typeof v === "string" && (STATUSES as readonly string[]).includes(v) ? (v as CompetitionStatus) : "active"
-}
-
-function parseBool(v: unknown, fallback: boolean): boolean {
-  if (typeof v === "boolean") return v
-  if (v === "true") return true
-  if (v === "false") return false
-  return fallback
-}
-
-export function isPrizeEligible(p: Pick<PlayerChallengeStats, "competitionStatus" | "prizeEligible" | "retiredMarker">): boolean {
-  return p.prizeEligible && !p.retiredMarker && p.competitionStatus !== "withdrawn" && p.competitionStatus !== "disqualified"
 }
 
 // ── Especialista (RF-66) ────────────────────────────────────────────────────────────
@@ -275,23 +262,35 @@ export function constantTiedLeaders(standings: ChallengeStanding[]): ChallengeSt
   return leaders.length > 1 ? leaders : []
 }
 
-// ── Perseverancia (RF-70) ───────────────────────────────────────────────────────────
+// ── Perseverancia (RF-70, RF-96) ────────────────────────────────────────────────────
 
 export type PerseveranceState =
   /** Torneo en curso: clasificación provisional, sin ganador definitivo. */
   | "provisional"
   /** Torneo cerrado con un penúltimo elegible inequívoco. */
   | "final"
-  /** Menos de dos participantes elegibles: no se asigna ganador. */
+  /** Menos de dos participantes elegibles (al cierre: sin ganador; en curso: aún no hay candidato). */
   | "insufficient"
   /** Empate de ranking que impide identificar al penúltimo: resolución administrativa. */
   | "tie_pending"
+
+/**
+ * RF-96 — Fase del torneo para evaluar Perseverancia. El requisito de la última semana solo
+ * puede cumplirse dentro de esa ventana, así que antes de ella queda "pendiente" (no incumplido).
+ */
+export type PerseverancePhase = "not_started" | "before_last_week" | "last_week" | "closed"
+
+/**
+ * Estado de un requisito: cumplido, en progreso (aún puede cumplirse), pendiente de evaluación
+ * (todavía no se puede evaluar) o no cumplido (definitivo).
+ */
+export type RequirementState = "met" | "in_progress" | "pending" | "failed"
 
 export interface PerseveranceRow {
   key: string
   alias: string
   generalPosition: number
-  /** Posición entre los elegibles (null si no es elegible). */
+  /** Posición entre los elegibles (provisionales o definitivos); null si no es elegible. */
   eligiblePosition: number | null
   games: number
   gamesLastWeek: number
@@ -299,11 +298,19 @@ export interface PerseveranceRow {
   meetsLastWeek: boolean
   /** Sin retiro, descalificación ni pérdida del derecho a premios. */
   meetsStatus: boolean
+  gamesState: RequirementState
+  lastWeekState: RequirementState
+  /** Partidas que faltan para 101 (0 si cumple). */
+  gamesMissing: number
+  /** Partidas que faltan en la última semana para llegar a 5 (0 si cumple). */
+  lastWeekMissing: number
+  /** Elegible con la información disponible: definitivo al cierre, provisional antes. */
   eligible: boolean
 }
 
 export interface PerseveranceResult {
   state: PerseveranceState
+  phase: PerseverancePhase
   rows: PerseveranceRow[]
   /** Candidato (provisional) o ganador (final). null si no hay. */
   candidateKey: string | null
@@ -311,9 +318,43 @@ export interface PerseveranceResult {
   tiedKeys: string[]
 }
 
+export function perseverancePhase(cfg: EventConfig, nowMs: number): PerseverancePhase {
+  if (nowMs >= cfg.end.getTime()) return "closed"
+  if (nowMs < cfg.start.getTime()) return "not_started"
+  return nowMs >= lastWeekWindow(cfg).fromMs ? "last_week" : "before_last_week"
+}
+
+/** Requisitos de Perseverancia de un participante según la fase (misma regla en desafíos y perfil). */
+export function perseveranceRequirements(
+  p: Pick<PlayerChallengeStats, "games" | "gamesLastWeek" | "competitionStatus" | "prizeEligible" | "retiredMarker">,
+  phase: PerseverancePhase,
+) {
+  const closed = phase === "closed"
+  const meetsGames = p.games >= PERSEVERANCE_MIN_VALID_GAMES
+  const meetsLastWeek = p.gamesLastWeek >= PERSEVERANCE_MIN_LAST_WEEK_GAMES
+  const meetsStatus = isPrizeEligible(p)
+  const gamesState: RequirementState = meetsGames ? "met" : closed ? "failed" : "in_progress"
+  const lastWeekState: RequirementState = meetsLastWeek
+    ? "met"
+    : closed ? "failed" : phase === "last_week" ? "in_progress" : "pending"
+  return {
+    meetsGames,
+    meetsLastWeek,
+    meetsStatus,
+    gamesState,
+    lastWeekState,
+    gamesMissing: Math.max(0, PERSEVERANCE_MIN_VALID_GAMES - p.games),
+    lastWeekMissing: Math.max(0, PERSEVERANCE_MIN_LAST_WEEK_GAMES - p.gamesLastWeek),
+    // Antes del cierre la actividad de la última semana todavía puede cumplirse: no excluye.
+    eligible: meetsStatus && meetsGames && (closed ? meetsLastWeek : true),
+  }
+}
+
 /**
  * Penúltimo del ranking general entre los elegibles, conservando el orden del ranking.
  * `ranking`: participantes en el orden del ranking general con su posición (empates comparten).
+ * Antes del cierre el resultado es provisional: la actividad de la última semana queda
+ * pendiente o en progreso y no excluye a nadie; al cierre todo se evalúa definitivamente.
  */
 export function computePerseverance(
   ranking: { key: string; position: number }[],
@@ -321,14 +362,11 @@ export function computePerseverance(
   { cfg, nowMs }: AggregateOptions,
 ): PerseveranceResult {
   const byKey = new Map(players.map((p) => [p.key, p]))
-  const closed = nowMs >= cfg.end.getTime()
+  const phase = perseverancePhase(cfg, nowMs)
   const rows: PerseveranceRow[] = []
   for (const r of ranking) {
     const p = byKey.get(r.key)
     if (!p) continue
-    const meetsGames = p.games >= PERSEVERANCE_MIN_VALID_GAMES
-    const meetsLastWeek = p.gamesLastWeek >= 5
-    const meetsStatus = isPrizeEligible(p)
     rows.push({
       key: p.key,
       alias: p.alias,
@@ -336,20 +374,17 @@ export function computePerseverance(
       eligiblePosition: null,
       games: p.games,
       gamesLastWeek: p.gamesLastWeek,
-      meetsGames,
-      meetsLastWeek,
-      meetsStatus,
-      eligible: meetsGames && meetsLastWeek && meetsStatus,
+      ...perseveranceRequirements(p, phase),
     })
   }
   const eligible = rows.filter((r) => r.eligible)
   eligible.forEach((r, i) => (r.eligiblePosition = i + 1))
-  if (eligible.length < 2) return { state: "insufficient", rows, candidateKey: null, tiedKeys: [] }
+  if (phase === "not_started" || eligible.length < 2) return { state: "insufficient", phase, rows, candidateKey: null, tiedKeys: [] }
 
   const penultimate = eligible[eligible.length - 2]
   const tiedKeys = eligible.filter((r) => r.generalPosition === penultimate.generalPosition).map((r) => r.key)
-  if (tiedKeys.length > 1) return { state: "tie_pending", rows, candidateKey: null, tiedKeys }
-  return { state: closed ? "final" : "provisional", rows, candidateKey: penultimate.key, tiedKeys: [] }
+  if (tiedKeys.length > 1) return { state: "tie_pending", phase, rows, candidateKey: null, tiedKeys }
+  return { state: phase === "closed" ? "final" : "provisional", phase, rows, candidateKey: penultimate.key, tiedKeys: [] }
 }
 
 // ── Respuesta completa ──────────────────────────────────────────────────────────────

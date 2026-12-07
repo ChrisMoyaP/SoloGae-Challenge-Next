@@ -119,6 +119,7 @@ describe("GET /api/prediction", () => {
     const participantsCall = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join("").includes("FROM participants"))!
     expect(participantsCall.slice(1)).toEqual([start, end])
     const snapCall = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join("").includes("rank_snapshots"))!
-    expect(snapCall.slice(2)).toEqual(["2026-11-23", "2026-11-30"])
+    // Torneo terminado: últimos 7 días del periodo (RF-80).
+    expect(snapCall.slice(1)).toEqual(["2026-11-24", "2026-11-30"])
   })
 })

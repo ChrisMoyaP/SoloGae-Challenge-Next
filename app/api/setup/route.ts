@@ -111,8 +111,23 @@ export async function GET(req: NextRequest) {
       UNIQUE (category, event_key)
     )
   `
+  await sql`CREATE INDEX IF NOT EXISTS participant_sanctions_participant_idx ON participant_sanctions (participant_id)`
+
+  // RF-75: registro de sincronización por participante. Ver scripts/sql/2026-12-rf75-participant-sync.sql.
+  await sql`
+    CREATE TABLE IF NOT EXISTS participant_sync_status (
+      participant_id  UUID PRIMARY KEY REFERENCES participants(id),
+      last_attempt_at TIMESTAMPTZ NOT NULL,
+      last_success_at TIMESTAMPTZ,
+      last_error      TEXT CHECK (last_error IS NULL OR last_error IN ('puuid_unresolved', 'list_failed', 'detail_pending', 'save_failed', 'unexpected')),
+      updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `
+  await sql`CREATE INDEX IF NOT EXISTS participant_sync_status_success_idx ON participant_sync_status (last_success_at)`
   // Las restricciones CHECK de region y competition_status (con NOT VALID + VALIDATE) se aplican
   // con los scripts de scripts/sql/, que verifican su existencia antes de crearlas.
+  // RF-78: el orden y la equivalencia con scripts/sql están en docs/MIGRACIONES.md y se verifican
+  // en app/api/setup/schemaConsistency.test.ts.
 
   return NextResponse.json({ message: "Esquema verificado (idempotente). No se insertaron datos." })
 }

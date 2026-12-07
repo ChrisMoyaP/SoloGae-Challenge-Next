@@ -1,0 +1,127 @@
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { NextRequest } from "next/server"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+import { generateDataset } from "../../../mocks/generate"
+import type { MockDataset } from "../../../mocks/types"
+import { buildPerformanceSeries, type HistoryMatch } from "@/lib/history/performanceSeries"
+import { REMAKE_MAX_DURATION_SECONDS } from "@/lib/matchRules"
+import { calcWinrate } from "@/utils/CalcWinrate"
+
+/**
+ * RF-76 — Mismas partidas válidas, misma definición de victoria, misma racha y misma precisión
+ * de win rate en ranking, perfil, desafíos, estadísticas, predicción e histórico. Se comparan
+ * las rutas REALES sobre los datos ficticios (incluyen remakes, partidas 0/0/0 y partidas
+ * recuperadas tardíamente).
+ */
+vi.mock("@/lib/db", async () => {
+  const { createMockSql } = await import("./sql")
+  return { default: createMockSql() }
+})
+
+let ds: MockDataset
+let store: typeof import("./store")
+const DAY = 86_400_000
+
+async function json(res: Response) {
+  expect(res.status).toBe(200)
+  return res.json()
+}
+
+beforeAll(async () => {
+  ds = generateDataset()
+  vi.stubEnv("NEXT_PUBLIC_EVENT_NAME", ds.event.name)
+  vi.stubEnv("NEXT_PUBLIC_EVENT_START", ds.event.start)
+  vi.stubEnv("NEXT_PUBLIC_EVENT_END", ds.event.end)
+  vi.useFakeTimers({ toFake: ["Date"] })
+  store = await import("./store")
+  const fetchMod = await import("./fetchInterceptor")
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const res = await fetchMod.mockFetchResponse(input)
+    if (res === "passthrough") throw new Error("sin red en pruebas")
+    return res
+  })
+  store.setWorldForTests(ds)
+  const now = Date.parse(ds.event.end) + DAY
+  vi.setSystemTime(now)
+  store.setSimNow(now, true)
+})
+
+afterAll(() => {
+  store.setWorldForTests(null)
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.useRealTimers()
+})
+
+describe("RF-76 consistencia entre pantallas", () => {
+  it("partidas, victorias y win rate coinciden en ranking, desafíos, perfil, estadísticas y predicción", async () => {
+    const leaderboard = await json(await (await import("../../../app/api/leaderboard/route")).GET())
+    const challenges = await json(await (await import("../../../app/api/challenges/route")).GET())
+    const tstats = await json(await (await import("../../../app/api/tournament-stats/route")).GET())
+    const prediction = await json(await (await import("../../../app/api/prediction/route")).GET())
+    const detailRoute = await import("../../../app/api/participants/detail/route")
+
+    type Ch = { gameName: string; games: number; wins: number }
+    const byName = <T,>(list: T[], name: (x: T) => string) => new Map(list.map((x) => [name(x).toLowerCase(), x]))
+    const ch = byName<Ch>(challenges.players, (p) => p.gameName)
+    const ts = byName<{ gameName: string; wins: number; losses: number; wr: number }>(tstats.players, (p) => p.gameName)
+    const pr = byName<{ gameName: string; winrate: number }>(prediction, (p) => p.gameName)
+
+    let withRemakes = 0
+    for (const row of leaderboard as { base: { gameName: string; tagLine: string }; tournament: { games: number; wins: number; losses: number } }[]) {
+      const key = row.base.gameName.toLowerCase()
+      const c = ch.get(key)!
+      const t = ts.get(key)!
+      expect(row.tournament.games, `ranking ${key}`).toBe(c.games)
+      expect(row.tournament.wins, `ranking ${key}`).toBe(c.wins)
+      expect(t.wins + t.losses, `estadísticas ${key}`).toBe(c.games)
+      expect(t.wins, `estadísticas ${key}`).toBe(c.wins)
+      expect(t.wr, `WR ${key}`).toBe(calcWinrate(c.wins, c.games - c.wins))
+      expect(pr.get(key)!.winrate, `predicción ${key}`).toBeCloseTo(c.games ? (c.wins / c.games) * 100 : 0, 9)
+      const detail = await json(await detailRoute.GET(new NextRequest(`http://x/api/participants/detail?gameName=${row.base.gameName}&tagLine=${row.base.tagLine}`)))
+      expect(detail.stats.games, `perfil ${key}`).toBe(c.games)
+      expect(detail.stats.wins, `perfil ${key}`).toBe(c.wins)
+      const p = ds.participants.find((x) => x.gameName.toLowerCase() === key)!
+      if (ds.matches.some((m) => m.participantId === p.id && m.gameDuration < REMAKE_MAX_DURATION_SECONDS)) withRemakes++
+    }
+    // Los datos incluyen participantes con remakes: la prueba no es trivial.
+    expect(withRemakes).toBeGreaterThan(0)
+  }, 60_000)
+
+  it("la mejor racha del histórico de rendimiento coincide con la de Mejor Racha", async () => {
+    const challenges = await json(await (await import("../../../app/api/challenges/route")).GET())
+    const history = await import("../../../app/api/player/history/route")
+    const fromMs = Date.parse(ds.event.start)
+    const toMs = Date.parse(ds.event.end)
+    for (const p of challenges.players as { gameName: string; tagLine: string; bestStreak: number; games: number }[]) {
+      const h = await json(await history.GET(new NextRequest(`http://x/api/player/history?gameName=${p.gameName}&tagLine=${p.tagLine}`)))
+      const series = buildPerformanceSeries({
+        matches: h.matches as HistoryMatch[],
+        granularity: "day",
+        range: { fromMs, toMs },
+        event: { fromMs, toMs },
+        nowMs: toMs + DAY,
+        lastSyncMs: toMs,
+      })
+      const last = series[series.length - 1]
+      expect(last?.bestStreak ?? 0, p.gameName).toBe(p.bestStreak)
+      expect(last?.cumGames ?? 0, p.gameName).toBe(p.games)
+    }
+  }, 60_000)
+
+  it("las consultas agregadas excluyen remakes con el mismo umbral que validTournamentMatches", () => {
+    const routes = [
+      "app/api/leaderboard/route.ts",
+      "app/api/participants/insights/route.ts",
+      "app/api/participants/detail/route.ts",
+      "app/api/stats/tops/route.ts",
+      "app/api/tournament-stats/route.ts",
+      "app/api/prediction/route.ts",
+    ]
+    for (const r of routes) {
+      const src = readFileSync(path.join(process.cwd(), r), "utf8")
+      expect(src, r).toMatch(new RegExp(`game_duration IS NULL OR (mp\\.)?game_duration >= ${REMAKE_MAX_DURATION_SECONDS}\\)`))
+    }
+  })
+})

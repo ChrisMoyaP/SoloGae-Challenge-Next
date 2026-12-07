@@ -58,7 +58,8 @@ export async function POST(req: NextRequest) {
   for (const p of participants) {
     try {
       const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid, resolvePlatform(p.region))
-      if (!p.puuid && riotData.puuid) {
+      // RF-79: se guarda el PUUID si faltaba o si Riot rechazó el almacenado y se verificó por Riot ID.
+      if (riotData.puuid && riotData.puuid !== p.puuid) {
         await sql`UPDATE participants SET puuid = ${riotData.puuid} WHERE id = ${p.id}`
       }
       const entry = riotData.soloQ

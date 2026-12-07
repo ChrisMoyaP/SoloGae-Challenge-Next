@@ -2,11 +2,8 @@ import { NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 
-import { platformHost, resolvePlatform } from "@/constants/regions"
-
-function riotHeaders() {
-  return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
-}
+import { resolvePlatform } from "@/constants/regions"
+import { fetchActiveGame } from "@/lib/spectator"
 
 interface ParticipantRow {
   game_name: string
@@ -26,17 +23,8 @@ export async function GET() {
       4,
       async (row) => {
         const key = `${row.game_name}#${row.tag_line}`
-        if (!row.puuid) return [key, false] as const
-
-        try {
-          const res = await fetch(
-            `${platformHost(resolvePlatform(row.region))}/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(row.puuid)}`,
-            { headers: riotHeaders(), next: { revalidate: 30 } }
-          )
-          return [key, res.ok] as const
-        } catch {
-          return [key, false] as const
-        }
+        // RF-77: consulta compartida con ranking y partidas en vivo (caché de 30 s por PUUID).
+        return [key, (await fetchActiveGame(row.puuid, resolvePlatform(row.region))) !== null] as const
       }
     )
 

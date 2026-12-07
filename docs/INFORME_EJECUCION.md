@@ -443,3 +443,357 @@ Hora exacta de inicio y cierre del torneo; efecto de una suspensión sobre las p
 
 ## Estado de Git
 Rama `feature/automated-development-workflow` (último commit `6b40a73`). Todos los cambios de ambos ciclos quedan **sin commit** en el árbol de trabajo para revisión: archivos modificados y nuevos (`git status`). No se ejecutaron commits, push, merge, cambios de rama ni comandos destructivos.
+
+---
+
+# Ciclo de simulación — RF-84 … RF-89 (2026-12-06)
+
+Ciclo independiente: modo de simulación con datos JSON ficticios. Guía completa en
+`docs/MODO_SIMULACION.md`. No se modificaron reglas del torneo, fechas reales, archivos `.env*`,
+permisos de Claude Code ni funcionalidades ajenas a la simulación. RF-75 … RF-83 no se implementaron.
+
+## RF-85 — Datos ficticios y generador · COMPLETADO
+
+- `mocks/generate.ts` (semilla 20270115, PRNG mulberry32, sin red) y `mocks/types.ts`; `pnpm mock:generate [-- --seed --scale --start --days]`.
+- Resultado con la semilla por defecto: **20 participantes, 6 servidores, 3.951 partidas (+1 solo de escenario), 555 snapshots, 72 campeones, 32 días** (15-ene-2027 → 16-feb-2027, hora de Chile), 6 canales (3 en directo), 16 pagos confirmados, 3 sanciones.
+- Casos intencionales (no aleatorios): 0, 6, 99, 100, 101, >200 y >300 partidas; gemelos de KDA, de racha y de constancia; dúo con mismo rango/LP y mismas victorias con el principal; KDA perfecto; 0/0/0; 13 remakes; cerca de medianoche; rachas >10; días con 0/1/2/3+ partidas; días sin snapshots; recuperación retroactiva; suspendido, descalificado, 2 retirados; Perseverancia elegible y no elegible.
+- Pruebas: `mocks/generate.test.ts` (8): determinismo, volúmenes, rangos y estados, umbrales exactos, casos especiales, gemelos, snapshots, identificadores ficticios.
+
+## RF-84 — `pnpm dev:mock` · COMPLETADO
+
+- `scripts/dev-mock.mjs`: puerto 3101 (o el siguiente libre), entorno inerte, compila en `.next-mock/`.
+- Capa de datos alternativa: `src/lib/db.ts` usa `createMockSql()` (`src/mock/server/sql.ts`) en simulación: reconoce las 30 consultas de la app y devuelve filas con los tipos de Neon. Las rutas, cálculos y componentes son los reales; no hay estadísticas precalculadas.
+- Riot/Twitch: `src/mock/server/fetchInterceptor.ts` instalado por `instrumentation.ts`. Reloj simulado (`src/mock/clock.ts`) en servidor e inyectado en el navegador antes de hidratar (`src/mock/client/MockHead.tsx`).
+- Indicador **MODO SIMULACIÓN** en el panel (solo en este modo).
+- `pnpm dev` y `pnpm test:db` sin cambios.
+
+## RF-88 — Aislamiento · COMPLETADO
+
+Ver tabla en `docs/MODO_SIMULACION.md` §7. Resumen: guardia `NODE_ENV=development` + `SOLOGAE_MOCK=1` + fuera de Vercel; `.env*` neutralizados leyendo solo nombres; base de datos `.invalid` + emulador; `fetch` externo bloqueado (incluido Neon); procesos reales 403; `/api/mock/*` 404 fuera del modo; caché de Next y de navegador desactivadas en simulación; panel y datos fuera del bundle público; operaciones administrativas solo en memoria.
+
+- Pruebas: `src/mock/guard.test.ts` (5), `scripts/dev-mock.test.ts` (3), `src/mock/server/mockRoutes.test.ts` (8, incluye escrituras bloqueadas y hosts bloqueados), `tests/e2e/req-rf88-aislamiento-simulacion.spec.ts` (servidor normal: 404 aunque se intente por URL/cookie, HTML sin reloj ni panel), `tests/e2e-mock/req-rf88-aislamiento.spec.ts` (403 en procesos reales, JSON no servidos).
+- `pnpm build:isolated && pnpm mock:check-bundle`: OK, 85 archivos públicos sin rastros. Repetido con `SOLOGAE_MOCK=1 NEXT_PUBLIC_SOLOGAE_MOCK=1` durante el build: OK (el build sigue siendo de producción normal).
+
+## RF-86 — Panel de simulación · COMPLETADO
+
+`src/mock/client/MockPanel.tsx` (+ CSS), cargado por `MockPanelLoader` solo en simulación. Evento (Próximamente/En curso/Finalizado, día y hora, fecha exacta, detener reloj), 12 escenarios rápidos (`src/mock/server/scenarios.ts`), Twitch sin recarga, pozo (pagos registrados/estimado/cantidad fija/insuficientes, con la lógica real de distribución vía `usePrizeDistribution`), administración simulada (activo, estado, derecho a premios, pago, sanción, sorteo con `runConstantDraw`), Restablecer, minimizar. API: `app/api/mock/[...path]/route.ts`.
+
+## RF-87 — Streams simulados · COMPLETADO
+
+`streamEmbedUrl` en `src/lib/twitch/liveStreams.ts`: en simulación usa `/api/mock/player` (animación local 16:9, silenciada, sin video ni contenido de terceros) y miniaturas SVG locales; fuera de la simulación, el reproductor oficial (sin cambios). E2E: selección, cambio sin recarga, fin de stream, 0/6 streams, vacío (TV), error. La simulación **no sustituye** la revisión manual del reproductor oficial de Twitch.
+
+## RF-89 — Validación completa · COMPLETADO
+
+| Validación | Resultado |
+|---|---|
+| `pnpm typecheck` | OK |
+| `pnpm lint` / `pnpm lint:e2e` | OK, sin advertencias |
+| `pnpm test` | **399 pruebas / 66 archivos OK** (ciclo 2: 375 / 62; +24 del modo simulación) |
+| `pnpm build:isolated` | OK. First Load JS sin cambios: `/` 124 kB, `/ranking` 127 kB, `/stats` 132 kB, `/player` 123 kB |
+| `pnpm mock:check-bundle` | OK (también con las variables de simulación definidas en el build) |
+| `pnpm test:e2e` (suite del ciclo 2 + RF-88) | **71 passed, 11 skipped** (intencionales, iguales al ciclo 2) |
+| `pnpm test:e2e:mock` | **27 passed, 1 skipped** (recorrido de los 20 perfiles solo en escritorio) |
+| `pnpm test:db` | **No ejecutado** por indicación (sin Neon en este ciclo) |
+
+Las seis categorías verificadas con la lógica real sobre los datos ficticios (`/api/challenges`): Campeón general (Aurora Boreal), Especialista (Aurora Boreal, Ahri; dúo empatado en victorias resuelto por desempate), Mejor KDA (Kraken Azul; Umbral 101 entra, 99/100 no; empate exacto con su escenario), Mejor Racha (Racha Dorada 14; empate con su escenario; Descalificado excluido), Perseverancia (Plata Sin Semana no elegible; "insuficiente" con su escenario; ganador al cierre), El Constante (32 días; empate y sorteo registrado). Pozo: cambia con los pagos del panel. Todo varía con la fecha simulada (antes del inicio: 0 partidas; mitad; cierre).
+
+Evidencias: `evidencias/capturas/RF-89/{desktop,mobile}/` (17 + 17 capturas), `evidencias/playwright-report-mock/index.html`.
+
+### Archivos
+
+- **Nuevos:** `mocks/generate.ts`, `mocks/types.ts`, `mocks/generate.test.ts`, `mocks/data/*.json` (8), `src/mock/guard.ts`, `src/mock/clock.ts`, `src/mock/server/{store,sql,fetchInterceptor,scenarios,media,register}.ts`, `src/mock/client/{runtime.ts,MockHead.tsx,MockPanelLoader.tsx,MockPanel.tsx,MockPanel.css}`, `app/api/mock/[...path]/route.ts`, `instrumentation.ts`, `scripts/dev-mock.mjs`, `scripts/mock/noop-cache-handler.cjs`, `scripts/mock/check-bundle.mjs`, `playwright.mock.config.ts`, `tests/e2e-mock/*`, `tests/e2e/req-rf88-aislamiento-simulacion.spec.ts`, pruebas unitarias, `docs/MODO_SIMULACION.md`.
+- **Modificados (mínimos):** `src/lib/db.ts` (selección del cliente), `src/lib/serverCache.ts` (sin caché en simulación), `middleware.ts` (reglas de simulación), `next.config.ts` (carpeta y caché solo en simulación), `app/layout.tsx` (reloj y panel solo en simulación), `src/lib/twitch/liveStreams.ts` + `HomeStreams` + `RightPanel` (`streamEmbedUrl`), `src/hooks/usePrizeDistribution.ts` (pagos del panel en simulación), `package.json` (scripts), `.gitignore` (`/.next-mock/`), `vitest.config.mts` (excluye `.next-mock` y `tests/e2e-mock`), `tsconfig.json` (`.next-mock/types` en `include`, lo exige Next).
+
+### Decisiones tomadas
+
+- La instalación de PGlite (Postgres en memoria) fue denegada; sin nuevas dependencias se optó por un emulador de las consultas conocidas que falla cerrado ante cualquier consulta nueva. Si se agrega una consulta a la app, hay que agregar su manejador en `src/mock/server/sql.ts` (la prueba de rutas lo detecta).
+- Fecha del evento simulado ficticia (2027) para no tocar las fechas reales; la fecha simulada inicial es el día 20 a las 21:30.
+- Los escenarios rápidos fijan la fecha y detienen el reloj, para resultados reproducibles.
+- Las imágenes de Data Dragon se permiten en el navegador (CDN público sin credenciales); en el servidor se bloquean.
+- `Cache-Control: no-store` en `/api` solo en simulación: el `stale-while-revalidate` de producción haría que el navegador mostrara datos del escenario anterior.
+- Observación sin cambios (fuera de alcance): el ranking general y "Jugadores destacados" muestran también a participantes descalificados (comportamiento existente; las categorías con premio sí los excluyen).
+
+### Confirmación de aislamiento
+
+En este ciclo no hubo conexiones a Neon (producción ni testing), ni llamadas a Riot o Twitch, ni migraciones, ni procesos automáticos reales, ni sorteos reales, ni modificaciones de `.env*`. No se hicieron commits, push, merges ni despliegues. No quedan servidores en ejecución.
+
+---
+
+# Tercer ciclo autónomo (RF-75 … RF-83, RF-90 … RF-96)
+
+> Iniciado el 2026-12-07 en `feature/automated-development-workflow`, sobre los cambios sin commit de los ciclos anteriores. Cola: `docs/TAREAS_PENDIENTES.md` (sección "Tercer ciclo").
+> Evidencias: `evidencias/capturas/<RF>/<resolución>/{antes,despues}-*.png` en 1920×1080, 1440×900, 1280×720, 768×1024, 390×844 y 360×800 (generadas por `tests/e2e-mock/ciclo3-capturas.spec.ts`; las "antes" se tomaron con el código previo, con `CAPTURE_PHASE=antes`).
+
+## Fase 1 — Correcciones visuales y funcionales
+
+### RF-90 — Iconos de campeones en Especialista · COMPLETADO
+
+- **Causa:** la fila de `.chl-board` era una cuadrícula de 3 columnas (posición · participante · valor), pero en Especialista se agregaba un cuarto hijo (el icono). La cuadrícula lo colocaba en la columna del nombre y desplazaba el resto a una segunda fila implícita: el icono quedaba sobre el nombre y las estadísticas.
+- **Corrección:** `Board` usa la variante `.chl-board--icon` (columnas `1.6rem · 36px · 1fr · auto`): el icono tiene su propia columna, cuadrada (36×36, `aspect-ratio: 1`, `object-fit: cover`), con `FallbackImage` + inicial si no hay imagen, `alt` = nombre del campeón (`getChampionImageUrl`, helper existente). Sin posicionamiento absoluto.
+- **Prueba E2E** (`tests/e2e-mock/req-ciclo3-desafios.spec.ts`): en cada fila, el icono termina antes del nombre, el nombre antes de la métrica, y el icono es cuadrado; `alt="Ahri"` para Aurora Boreal. Verificado visualmente con Aurora Boreal (Ahri), Kraken Azul (Thresh), Dúo Sur A (Caitlyn), Dúo Sur B (Lulu); Kraken Rojo aparece en Mejor KDA/racha (su campeón principal no está en el top 5 de Especialista).
+- Capturas: `RF-90/<res>/{antes,despues}-especialista.png`.
+
+### RF-91 — Descripciones breves + tooltip · COMPLETADO
+
+- `src/constants/prizes.ts` es la fuente única: `summary` (las seis descripciones breves pedidas, literales), `description` (texto completo anterior, sin cambios) y `rules` (clasificación, desempate, requisitos, condiciones especiales). No cambia ninguna regla.
+- Nuevo `src/components/InfoTooltip`: botón `ⓘ` con `aria-label="Reglas de <categoría>"`, `role="tooltip"` + `aria-describedby`. Abre con mouse, con foco de teclado y con toque (lo fija); cierra con Escape, al tocar fuera o al perder el foco. Posición `fixed` calculada desde el botón, dentro del área visible (bajo la barra superior y sobre la barra de pestañas móvil), con alto máximo y scroll interno: no se recorta ni desplaza las tarjetas.
+- Pruebas: `src/constants/prizes.test.ts` (textos exactos y reglas completas), E2E de teclado/mouse (desktop) y toque/toque fuera (Pixel 7), límites de la ventana y de la barra de pestañas.
+
+### RF-93 — Tarjetas homogéneas · COMPLETADO
+
+- `.chl-grid`: 1 columna (< 700 px), 2 columnas (700–1099 px), 3 columnas (≥ 1100 px) → 3 × 2 en escritorio, sin la fila 4 + 2 anterior.
+- Encabezado común: nombre + ⓘ + estado (Próximamente / Provisional / Resultado final según la fase del torneo) a la izquierda, monto a la derecha, descripción breve debajo y separador. Mismo padding, bordes, alto mínimo de fila (3.3 rem), tamaños de título y posición del premio en las seis.
+- E2E: en ≥ 1100 px las seis tarjetas quedan en exactamente dos filas.
+
+### RF-94 — Textos truncados · COMPLETADO
+
+- Se eliminaron `text-overflow: ellipsis` y `white-space: nowrap` de nombres y datos secundarios: los nombres largos se parten (`overflow-wrap: anywhere`) y los datos secundarios son elementos cortos que pasan a la línea siguiente. La métrica principal va a la derecha, con su unidad debajo.
+- Contenido por categoría: Campeón general (región · rango · distancia al líder | LP), Mejor Racha (2.ª racha · KDA de la racha · en curso | victorias), Especialista (campeón · WR · PJ | victorias; detalle completo con derrotas y KDA en el `title` de la fila), Mejor KDA (partidas · perfectas | KDA), Perseverancia (posición general · PJ · última semana | candidato/ganador/posición entre elegibles), El Constante (% de constancia · días transcurridos | días). Cada nombre sigue enlazando al perfil.
+- E2E: ningún nombre ni dato secundario de las clasificaciones tiene `scrollWidth > clientWidth` (desktop y móvil).
+
+### RF-95 — Tarjeta de Perseverancia compacta · COMPLETADO
+
+- Se reemplazó la tabla con scroll horizontal y el pie de requisitos repetido por: estado (una línea), vista compacta con los últimos 4 elegibles (donde se decide el penúltimo; candidato/ganador destacado) y "Ver clasificación completa (N)" desplegable, sin tabla: por participante, posición general, estado (Elegible / Elegible (provisional) / motivo: Descalificado, Retirado, Sin derecho a premios, No elegible) y los tres requisitos con icono accesible (`cumple`, `en progreso`, `pendiente de evaluación`, `no cumple`). Condiciones completas en el tooltip.
+- `tests/e2e/req-rf66-categorias-premios.spec.ts` se actualizó a la nueva estructura (misma verificación: 5 participantes, MockGamma "no cumple" con 85 partidas).
+
+### RF-96 — Elegibilidad provisional de Perseverancia · COMPLETADO
+
+- **Causa:** `computePerseverance` exigía "≥ 5 partidas en la última semana" en cualquier momento. Antes de la última semana nadie puede cumplirlo, así que con el torneo en curso todos quedaban no elegibles y se mostraba "Menos de dos participantes cumplen los requisitos: por ahora no hay ganador".
+- **Corrección** (`src/lib/challenges.ts`): `perseverancePhase` (`not_started`, `before_last_week`, `last_week`, `closed`, con la misma ventana `lastWeekWindow` = [fin − 7 días, fin)) y `perseveranceRequirements` (misma regla en desafíos y perfil). Estado de cada requisito: `met`, `in_progress` (aún puede cumplirse; con cuántas faltan), `pending` (no evaluable todavía), `failed` (solo al cierre). Antes del cierre la actividad final no excluye a nadie y todo es provisional; al cierre se evalúa todo, se elige el penúltimo elegible, < 2 elegibles → sin ganador, empate en el penúltimo → pendiente administrativo. Los criterios oficiales no cambian.
+- Pruebas: 6 unitarias nuevas (antes/durante/después de la última semana, antes del inicio, límites de fase) + E2E con los escenarios `middle`, `lastWeek` y `finished` del panel (Plata Sin Semana: pendiente → "faltan" → no cumple; ganador final Bronce Tenaz).
+- Capturas: `RF-95/<res>/despues-perseverancia-antes-ultima-semana.png`, `RF-96/<res>/despues-perseverancia-{ultima-semana,final}.png`.
+
+### RF-92 — Participantes no elegibles en premios · COMPLETADO
+
+- **Causa (investigada):** no era un problema del emulador. `/api/challenges` ya excluía a descalificados/retirados/sin derecho de Especialista, KDA, Racha, Constante y Perseverancia, pero la tarjeta **Campeón general** se armaba directamente con `/api/leaderboard`, que no traía el estado administrativo; igual "Jugadores destacados" de Inicio. Afecta también al funcionamiento real (misma ruta y componente), no solo a la simulación.
+- **Corrección:**
+  - `/api/leaderboard` agrega `competition_status` y `prize_eligible` (vía `to_jsonb(participants) ->> …`, funciona antes y después de la migración de RF-71) → `base.competitionStatus` / `base.prizeEligible`. Manejador del emulador actualizado.
+  - Nuevo `src/lib/eligibility.ts` (liviano, sin la lógica de partidas): `isPrizeEligible`, `prizeIneligibilityReason`, `leaderboardAdminFlags`, `prizeEligibleRows`. `challenges.ts` los reexporta (sin duplicar).
+  - Campeón general y el progreso del perfil cuentan posiciones solo entre habilitados (con nota "No incluye a N participantes sin derecho a premios"); "Jugadores destacados" filtra igual; el ranking general los mantiene (información histórica) con la etiqueta **Descalificado / Retirado / Sin derecho a premios**; "Partidas con KDA perfecto" (estadística, no premio) los marca con la misma etiqueta.
+  - Suspendidos: sin cambios (siguen elegibles; efecto no definido por la administración).
+- Pruebas: `src/lib/eligibility.test.ts`; `src/mock/server/mockRoutes.test.ts` (Descalificado con el mejor KDA/racha/perfectas y alto rango excluido de las seis; retirados excluidos; cambio de derecho a premios del líder lo excluye; suspendido conserva; restablecer lo devuelve); E2E de Campeón general, destacados, ranking y cambio desde la administración simulada + restablecimiento.
+- Capturas: `RF-92/<res>/{antes,despues}-campeon-general-final.png` (antes: "Descalificado" 2.º/4.º).
+
+### Incidencia de prueba (registrada)
+
+Una primera ejecución de las capturas se colgó en la primera prueba (1920×1080) durante la compilación inicial de `next dev` (Fast Refresh) y la página dejó de responder; la misma secuencia aislada y dos ejecuciones completas posteriores pasaron. Se atribuye a la primera compilación en frío del servidor de desarrollo; se mantiene bajo observación en la validación final.
+
+## Fase 2 — Hallazgos técnicos
+
+### RF-83 — Fechas y horas en America/Santiago · COMPLETADO
+
+- Helpers centralizados en `src/constants/events.ts`: `formatEventTime`, `formatEventDayMonth`, `formatEventShortDateTime` ("23 nov., 21:30") y `formatCalendarDayMonth` (fechas de calendario `YYYY-MM-DD` sin desfase por zona).
+- Reemplazan los formateos locales del navegador en el detalle del ranking (`RowDetail`), el perfil (`PlayerProfile`), Estadísticas (`StatsPage`) y Partidas en vivo (hora de reintento con "(hora de Chile)").
+- Pruebas: medianoche, cambio de horario (−4/−3) y fechas de calendario; pasan también con `TZ=Asia/Tokyo`.
+
+### RF-76 — Win rate y rachas unificados · COMPLETADO
+
+- **Causa:** varias consultas agregadas (insights, detalle, tops, estadísticas del torneo, predicción) contaban remakes, mientras desafíos y el histórico los excluían. Además, el histórico conservaba el último duplicado de una partida y `validTournamentMatches`, el primero.
+- **Corrección:** misma condición de remake (`game_duration IS NULL OR game_duration >= 300`, constante `REMAKE_SQL_CONDITION` documentada en `src/lib/matchRules.ts`) en las seis rutas. `normalizeMatches` delega en `validTournamentMatches`. `calcWinrate` se usa en el perfil, las estadísticas del torneo y el histórico. El emulador SQL aplica el mismo filtro.
+- Prueba `src/mock/server/statsConsistency.test.ts` (rutas reales sobre los datos ficticios, con remakes y partidas recuperadas tarde):
+  - ranking, desafíos, estadísticas, predicción y perfil coinciden en partidas, victorias y WR de cada participante;
+  - la mejor racha y las partidas acumuladas del histórico coinciden con Mejor Racha;
+  - las seis consultas contienen la condición de remake.
+
+### RF-75 — Última sincronización individual · COMPLETADO (migración propuesta, no aplicada)
+
+- **Antes:** `/api/player/history` estimaba una única fecha global (última inserción o fin de la última partida de cualquier participante). Un participante que no jugaba parecía desactualizado, y uno con errores de Riot parecía al día.
+- **Nueva tabla propuesta** `participant_sync_status` (`scripts/sql/2026-12-rf75-participant-sync.sql`, idempotente) con:
+  - último intento, último éxito y código del último error (lista cerrada; nunca texto de Riot);
+  - `updated_at`.
+  - Se evaluó agregar `last_ingest_at` en `participants`. Se descartó: no distingue el intento del éxito ni guarda el error.
+- **`runIngestion`** registra por participante, al terminar:
+  - éxito si el listado y todos sus detalles se procesaron;
+  - si no, el código `puuid_unresolved`, `list_failed`, `detail_pending`, `save_failed` o `unexpected`.
+  - Quien no alcanzó a revisarse por el deadline no cuenta como intento.
+  - Un error conserva el último éxito anterior.
+  - Sin la tabla (error 42P01), la ingesta termina igual e informa `syncStatus: "table_missing"`.
+- **`/api/player/history`** entrega `sync`: último intento, último éxito, error, última partida, último snapshot, `source` (`registro`, `global` o `none`) y `stale`.
+  - `stale` = más de 26 h sin éxito (cron diario 09:00 UTC) o un error vigente.
+  - `lastSyncMs` pasa a ser el último éxito del participante. Sin la tabla, usa la estimación global anterior, que se rotula como "estimación general".
+- **Perfil:** "Evolución del rendimiento" muestra el estado de sincronización. `src/lib/syncStatusShared.ts` es la parte sin base de datos que usa el cliente.
+- **Simulación:** estados reproducibles según la fecha simulada (`src/mock/server/syncStates.ts`, documentados en `docs/MODO_SIMULACION.md`), sin cambiar la semilla ni los JSON.
+  - Hierro Nocturno: días 10–12.
+  - Umbral 100: desde el día 25.
+  - Recién Llegado: nunca sincronizó.
+  - El último éxito nunca es anterior a una partida ya guardada (corregido tras revisar la captura).
+- **Pruebas:**
+  - 4 de ingesta: éxito con y sin partidas nuevas, error de detalle que conserva el último éxito, PUUID irresoluble, migración sin aplicar;
+  - 4 de reglas;
+  - 2 de rutas en simulación;
+  - E2E `tests/e2e-mock/req-rf75-sincronizacion.spec.ts` en escritorio y móvil.
+- **Capturas:** `RF-75/{desktop,mobile}/0{1-al-dia,2-desactualizado,3-sin-cuenta}.png`.
+
+### RF-79 — Reutilizar el PUUID almacenado · COMPLETADO
+
+- **Auditoría:** ranking, predicción, snapshot, estadísticas del torneo e ingesta ya pasaban el PUUID guardado. Las excepciones:
+  - `/api/player` siempre consultaba `account/v1 by-riot-id`;
+  - `/api/riot` pasaba `null` como PUUID.
+- **Corrección:**
+  - `findParticipantByRiotId` devuelve también el `puuid`.
+  - `/api/player` y `/api/riot` lo usan, con una llamada menos por perfil.
+- **Cuándo se vuelve a consultar Riot por Riot ID** (documentado en `RiotServerService`):
+  - solo si no hay PUUID, o si Riot rechaza el guardado con HTTP 400 (PUUID cifrado con otra clave de API), una sola vez;
+  - nunca ante 404, 429 ni 5xx;
+  - un cambio de Riot ID no invalida el PUUID.
+  - `/api/snapshot` guarda el PUUID si cambió en esa verificación.
+- `getLeagueEntries` ya no registra el cuerpo de la respuesta de Riot.
+- **Pruebas:** `src/services/RiotServerService.test.ts` (4) y `app/api/player/route.test.ts` (+2).
+
+### RF-77 — Llamadas a la API de espectador · COMPLETADO
+
+- **Auditoría:** ranking, `/api/riot/active-game` y `/api/riot/live-games` consultaban spectator-v5 cada uno por su cuenta. Eso daba hasta 3 llamadas por participante y por recarga. Los participantes sin PUUID ya se omitían.
+- **Corrección:** `src/lib/spectator.ts` (`fetchActiveGame`) es la consulta única. Caché de 30 s por PUUID con coalescencia de peticiones en vuelo; 404 y errores equivalen a "sin partida".
+- **Medición (solo simulación, caché activa):** al cargar ranking, active-game y live-games se hace **1 llamada por participante con PUUID** (antes, 3). Dentro de los 30 s no se repite; al vencer, sí. Prueba: `src/mock/server/spectatorCalls.test.ts`.
+- **No se hizo:** omitir a retirados o descalificados en spectator. Cambiaría lo que se muestra en el ranking; queda para decisión administrativa.
+
+### RF-80 — Predicción con 7 días exactos · COMPLETADO
+
+- **Causa:** `snapshot_date >= GREATEST(hoy - 7, inicio) AND <= fin` abarcaba 8 días de calendario.
+- **Corrección:** `getPredictionSnapshotWindow(hoy, cfg)` en `src/constants/events.ts`.
+  - Usa los últimos 7 días incluyendo el día de referencia (fecha de Chile), recortados al periodo del torneo.
+  - El día de referencia es hoy o, con el torneo terminado, su último día. Antes, una vez terminado, el promedio usaba prácticamente solo el último día.
+  - Antes del inicio la ventana queda vacía.
+  - La ruta envía la ventana ya calculada y el emulador la respeta.
+- **Pruebas:** 7 frente a 8 días, recorte al inicio, torneo terminado, cambio de mes, año y año bisiesto. La prueba de la ruta se actualizó a `["2026-11-24", "2026-11-30"]`.
+
+### RF-81 — Caché del servidor acotada · COMPLETADO
+
+- **`createServerCache` en `src/lib/serverCache.ts`:**
+  - TTL;
+  - máximo de 500 entradas con expulsión LRU (primero las vencidas, luego las menos usadas);
+  - coalescencia de peticiones en vuelo;
+  - invalidación por prefijo o total, que también descarta respuestas en vuelo iniciadas antes de invalidar;
+  - los errores no se guardan;
+  - estadísticas de aciertos, fallos y expulsiones.
+- `withServerCache` e `invalidateServerCache` mantienen su firma. El importador sigue invalidando `api:`.
+- En la simulación y en Vitest se mantiene sin caché, salvo con `SERVER_CACHE_IN_TESTS=1`.
+- Sin dependencias nuevas. **Pruebas:** `src/lib/serverCache.test.ts` (6).
+
+### RF-82 — Consultas del ranking · COMPLETADO
+
+- **Antes:** una fila por partida de todos los participantes, agregada en Node.
+- **Después:** dos consultas que agregan en la base:
+  - totales por participante y posición (`GROUP BY`, con la última fecha para el desempate del rol);
+  - últimas 10 partidas (`ROW_NUMBER() OVER (PARTITION BY …)`).
+- El rol principal está en `src/lib/leaderboardRole.ts`. Una prueba aleatoria de 500 casos confirma que es idéntico a la moda anterior, incluidos empates y posiciones vacías.
+- **Comparación** sobre los datos ficticios (`src/mock/server/leaderboardQueries.test.ts`). Partidas, victorias, derrotas, rol y racha son idénticos para cada participante.
+
+| Momento | Filas antes (1 consulta) | Filas después (2 consultas) |
+|---|---|---|
+| Mitad del torneo (día 17) | 2.162 | 272 (86 por posición + 186 recientes) |
+| Torneo terminado | 3.938 | 274 (88 + 186) |
+
+- Los tiempos medidos son del emulador en memoria y no representan a Postgres, así que no se informan como mejora de rendimiento. Falta medir en Neon testing con `EXPLAIN ANALYZE`.
+- El índice existente `match_participants_pid_ts_idx` cubre el `PARTITION BY participant_id ORDER BY game_start_timestamp`.
+- Emulador: nuevos manejadores `leaderboard-por-posicion` y `leaderboard-recientes`. La consulta anterior queda solo como `leaderboard-partidas-legado`, para esta comparación.
+- La prueba unitaria del ranking se adaptó a la nueva forma de las consultas, con las mismas aserciones más el rol y la ventana de la consulta de recientes.
+
+### RF-78 — Consistencia del esquema · COMPLETADO (migraciones propuestas, no aplicadas)
+
+- **Diferencias encontradas:**
+  - `participants`, `rank_snapshots`, `match_participants` y la columna `puuid` existían solo en `/api/setup`, sin migración;
+  - `/api/setup` no creaba el índice `participant_sanctions_participant_idx`;
+  - faltaba la tabla de RF-75.
+- **Corrección:**
+  - Nueva `scripts/sql/2026-12-rf78-baseline.sql`: idéntica a setup, idempotente, va primero.
+  - `/api/setup` crea el índice faltante y la tabla de RF-75 (no se ejecutó).
+  - La lista de `apply-migrations.mjs` sigue el orden documentado.
+  - Nuevo `docs/MIGRACIONES.md`.
+- **Prueba estática** `app/api/setup/schemaConsistency.test.ts`:
+  - mismas 6 tablas, columnas, columnas agregadas e índices;
+  - orden aplicable;
+  - toda migración listada está documentada;
+  - sin `DROP`, `TRUNCATE`, `DELETE` ni `UPDATE`.
+- **Hallazgo sin corregir (decisión administrativa):** `reset-sologae2.sql` hace `TRUNCATE participants` sin incluir las tablas que la referencian (`participant_sanctions` y, con RF-75, `participant_sync_status`). Postgres lo rechazaría. Es un script destructivo y no se modificó.
+- La primera versión de la tabla de RF-75 usaba `ON DELETE CASCADE`. La prueba existente de `/api/setup`, que prohíbe la palabra `DELETE`, lo detectó. Se quitó, igual que en las demás claves foráneas.
+
+## Fase 3 — Modo simulación
+
+- Todo lo anterior funciona con `pnpm dev:mock`. El emulador SQL tiene manejadores para todas las consultas nuevas o modificadas: sincronización, búsqueda con `puuid`, ventana de predicción y consultas agregadas del ranking. Sigue rechazando las consultas desconocidas y las escrituras.
+- Sin PGlite y sin dependencias nuevas. La semilla y los JSON no cambiaron.
+- Corrección de las pruebas E2E de simulación: las capturas de `evidence()` se guardaban siempre en `RF-89/`. Ahora van a la carpeta del RF que indica el `describe`.
+
+---
+
+# Informe final — Tercer ciclo
+
+## Estado de los 16 requerimientos
+
+| RF | Estado |
+|---|---|
+| RF-90, RF-91, RF-93, RF-94, RF-95, RF-96, RF-92 | COMPLETADO |
+| RF-83, RF-76, RF-79, RF-77, RF-80, RF-81, RF-82 | COMPLETADO |
+| RF-75, RF-78 | COMPLETADO (migraciones propuestas, **no aplicadas** en ningún entorno) |
+
+Ninguno quedó BLOQUEADO ni FALLIDO.
+
+## Validación final (2026-12-07)
+
+| Verificación | Línea base | Tercer ciclo |
+|---|---|---|
+| `pnpm typecheck` | 0 errores | **0 errores** |
+| `pnpm lint` / `pnpm lint:e2e` | 0 | **0 / 0** |
+| `pnpm test` (Vitest) | 399 pruebas / 66 archivos | **451 aprobadas / 76 archivos**, 0 fallos |
+| `pnpm build:isolated` | OK | **OK** |
+| `pnpm mock:check-bundle` | OK | **OK** (85 archivos públicos sin rastros de la simulación) |
+| `pnpm test:e2e` (headless, 1 worker) | 71 | **71 aprobadas / 11 omitidas**, 0 fallos |
+| `pnpm test:e2e:mock` (headless, 1 worker) | 27 | **45 aprobadas / 7 omitidas**, 0 fallos |
+| `pnpm test:db` (Neon testing verificado por las guardas) | 11 | **11 aprobadas** |
+| `pnpm audit --prod` | 0 | **0 vulnerabilidades** |
+
+- **Omisiones intencionales:**
+  - E2E: las mismas 11 del ciclo anterior.
+  - E2E de simulación: las capturas multirresolución corren solo en escritorio (6). El recorrido de todos los perfiles se omite en móvil (1).
+- **Pruebas de base de datos:** `E2E_DATABASE_URL` estaba disponible y las guardas verificaron la rama `testing`. Las migraciones nuevas (RF-75, RF-78) **no** se aplicaron allí: las pruebas no las necesitan y el código tolera su ausencia.
+- **Ajustes de pruebas existentes (sin eliminar ninguna):**
+  - ranking: la fixture del doble de base de datos se adaptó a la nueva forma de las consultas;
+  - predicción: valores esperados de la ventana de 7 días;
+  - RF-66: estructura nueva de Perseverancia.
+
+## Migraciones
+
+| Archivo | Estado |
+|---|---|
+| `2026-12-rf78-baseline.sql` | Propuesta; sin efecto en bases existentes |
+| `2026-12-rf75-participant-sync.sql` | Propuesta; pendiente de aplicar (testing → producción, con autorización) |
+
+Orden y reglas: `docs/MIGRACIONES.md`.
+
+## Seguridad
+
+- Sin acceso a producción. Sin llamadas a `/api/setup`, `/api/snapshot` ni `/api/ingest-matches`. Sin llamadas reales a Riot ni Twitch: las pruebas usan los dobles y el interceptor de la simulación.
+- No se leyeron ni imprimieron valores de `.env*`; solo se comprobó si la variable existía. No se modificaron archivos `.env*` ni permisos.
+- El registro de sincronización guarda solo códigos de error cerrados. Se eliminó el registro del cuerpo de las respuestas de Riot en `getLeagueEntries`.
+
+## Decisiones tomadas
+
+- **Umbral de desactualización:** 26 h (cron diario más margen). Un error vigente también marca la información como desactualizada.
+- **Predicción:** con el torneo terminado usa los últimos 7 días del periodo.
+- **Spectator:** errores 429 y 5xx se guardan 30 s como "sin partida".
+- **Caché:** máximo de 500 entradas.
+- **Ranking:** desempate del rol principal por la posición jugada más recientemente, igual que antes.
+
+## Pendiente de decisión administrativa (no se definió)
+
+- Aplicar las migraciones de RF-75 y RF-78.
+- Corregir el `TRUNCATE` de `reset-sologae2.sql`.
+- Omitir a retirados o descalificados en las consultas de spectator.
+- Efecto de las suspensiones, acumulación de premios y redistribución de premios sin ganador (sin cambios).
+- Medir RF-82 en Neon testing con `EXPLAIN ANALYZE`.
+
+## Checklist de revisión manual (`pnpm dev:mock` → http://localhost:3101)
+
+1. **/stats:**
+   - seis tarjetas en 3 × 2 con encabezado homogéneo;
+   - tooltip ⓘ con mouse, Tab, toque y Escape;
+   - iconos de Especialista sin superposición;
+   - Perseverancia compacta con "Ver clasificación completa".
+2. **Panel, escenarios *Mitad*, *Última semana* y *Finalizado*:** Perseverancia cambia de "pendiente de evaluación" a "faltan N" y luego a resultado final.
+3. **Panel de administración:** al descalificar al líder, desaparece de Campeón general y de "Jugadores destacados", y aparece con la etiqueta en el ranking. Restablecer lo devuelve.
+4. **Perfiles, escenario *Última semana*:** `/player/AuroraBoreal~SIM` (al día), `/player/Umbral100~SIM` (desactualizado), `/player/RecienLlegado~SIM` (sin cuenta). Fechas "(hora de Chile)".
+5. **Ranking y perfil:** las mismas partidas, victorias y WR que en Desafíos.
+
+## Estado de Git
+
+Sin commits, push, merge, Pull Requests ni despliegues. Todos los cambios quedan sin commit en `feature/automated-development-workflow`. No quedan servidores iniciados por este ciclo. Al cierre seguía activo en el puerto 3101 un `pnpm dev:mock` iniciado el 2026-12-06 a las 11:34, antes de este ciclo (probablemente la sesión de revisión manual). No se detuvo. Conviene reiniciarlo para que cargue los cambios del servidor y de la configuración.

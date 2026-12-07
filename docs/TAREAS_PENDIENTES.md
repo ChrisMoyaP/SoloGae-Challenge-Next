@@ -120,3 +120,47 @@ Restante = pozo − Campeón − Perseverancia − El Constante. Pozo = pagos co
 - Hora exacta de inicio/cierre y si el 15-feb-2027 está incluido.
 - Acumulación de varios premios por una misma persona, redistribución de premios sin ganador, empates definitivos fuera de los criterios.
 - Efecto de una suspensión sobre partidas ya jugadas o jugadas durante la suspensión.
+
+---
+
+# Ciclo de simulación (RF-84 … RF-89)
+
+> Ciclo independiente iniciado y cerrado el 2026-12-06 en la rama `feature/automated-development-workflow`.
+> Guía de uso: `docs/MODO_SIMULACION.md`. Detalle y validaciones: `docs/INFORME_EJECUCION.md` (sección "Ciclo de simulación").
+
+| # | ID | Título | Prioridad | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | RF-85 | Carpeta `mocks/` y generador reproducible (`pnpm mock:generate`) | Alta | — | COMPLETADO |
+| 2 | RF-84 | `pnpm dev:mock` con capa de datos alternativa e indicador MODO SIMULACIÓN | Alta | RF-85 | COMPLETADO |
+| 3 | RF-88 | Aislamiento y seguridad del modo simulación | Alta (obligatorio) | RF-84 | COMPLETADO |
+| 4 | RF-86 | Panel flotante de simulación (fecha, escenarios, Twitch, pozo, administración) | Alta | RF-84 | COMPLETADO |
+| 5 | RF-87 | Streams simulados sin Twitch | Media | RF-84, RF-86 | COMPLETADO (revisión manual del reproductor oficial de Twitch sigue pendiente, fuera de la simulación) |
+| 6 | RF-89 | Validación completa en modo simulación | Alta | todos | COMPLETADO |
+
+---
+
+# Tercer ciclo autónomo (RF-75 … RF-83, RF-90 … RF-96)
+
+> Iniciado el 2026-12-07 en la rama `feature/automated-development-workflow`, sobre los cambios sin commit de los ciclos 2 y de simulación.
+> Orden: primero las correcciones observadas en la revisión manual del modo simulación (fase 1), luego los hallazgos técnicos (fase 2). Todo debe funcionar también con `pnpm dev:mock` (fase 3).
+> Detalle por requerimiento: `docs/INFORME_EJECUCION.md`, sección "Tercer ciclo".
+
+| # | ID | Título | Prioridad | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | RF-90 | Iconos de campeones en Especialista (OTP) | Alta | — | COMPLETADO |
+| 2 | RF-91 | Descripciones breves + tooltip de reglas por categoría | Alta | — | COMPLETADO |
+| 3 | RF-93 | Diseño homogéneo de las tarjetas de premios (3 × 2) | Media-Alta | RF-91 | COMPLETADO |
+| 4 | RF-94 | Textos truncados en las clasificaciones | Media-Alta | RF-90, RF-93 | COMPLETADO |
+| 5 | RF-95 | Tarjeta de Perseverancia compacta | Media-Alta | RF-91 | COMPLETADO |
+| 6 | RF-96 | Elegibilidad provisional de Perseverancia por fase del torneo | Alta | RF-95 | COMPLETADO |
+| 7 | RF-92 | Descalificados / retirados / sin derecho en clasificaciones de premios | Alta | — | COMPLETADO |
+| 8 | RF-83 | Fechas y horas del perfil en America/Santiago | Media-Alta | — | COMPLETADO |
+| 9 | RF-76 | Unificar win rate y rachas | Alta | — | COMPLETADO |
+| 10 | RF-75 | Última sincronización individual | Alta | — | COMPLETADO |
+| 11 | RF-79 | Reutilizar el PUUID almacenado | Alta | — | COMPLETADO |
+| 12 | RF-77 | Consultas a la API de espectador | Media | RF-92 | COMPLETADO |
+| 13 | RF-80 | Intervalo de predicción de 7 días | Media | RF-83 | COMPLETADO |
+| 14 | RF-81 | Límite de la caché del servidor | Alta | — | COMPLETADO |
+| 15 | RF-82 | Optimizar consultas del ranking | Alta | RF-76 | COMPLETADO |
+| 16 | RF-78 | Consistencia del esquema de base de datos | Media-Alta | RF-75 | COMPLETADO (migraciones propuestas, no aplicadas) |
+| 17 | — | Validación integral final del tercer ciclo | Alta | todos | COMPLETADO |

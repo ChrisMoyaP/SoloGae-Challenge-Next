@@ -1,8 +1,14 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import {
+  addCalendarDays,
+  getPredictionSnapshotWindow,
   EventConfigError,
   eventCacheKey,
+  formatCalendarDayMonth,
   formatEventDate,
+  formatEventDayMonth,
+  formatEventShortDateTime,
+  formatEventTime,
   formatEventDateTime,
   formatEventRange,
   getEventConfig,
@@ -145,5 +151,50 @@ describe("formato en America/Santiago", () => {
     const jan = parseEventConfig({ name: "SoloGae 2", start: "2027-01-01T00:00:00-03:00", end: "2027-02-01T00:00:00-03:00" })
     expect(getEventSnapshotDateRange(jan)).toEqual({ from: "2027-01-01", to: "2027-01-31" })
     expect(formatEventRange(jan)).toBe("1 ene. 2027 – 31 ene. 2027 23:59:59")
+  })
+})
+
+describe("RF-83 — formato de fechas en America/Santiago", () => {
+  it("medianoche: 02:59Z y 03:00Z caen en días distintos en verano (UTC−3)", () => {
+    expect(formatEventShortDateTime(Date.parse("2026-11-24T02:59:00Z"))).toBe("23 nov., 23:59")
+    expect(formatEventShortDateTime(Date.parse("2026-11-24T03:00:00Z"))).toBe("24 nov., 00:00")
+  })
+
+  it("horario de invierno (UTC−4) y cambio de horario sin depender de la zona del proceso", () => {
+    expect(formatEventShortDateTime(Date.parse("2026-07-15T03:30:00Z"))).toBe("14 jul., 23:30")
+    expect(formatEventTime(Date.parse("2026-07-15T04:00:00Z"))).toBe("00:00")
+    expect(formatEventDayMonth(new Date("2027-02-15T02:00:00Z"))).toBe("14 feb.")
+  })
+
+  it("fecha calendario (snapshot_date) sin conversión de zona", () => {
+    expect(formatCalendarDayMonth("2027-01-15")).toBe("15 ene.")
+    expect(formatCalendarDayMonth("2026-12-01")).toBe("1 dic.")
+    expect(formatCalendarDayMonth("x")).toBe("x")
+  })
+})
+
+describe("RF-80 — ventana de 7 días de la predicción", () => {
+  // 23-nov 00:00 → 1-dic 00:00 (Chile): días del periodo 23..30 de noviembre (8 días).
+  const cfg = parseEventConfig({ name: "T", start: "2026-11-23T00:00:00-03:00", end: "2026-12-01T00:00:00-03:00" })
+  const days = (w: { from: string; to: string }) =>
+    w.from > w.to ? 0 : Math.round((Date.parse(w.to) - Date.parse(w.from)) / 86_400_000) + 1
+
+  it("exactamente 7 días incluyendo hoy (no 8)", () => {
+    const w = getPredictionSnapshotWindow("2026-11-30", cfg)
+    expect(w).toEqual({ from: "2026-11-24", to: "2026-11-30" })
+    expect(days(w)).toBe(7)
+    // La ventana anterior (hoy − 7 .. hoy) abarcaba 8 días.
+    expect(days({ from: addCalendarDays("2026-11-30", -7), to: "2026-11-30" })).toBe(8)
+  })
+
+  it("al comienzo se recorta al inicio del torneo; terminado, usa los últimos 7 días del periodo", () => {
+    expect(getPredictionSnapshotWindow("2026-11-25", cfg)).toEqual({ from: "2026-11-23", to: "2026-11-25" })
+    expect(getPredictionSnapshotWindow("2026-12-07", cfg)).toEqual({ from: "2026-11-24", to: "2026-11-30" })
+    expect(days(getPredictionSnapshotWindow("2026-11-20", cfg))).toBe(0)
+  })
+
+  it("aritmética de calendario estable con cambio de mes y de año", () => {
+    expect(addCalendarDays("2027-01-03", -6)).toBe("2026-12-28")
+    expect(addCalendarDays("2024-03-01", -1)).toBe("2024-02-29")
   })
 })

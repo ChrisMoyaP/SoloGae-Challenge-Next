@@ -55,5 +55,7 @@ export interface IngestReport {
   incomplete: boolean
   durationMs: number
   errors: string[]
+  /** RF-75: registro de sincronización por participante (table_missing = migración sin aplicar). */
+  syncStatus?: "recorded" | "table_missing" | "error" | "empty"
   message?: string
 }

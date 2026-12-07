@@ -11,6 +11,7 @@ import {
   validateMatchDetail,
 } from "./matchDetail"
 import { DeadlineReachedError, type RiotClient } from "./riotClient"
+import { recordSyncResults, type SyncErrorCode } from "@/lib/syncStatus"
 
 import { accountRouteHost, matchHostForMatchId, matchRouteHost, resolvePlatform, type PlatformId } from "@/constants/regions"
 /** Tope defensivo de páginas por participante (100 ids c/u) para evitar bucles. */
@@ -165,9 +166,16 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   // ── Fase 1: listar ids y calcular faltantes ──
   const needs = new Map<string, PendingRow[]>()
   let deadlineHit = false
+  // RF-75: resultado por participante (solo quienes tuvieron un intento real).
+  const sync = new Map<string, { attemptMs: number; error: SyncErrorCode | null }>()
+  const fail = (id: string, error: SyncErrorCode) => {
+    const entry = sync.get(id)
+    if (entry && entry.error === null) entry.error = error
+  }
 
   for (let i = 0; i < participants.length; i++) {
     const p = participants[i]
+    sync.set(p.id, { attemptMs: clock(), error: null })
     try {
       const platform = resolvePlatform(p.region)
       let puuid = p.puuid
@@ -176,6 +184,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         if (!puuid) {
           report.participants.failed++
           report.errors.push(`${p.alias}: no se pudo resolver el PUUID`)
+          fail(p.id, "puuid_unresolved")
           continue
         }
         await sql`UPDATE participants SET puuid = ${puuid} WHERE id = ${p.id}`
@@ -199,9 +208,11 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (err instanceof DeadlineReachedError) {
         deadlineHit = true
         report.participants.pending = participants.slice(i).map((x) => x.alias)
+        sync.delete(p.id) // no alcanzó a revisarse: no es un intento completo
         break
       }
       report.participants.failed++
+      fail(p.id, err instanceof RiotListError ? "list_failed" : "unexpected")
       if (err instanceof RiotListError) {
         report.errors.push(
           `${p.alias}: no se pudo listar partidas${err.status ? ` (HTTP ${err.status})` : " (respuesta inválida)"}`,
@@ -225,6 +236,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (!res.ok) {
         report.matches.recoverableFailures += rows.length
         report.errors.push(`${matchId}: detalle no disponible (HTTP ${res.status}), se reintentará`)
+        for (const r of rows) fail(r.participantId, "detail_pending")
         continue
       }
       detail = await res.json()
@@ -232,11 +244,13 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (err instanceof DeadlineReachedError) {
         deadlineHit = true
         report.matches.pending = ordered.slice(i).reduce((acc, id) => acc + (needs.get(id)?.length ?? 0), 0)
+        for (const id of ordered.slice(i)) for (const r of needs.get(id) ?? []) fail(r.participantId, "detail_pending")
         break
       }
       console.error("[ingest-matches] Error obteniendo detalle", matchId, err)
       report.matches.recoverableFailures += rows.length
       report.errors.push(`${matchId}: error de red al obtener el detalle, se reintentará`)
+      for (const r of rows) fail(r.participantId, "detail_pending")
       continue
     }
 
@@ -253,11 +267,15 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         console.error("[ingest-matches] Error guardando partida", matchId, row.alias, err)
         report.matches.recoverableFailures++
         report.errors.push(`${row.alias}: no se pudo guardar ${matchId}, se reintentará`)
+        fail(row.participantId, "save_failed")
       }
     }
   }
 
   report.incomplete = deadlineHit
+  report.syncStatus = await recordSyncResults(
+    [...sync.entries()].map(([participantId, r]) => ({ participantId, attemptMs: r.attemptMs, ok: r.error === null, error: r.error })),
+  )
   report.durationMs = clock() - startedAt
   return report
 }

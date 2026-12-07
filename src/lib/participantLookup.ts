@@ -5,6 +5,8 @@ export interface RegisteredParticipant {
   twitch_username: string | null
   /** Plataforma Riot (RF-02). null si la columna aún no existe o no está definida. */
   region: string | null
+  /** PUUID almacenado (RF-79): si existe, no se vuelve a consultar Riot por Riot ID. */
+  puuid: string | null
 }
 
 /**
@@ -19,7 +21,7 @@ export async function findParticipantByRiotId(
   tagLine: string,
 ): Promise<RegisteredParticipant | null> {
   const rows = (await sql`
-    SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region
+    SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid
     FROM participants p
     WHERE LOWER(game_name) = LOWER(${gameName}) AND LOWER(tag_line) = LOWER(${tagLine})
     LIMIT 1

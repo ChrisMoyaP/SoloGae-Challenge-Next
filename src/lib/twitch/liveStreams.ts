@@ -47,6 +47,16 @@ export function twitchParentDomains(currentHost: string, extra: string | undefin
 }
 
 /** URL del reproductor oficial de Twitch: silenciado y con reproducción automática. */
+/**
+ * URL del reproductor embebido. En el modo simulación (RF-87) es un reproductor local de prueba;
+ * en cualquier otro caso, el reproductor oficial de Twitch (sin cambios).
+ */
+export function streamEmbedUrl(channel: string, parents: string[]): string {
+  // Condición literal (no importada): el compilador la reduce a `false` en producción y elimina la rama.
+  if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_SOLOGAE_MOCK === "1") return `/api/mock/player?channel=${encodeURIComponent(channel)}`
+  return buildTwitchEmbedUrl(channel, parents)
+}
+
 export function buildTwitchEmbedUrl(channel: string, parents: string[]): string {
   const params = new URLSearchParams({ channel, muted: "true", autoplay: "true" })
   for (const p of parents) params.append("parent", p)

@@ -16,6 +16,7 @@ const RowDetail = dynamic(() => import("./RowDetail"), {
 import "./styles.css"
 import { Fragment, useEffect, useMemo } from "react"
 import FallbackImage from "@/components/FallbackImage"
+import { leaderboardAdminFlags, prizeIneligibilityReason } from "@/lib/eligibility"
 import { useRankingUiStore, type SortKey } from "@/stores/useRankingUiStore"
 import { PLATFORMS, platformLabel, resolvePlatform as resolvePlatformSafe } from "@/constants/regions"
 import {
@@ -421,6 +422,15 @@ const ParticipantsTable = ({
                               >
                                 {item.base.alias || item.base.gameName}
                               </Link>
+                              {(() => {
+                                // RF-92: se muestra con fines informativos, identificado como no habilitado.
+                                const reason = prizeIneligibilityReason(leaderboardAdminFlags(item.base))
+                                return reason ? (
+                                  <span className="admin-status-badge" data-testid="admin-status" title={`${reason}: no compite por premios`}>
+                                    {reason}
+                                  </span>
+                                ) : null
+                              })()}
                               {item.inGame && (
                                 <span
                                   className="in-game-badge"

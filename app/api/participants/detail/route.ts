@@ -91,6 +91,7 @@ export async function GET(req: NextRequest) {
           AND p.active = true
           AND mp.game_start_timestamp >= ${startMs}
           AND mp.game_start_timestamp < ${endMs}
+          AND (mp.game_duration IS NULL OR mp.game_duration >= 300)
       ` as unknown as Promise<StatsRow[]>,
     ])
 

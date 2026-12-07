@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
-import { buildTwitchEmbedUrl, twitchParentDomains } from "@/lib/twitch/liveStreams"
+import { streamEmbedUrl, twitchParentDomains } from "@/lib/twitch/liveStreams"
 import FallbackImage from "@/components/FallbackImage"
 import "./styles.css"
 
@@ -84,7 +84,7 @@ export default function RightPanel() {
                 ✕
               </button>
               <iframe
-                src={buildTwitchEmbedUrl(watching, parents)}
+                src={streamEmbedUrl(watching, parents)}
                 allow="autoplay; fullscreen"
                 allowFullScreen
                 className="stream-modal-iframe"

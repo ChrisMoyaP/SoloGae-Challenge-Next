@@ -1,0 +1,29 @@
+/* RF-75 — Estado de sincronización */
+.sync-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.sync-status strong {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.sync-stale,
+.sync-error {
+  border-color: rgba(240, 180, 41, 0.45);
+}
+
+.sync-alert {
+  flex-basis: 100%;
+  color: var(--gold);
+}

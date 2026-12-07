@@ -86,127 +86,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.chl-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 1rem;
-}
-
-.chl-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.chl-card-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
-.chl-card-title {
-  margin: 0;
-  font-size: 1.02rem;
-  color: var(--ivory);
-}
-
-.chl-card-desc {
-  margin: 0.25rem 0 0;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.chl-card-prize {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-  flex-shrink: 0;
-}
-
-.chl-card-prize strong {
-  font-family: var(--font-display), "Rajdhani", sans-serif;
-  font-size: 1.25rem;
-  color: var(--teal);
-}
-
 .chl-empty {
   margin: 0;
   font-size: 0.85rem;
   color: var(--text-muted);
-}
-
-.chl-board {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.chl-board li {
-  display: grid;
-  grid-template-columns: 1.8rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg3);
-}
-
-.chl-board li.leader {
-  border-color: rgba(0, 229, 194, 0.45);
-  background: var(--teal-dim);
-}
-
-.chl-pos {
-  font-family: var(--font-display), "Rajdhani", sans-serif;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.chl-board li.leader .chl-pos {
-  color: var(--gold);
-}
-
-.chl-who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.chl-alias {
-  color: var(--ivory);
-  font-weight: 600;
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chl-alias:hover {
-  color: var(--teal);
-}
-
-.chl-sub {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chl-value {
-  font-family: var(--font-display), "Rajdhani", sans-serif;
-  font-weight: 700;
-  color: var(--ivory);
-  white-space: nowrap;
 }
 
 .chl-progress {
@@ -220,14 +103,6 @@
     grid-template-columns: 1fr;
   }
 
-  .chl-card-head {
-    flex-direction: column;
-  }
-
-  .chl-card-prize {
-    flex-direction: row;
-    align-items: center;
-  }
 }
 
 .stats-challenges {
@@ -244,13 +119,6 @@
 }
 
 /* ── Ciclo 2: categorías definitivas ── */
-.chl-champ {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  object-fit: cover;
-}
 
 .chl-pending {
   margin-top: 0.75rem;
@@ -289,3 +157,279 @@
 .chl-compact td { padding: 0.4rem 0.5rem; font-size: 0.8rem; }
 
 .chl-row-highlight td { background: rgba(0, 212, 200, 0.08); }
+
+/* ── Tercer ciclo: tarjetas homogéneas (RF-93), filas sin superposición (RF-90) ── */
+
+/* 3 × 2 en escritorio amplio, 2 columnas en tablet, 1 en móvil. */
+.chl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+@media (min-width: 700px) {
+  .chl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .chl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.chl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.chl-card-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title amount"
+    "desc  desc";
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.chl-card-titlerow {
+  grid-area: title;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  min-width: 0;
+}
+
+.chl-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.25;
+  color: var(--ivory);
+}
+
+.chl-card-badge {
+  font-size: 0.62rem;
+}
+
+.chl-card-amount {
+  grid-area: amount;
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--teal);
+  white-space: nowrap;
+}
+
+.chl-card-desc {
+  grid-area: desc;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.chl-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.chl-board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* posición · participante · métrica (sin icono) */
+.chl-board li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.3rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg3);
+}
+
+/* posición · icono (columna propia) · participante · métrica */
+.chl-board--icon li {
+  grid-template-columns: 1.6rem 36px minmax(0, 1fr) auto;
+}
+
+.chl-board li.leader {
+  border-color: rgba(0, 229, 194, 0.45);
+  background: var(--teal-dim);
+}
+
+.chl-pos {
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.chl-board li.leader .chl-pos {
+  color: var(--gold);
+}
+
+.chl-icon {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+}
+
+.chl-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.chl-icon-fallback {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.chl-who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+/* Nombres largos: se parten en líneas, no se cortan (RF-94). */
+.chl-alias {
+  color: var(--ivory);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.chl-alias:hover,
+.chl-alias:focus-visible {
+  color: var(--teal);
+}
+
+.chl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+
+.chl-flag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 180, 41, 0.4);
+  color: var(--gold);
+  font-size: 0.66rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chl-flag-ok {
+  border-color: rgba(0, 229, 194, 0.45);
+  color: var(--teal);
+}
+
+.chl-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.chl-value strong {
+  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-size: 1.05rem;
+  color: var(--ivory);
+}
+
+.chl-value small {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.chl-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.chl-info {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.08);
+  color: #bfe6fb;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Perseverancia: clasificación completa sin tabla ni scroll horizontal (RF-95). */
+.chl-req-list {
+  max-height: 340px;
+}
+
+.chl-req-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+}
+
+.chl-req-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  color: var(--ivory);
+}
+
+.chl-req-who .chl-pos {
+  min-width: 1.4rem;
+}
+
+.chl-req-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.8rem;
+  padding-left: 1.9rem;
+  font-size: 0.74rem;
+}
+
+.chl-req {
+  white-space: nowrap;
+}
+
+.chl-progress-mark { color: var(--blue); font-weight: 700; }
+.chl-pending-mark { color: var(--text-muted); font-weight: 700; }

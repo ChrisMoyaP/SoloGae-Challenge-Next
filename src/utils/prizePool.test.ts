@@ -94,7 +94,7 @@ describe("computePrizeDistribution (RF-15)", () => {
 
   it("admite configuraciones sin categorías de saldo", () => {
     const only: PrizeCategory[] = [
-      { id: "champion", name: "C", description: "", status: "active", allocation: { kind: "percent", percent: 100 } },
+      { id: "champion", name: "C", summary: "", description: "", rules: { ranking: "", tiebreak: "", eligibility: "" }, status: "active", allocation: { kind: "percent", percent: 100 } },
     ]
     const d = computePrizeDistribution({ participants: 3, entryFee: FEE, categories: only })
     expect(d.valid).toBe(true)

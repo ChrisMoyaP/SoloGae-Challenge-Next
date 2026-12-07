@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { calcWinrate } from "@/utils/CalcWinrate"
 import sql from "@/lib/db"
 import { compareByRank } from "@/utils/sortByRank"
 import { calcRankValue } from "@/utils/calcRankValue"
@@ -53,6 +54,7 @@ export async function GET() {
         WHERE participant_id = p.id
           AND game_start_timestamp >= ${startMs}
           AND game_start_timestamp < ${endMs}
+          AND (game_duration IS NULL OR game_duration >= 300)
       ) t ON true
       WHERE p.active = true
     ` as TournamentRow[]
@@ -63,7 +65,7 @@ export async function GET() {
       async ({ tournamentGames, tournamentWins, ...row }) => {
         const wins = tournamentWins
         const losses = tournamentGames - tournamentWins
-        const wr = tournamentGames > 0 ? Math.round((wins / tournamentGames) * 100) : 0
+        const wr = calcWinrate(wins, losses)
         try {
           const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, row.puuid, resolvePlatform(row.region))
           const soloQ = riotData.soloQ

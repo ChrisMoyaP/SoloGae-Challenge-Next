@@ -6,10 +6,13 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { connectVerifiedTestingDb, PROJECT_ROOT, splitSqlStatements } from "./connection.mjs"
 
+// Orden documentado en docs/MIGRACIONES.md (RF-78).
 const DEFAULT_MIGRATIONS = [
+  "scripts/sql/2026-12-rf78-baseline.sql",
   "scripts/sql/2026-12-rf02-participants-region.sql",
   "scripts/sql/2026-12-rf71-participant-status.sql",
   "scripts/sql/2026-12-rf64-indexes.sql",
+  "scripts/sql/2026-12-rf75-participant-sync.sql",
 ]
 
 const files = process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT_MIGRATIONS

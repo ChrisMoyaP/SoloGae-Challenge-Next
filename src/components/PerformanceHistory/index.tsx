@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useState } from "react"
 import { getEventConfig, toEventDateString } from "@/constants/events"
+import { calcWinrate } from "@/utils/CalcWinrate"
+import SyncStatus from "@/components/SyncStatus"
 import { usePlayerHistoryQuery } from "@/hooks/useSharedQueries"
 import {
   buildPerformanceSeries,
@@ -88,7 +90,7 @@ export default function PerformanceHistory({ gameName, tagLine }: { gameName: st
       games,
       wins,
       losses: games - wins,
-      winrate: games > 0 ? Math.round((wins / games) * 100) : null,
+      winrate: games > 0 ? calcWinrate(wins, games - wins) : null,
       kda: games > 0 ? calcKda({ kills: k, deaths: d, assists: a }) : null,
       noData: series.filter((b) => b.status === "no_data").length,
       noGames: series.filter((b) => b.status === "no_games").length,
@@ -105,6 +107,7 @@ export default function PerformanceHistory({ gameName, tagLine }: { gameName: st
 
   return (
     <div className="ph" data-testid="performance-history">
+      {history.data && <SyncStatus sync={history.data.sync} />}
       <div className="ph-controls">
         <div className="ph-segment" role="group" aria-label="Periodo">
           {PERIODS.map((p) => (

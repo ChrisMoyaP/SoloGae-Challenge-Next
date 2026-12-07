@@ -4,11 +4,8 @@ import type { LiveGame, LiveGamePlayer } from "@/types/LiveGame"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { getDataDragonDataUrl } from "@/utils/dataDragon"
 
-import { platformHost, resolvePlatform } from "@/constants/regions"
-
-function riotHeaders() {
-  return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
-}
+import { resolvePlatform } from "@/constants/regions"
+import { fetchActiveGame } from "@/lib/spectator"
 
 const QUEUE_NAMES: Record<number, string> = {
   420: "Ranked Solo/Duo",
@@ -43,23 +40,6 @@ interface ParticipantDB {
   region: string | null
 }
 
-interface SpectatorParticipant {
-  puuid: string
-  championId: number
-  teamId: number
-  spell1Id: number
-  spell2Id: number
-  riotId?: string
-}
-
-interface SpectatorGame {
-  gameId: number
-  gameQueueConfigId: number
-  gameLength: number
-  gameStartTime: number
-  participants: SpectatorParticipant[]
-}
-
 export async function GET() {
   const games = await withServerCache("api:riot:live-games", 45, async () => {
     const rows = await sql`
@@ -71,16 +51,11 @@ export async function GET() {
     const gamesById = new Map<string, LiveGame>()
 
     await mapWithConcurrency(rows, 4, async (p) => {
-      if (!p.puuid) return
-
       try {
         const platform = resolvePlatform(p.region)
-        const res = await fetch(
-          `${platformHost(platform)}/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(p.puuid)}`,
-          { headers: riotHeaders(), next: { revalidate: 30 } }
-        )
-        if (!res.ok) return
-        const game = await res.json() as SpectatorGame
+        // RF-77: consulta compartida con ranking y active-game (caché de 30 s por PUUID).
+        const game = await fetchActiveGame(p.puuid, platform)
+        if (!game) return
 
         const gameKey = `${platform}:${game.gameId}`
         if (!gamesById.has(gameKey)) {

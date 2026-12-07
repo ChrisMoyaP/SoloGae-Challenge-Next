@@ -30,13 +30,19 @@ export async function getAccount(gameName: string, tagLine: string, platform: Pl
   return res.json()
 }
 
+export class RiotHttpError extends Error {
+  constructor(public readonly status: number) {
+    super(`Riot league API error: ${status}`)
+  }
+}
+
 async function getLeagueEntries(puuid: string, platform: PlatformId): Promise<RiotLeagueEntry[]> {
   const url = `${platformHost(platform)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`
   const res = await fetch(url, { headers: riotHeaders(), next: { revalidate: 120 } })
   if (!res.ok) {
-    const body = await res.text()
-    console.error(`[Riot] getLeagueEntries ${res.status}:`, body)
-    throw new Error(`Riot league API error: ${res.status}`)
+    // Sin el cuerpo de la respuesta en los registros (puede incluir datos de la cuenta).
+    console.error(`[Riot] getLeagueEntries ${res.status}`)
+    throw new RiotHttpError(res.status)
   }
   return res.json()
 }
@@ -67,7 +73,18 @@ export async function fetchRiotPlayerSoloQ(
       }
     }
 
-    const entries = await getLeagueEntries(puuid, platform)
+    let entries: RiotLeagueEntry[]
+    try {
+      entries = await getLeagueEntries(puuid, platform)
+    } catch (err) {
+      // RF-79: un PUUID almacenado que Riot rechaza (400: se cifró con otra clave de API) se
+      // verifica UNA vez por Riot ID. Un cambio de Riot ID no invalida el PUUID: solo se
+      // vuelve a resolver ante este rechazo explícito, nunca por un 404 de Riot ID.
+      if (!(knownPuuid && err instanceof RiotHttpError && err.status === 400)) throw err
+      const account = await getAccount(gameName, tagLine, platform)
+      puuid = account.puuid
+      entries = await getLeagueEntries(puuid, platform)
+    }
     const soloQEntry = entries.find((e) => e.queueType === "RANKED_SOLO_5x5")
 
     return {

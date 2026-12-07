@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import { CONFIRMED_PAYMENTS, ENTRY_FEE_CLP } from "@/constants/edition"
 import { computePrizeDistribution, resolvePoolParticipants, type PoolBasis, type PrizeDistribution } from "@/utils/prizePool"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
+import { useConfirmedPayments } from "@/mock/client/runtime"
 import { useLeaderboardQuery } from "./useSharedQueries"
 
 /** Participantes activos para la estimación del pozo (excluye retirados). */
@@ -24,12 +25,14 @@ export interface PrizeDistributionState {
 export function usePrizeDistribution(): PrizeDistributionState {
   const leaderboard = useLeaderboardQuery()
   const active = countActiveParticipants(leaderboard.data ?? [])
+  // Pagos confirmados de la edición (en el modo simulación, los del panel de simulación).
+  const confirmed = useConfirmedPayments(CONFIRMED_PAYMENTS)
   return useMemo(() => {
-    const { participants, basis } = resolvePoolParticipants(CONFIRMED_PAYMENTS, active)
+    const { participants, basis } = resolvePoolParticipants(confirmed, active)
     return {
       distribution: computePrizeDistribution({ participants, entryFee: ENTRY_FEE_CLP }),
       basis,
-      loading: CONFIRMED_PAYMENTS === null && leaderboard.isLoading,
+      loading: confirmed === null && leaderboard.isLoading,
     }
-  }, [active, leaderboard.isLoading])
+  }, [active, confirmed, leaderboard.isLoading])
 }

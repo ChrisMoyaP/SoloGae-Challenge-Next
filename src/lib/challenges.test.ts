@@ -4,6 +4,7 @@ import {
   bestSpecialistChampion,
   buildChallenges,
   computePerseverance,
+  perseverancePhase,
   constantTiedLeaders,
   isPrizeEligible,
   rankKda,
@@ -268,5 +269,73 @@ describe("respuesta completa", () => {
     expect(res.kdaPending[0]).toMatchObject({ alias: "A", remaining: 98 })
     expect(res.constant).toHaveLength(1)
     expect(res.constantDraw).toBeNull()
+  })
+})
+
+describe("Perseverancia por fase del torneo (RF-96)", () => {
+  // TEST_EVENT: 23-nov → 1-dic (8 días); la última semana empieza el 24-nov 00:00 (hora de Chile).
+  const BEFORE_LAST_WEEK = chileTs("2026-11-23T20:00")
+  const IN_LAST_WEEK = chileTs("2026-11-29T12:00")
+  const day1 = (pattern: string) => sequence(pattern, "2026-11-23T00:10", { everyMin: 10 })
+  const games101 = "WL".repeat(50) + "W"
+
+  it("antes de la última semana: la actividad final queda pendiente y no excluye a nadie", () => {
+    const ps = players([
+      { alias: "A", matches: day1(games101) }, { alias: "B", matches: day1(games101) },
+      { alias: "C", matches: day1(games101) }, { alias: "Corto", matches: day1("WLW") },
+    ], BEFORE_LAST_WEEK)
+    const r = computePerseverance(ps.map((p, i) => ({ key: p.key, position: i + 1 })), ps, { cfg: TEST_EVENT, nowMs: BEFORE_LAST_WEEK })
+    expect(r.phase).toBe("before_last_week")
+    expect(r.state).toBe("provisional")
+    expect(r.candidateKey).toBe(ps.find((p) => p.alias === "B")!.key)
+    const byAlias = Object.fromEntries(r.rows.map((x) => [x.alias, x]))
+    expect(byAlias.A).toMatchObject({ lastWeekState: "pending", gamesState: "met", eligible: true })
+    // Menos de 101 partidas en curso: en progreso (aún puede cumplir), no incumplido.
+    expect(byAlias.Corto).toMatchObject({ gamesState: "in_progress", gamesMissing: 98, eligible: false })
+    expect(r.rows.some((x) => x.lastWeekState === "failed" || x.gamesState === "failed")).toBe(false)
+  })
+
+  it("antes de la última semana con menos de dos que cumplan lo evaluable: sin candidato, sin ganador definitivo", () => {
+    const ps = players([{ alias: "A", matches: day1(games101) }, { alias: "B", matches: day1("WL") }], BEFORE_LAST_WEEK)
+    const r = computePerseverance(ps.map((p, i) => ({ key: p.key, position: i + 1 })), ps, { cfg: TEST_EVENT, nowMs: BEFORE_LAST_WEEK })
+    expect(r).toMatchObject({ phase: "before_last_week", state: "insufficient", candidateKey: null })
+  })
+
+  it("durante la última semana: cuenta partidas de la ventana, indica cuántas faltan y sigue siendo provisional", () => {
+    const ps = players([
+      { alias: "A", matches: [...day1(games101), ...sequence("WL", "2026-11-28T10:00")] },
+      { alias: "B", matches: [...day1(games101), ...sequence("WLWLW", "2026-11-28T10:00")] },
+    ], IN_LAST_WEEK)
+    const r = computePerseverance(ps.map((p, i) => ({ key: p.key, position: i + 1 })), ps, { cfg: TEST_EVENT, nowMs: IN_LAST_WEEK })
+    expect(r.phase).toBe("last_week")
+    const a = r.rows.find((x) => x.alias === "A")!
+    expect(a).toMatchObject({ lastWeekState: "in_progress", lastWeekMissing: 3, eligible: true })
+    expect(r.rows.find((x) => x.alias === "B")!.lastWeekState).toBe("met")
+    expect(r.state).toBe("provisional")
+  })
+
+  it("al cierre: evaluación definitiva (no cumplir la última semana excluye)", () => {
+    const ps = players([
+      { alias: "A", matches: [...day1(games101), ...sequence("WL", "2026-11-28T10:00")] },
+      { alias: "B", matches: [...day1(games101), ...sequence("WLWLW", "2026-11-28T10:00")] },
+      { alias: "C", matches: [...day1(games101), ...sequence("WLWLW", "2026-11-29T10:00")] },
+    ])
+    const r = computePerseverance(ps.map((p, i) => ({ key: p.key, position: i + 1 })), ps, { cfg: TEST_EVENT, nowMs: AFTER_END })
+    expect(r.phase).toBe("closed")
+    expect(r.rows.find((x) => x.alias === "A")).toMatchObject({ lastWeekState: "failed", eligible: false })
+    expect(r).toMatchObject({ state: "final", candidateKey: ps.find((p) => p.alias === "B")!.key })
+  })
+
+  it("antes del inicio: sin candidato", () => {
+    const r = computePerseverance([], [], { cfg: TEST_EVENT, nowMs: chileTs("2026-11-20T12:00") })
+    expect(r).toMatchObject({ phase: "not_started", state: "insufficient", candidateKey: null })
+  })
+
+  it("perseverancePhase respeta los límites [inicio, fin)", () => {
+    expect(perseverancePhase(TEST_EVENT, TEST_EVENT.start.getTime() - 1)).toBe("not_started")
+    expect(perseverancePhase(TEST_EVENT, TEST_EVENT.start.getTime())).toBe("before_last_week")
+    expect(perseverancePhase(TEST_EVENT, TEST_EVENT.end.getTime() - 7 * 86_400_000)).toBe("last_week")
+    expect(perseverancePhase(TEST_EVENT, TEST_EVENT.end.getTime() - 1)).toBe("last_week")
+    expect(perseverancePhase(TEST_EVENT, TEST_EVENT.end.getTime())).toBe("closed")
   })
 })

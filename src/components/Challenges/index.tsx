@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useMemo } from "react"
 import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
-import { getEventConfig } from "@/constants/events"
+import { formatEventDate, getEventConfig, getEventPhase, type EventConfig } from "@/constants/events"
 import { PRIZE_CATEGORIES, PRIZE_STATUS_LABEL, type PrizeCategory, type PrizeCategoryId } from "@/constants/prizes"
 import { platformLabel } from "@/constants/regions"
 import { useChallengesQuery, useLeaderboardQuery } from "@/hooks/useSharedQueries"
@@ -12,10 +12,15 @@ import {
   computePerseverance,
   constantTiedLeaders,
   KDA_MIN_VALID_GAMES,
+  perseverancePhase,
+  perseveranceRequirements,
   riotIdKey,
   type PerseveranceResult,
+  type PerseveranceRow,
+  type RequirementState,
 } from "@/lib/challenges"
-import { PERSEVERANCE_MIN_LAST_WEEK_GAMES } from "@/lib/activity"
+import { leaderboardAdminFlags, prizeEligibleRows, prizeIneligibilityReason } from "@/lib/eligibility"
+import { lastWeekWindow, PERSEVERANCE_MIN_LAST_WEEK_GAMES } from "@/lib/activity"
 import type { ChallengeStanding, ChallengesResponse, PlayerChallengeStats } from "@/types/Challenges"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
 import { calcRankValue } from "@/utils/calcRankValue"
@@ -24,6 +29,7 @@ import { formatKda } from "@/utils/kda"
 import { buildPlayerUrl, formatTierEs } from "@/utils/playerUrl"
 import type { PrizeDistribution } from "@/utils/prizePool"
 import FallbackImage from "@/components/FallbackImage"
+import InfoTooltip from "@/components/InfoTooltip"
 import "./styles.css"
 
 const STATUS_CLASS: Record<PrizeCategory["status"], string> = {
@@ -116,54 +122,110 @@ export function PrizePoolSummary() {
 
 // ─────────────────────────── Clasificaciones ───────────────────────────
 
+/**
+ * Fila de una clasificación (RF-90, RF-94). Distribución fija en columnas: posición · icono
+ * (opcional, con su propio espacio) · participante + datos secundarios · métrica principal.
+ * Los datos secundarios se envuelven en líneas en vez de cortarse con puntos suspensivos.
+ */
 interface BoardEntry {
   key: string
   position: number
   alias: string
   gameName: string
   tagLine: string
-  region: string | null | undefined
+  /** Métrica principal y su unidad (p. ej. "98" + "victorias"). */
   value: string
-  detail: string
-  icon?: string | null
-  tied?: boolean
+  unit?: string
+  /** Datos secundarios cortos, en orden de importancia. */
+  meta: string[]
+  /** Etiquetas destacadas (empate, estado administrativo…). */
+  flags?: string[]
+  /** Icono de campeón: `null` = sin imagen (se muestra la inicial). */
+  icon?: { src: string | null; name: string }
+  /** Descripción completa de la fila para lectores de pantalla y tooltip nativo. */
+  title?: string
 }
 
-function Board({ entries, empty, label }: { entries: BoardEntry[]; empty: string; label: string }) {
-  if (entries.length === 0) return <p className="chl-empty">{empty}</p>
+function ChampionIcon({ icon }: { icon: { src: string | null; name: string } }) {
   return (
-    <ol className="chl-board" aria-label={label}>
-      {entries.map((e) => (
-        <li key={e.key} className={e.position === 1 ? "leader" : undefined}>
-          <span className="chl-pos">{e.position}</span>
-          {e.icon !== undefined && (
-            <FallbackImage src={e.icon ?? ""} alt="" className="chl-champ" />
-          )}
-          <span className="chl-who">
-            <Link href={buildPlayerUrl(e.gameName, e.tagLine)} className="chl-alias">{e.alias}</Link>
-            <span className="chl-sub">{platformLabel(e.region)} · {e.detail}{e.tied ? " · empate" : ""}</span>
-          </span>
-          <span className="chl-value">{e.value}</span>
-        </li>
-      ))}
+    <span className="chl-icon" title={icon.name}>
+      {icon.src ? (
+        <FallbackImage src={icon.src} alt={icon.name} width={36} height={36} loading="lazy" decoding="async" />
+      ) : (
+        <span className="chl-icon-fallback" aria-label={icon.name}>{icon.name.slice(0, 1) || "?"}</span>
+      )}
+    </span>
+  )
+}
+
+function Board({ entries, empty, label, highlightKey }: { entries: BoardEntry[]; empty: string; label: string; highlightKey?: string | null }) {
+  if (entries.length === 0) return <p className="chl-empty">{empty}</p>
+  const withIcon = entries.some((e) => e.icon)
+  return (
+    <ol className={withIcon ? "chl-board chl-board--icon" : "chl-board"} aria-label={label}>
+      {entries.map((e) => {
+        const leader = highlightKey === undefined ? e.position === 1 : e.key === highlightKey
+        return (
+          <li key={e.key} className={leader ? "leader" : undefined} title={e.title}>
+            <span className="chl-pos">{e.position}</span>
+            {withIcon && (e.icon ? <ChampionIcon icon={e.icon} /> : <span className="chl-icon" aria-hidden="true" />)}
+            <span className="chl-who">
+              <Link href={buildPlayerUrl(e.gameName, e.tagLine)} className="chl-alias">{e.alias}</Link>
+              <span className="chl-meta">
+                {e.meta.map((m) => <span key={m}>{m}</span>)}
+                {e.flags?.map((f) => <span key={f} className="chl-flag">{f}</span>)}
+              </span>
+            </span>
+            <span className="chl-value">
+              <strong>{e.value}</strong>
+              {e.unit && <> <small>{e.unit}</small></>}
+            </span>
+          </li>
+        )
+      })}
     </ol>
   )
 }
 
-function CategoryCard({ category, amount, children }: { category: PrizeCategory; amount: number | null; children: React.ReactNode }) {
+type EventStage = "before" | "active" | "finished"
+
+const STAGE_BADGE: Record<EventStage, { text: string; cls: string }> = {
+  before: { text: "Próximamente", cls: "sg-badge sg-badge-tournament" },
+  active: { text: "Provisional", cls: "sg-badge sg-badge-challenge" },
+  finished: { text: "Resultado final", cls: "sg-badge sg-badge-teal" },
+}
+
+/** Reglas completas de una categoría (RF-91): misma fuente que la tarjeta. */
+function CategoryRules({ category }: { category: PrizeCategory }) {
+  return (
+    <>
+      <p>{category.description}</p>
+      <dl>
+        <div><dt>Clasificación</dt><dd>{category.rules.ranking}</dd></div>
+        <div><dt>Desempate</dt><dd>{category.rules.tiebreak}</dd></div>
+        <div><dt>Requisitos</dt><dd>{category.rules.eligibility}</dd></div>
+        {category.rules.special && <div><dt>Condiciones especiales</dt><dd>{category.rules.special}</dd></div>}
+      </dl>
+    </>
+  )
+}
+
+function CategoryCard({ category, amount, stage, children }: { category: PrizeCategory; amount: number | null; stage: EventStage; children: React.ReactNode }) {
+  const badge = category.status === "active" ? STAGE_BADGE[stage] : { text: PRIZE_STATUS_LABEL[category.status], cls: STATUS_CLASS[category.status] }
   return (
     <article className="sg-card chl-card" data-category={category.id}>
       <header className="chl-card-head">
-        <div>
+        <div className="chl-card-titlerow">
           <h3 className="chl-card-title">{category.name}</h3>
-          <p className="chl-card-desc">{category.description}</p>
+          <InfoTooltip label={`Reglas de ${category.name}`} title={category.name}>
+            <CategoryRules category={category} />
+          </InfoTooltip>
+          <span className={`${badge.cls} chl-card-badge`}>{badge.text}</span>
         </div>
-        <div className="chl-card-prize">
-          <span className={STATUS_CLASS[category.status]}>{PRIZE_STATUS_LABEL[category.status]}</span>
-          <strong>{amount !== null ? formatClp(amount) : "—"}</strong>
-        </div>
+        <strong className="chl-card-amount">{amount !== null ? formatClp(amount) : "—"}</strong>
+        <p className="chl-card-desc">{category.summary}</p>
       </header>
-      {children}
+      <div className="chl-card-body">{children}</div>
     </article>
   )
 }
@@ -186,8 +248,9 @@ export function generalRankingPositions(rows: ParticipantRow[]): { key: string; 
 }
 
 function championEntries(rows: ParticipantRow[], limit: number): BoardEntry[] {
-  const leader = rows[0] ? rankValueOf(rows[0]) : 0
-  return rows.slice(0, limit).map((r, i) => {
+  const eligible = prizeEligibleRows(rows)
+  const leader = eligible[0] ? rankValueOf(eligible[0]) : 0
+  return eligible.slice(0, limit).map((r, i) => {
     const s = r.data.soloQ
     const gap = leader - rankValueOf(r)
     return {
@@ -196,9 +259,9 @@ function championEntries(rows: ParticipantRow[], limit: number): BoardEntry[] {
       alias: r.base.alias || r.base.gameName,
       gameName: r.base.gameName,
       tagLine: r.base.tagLine,
-      region: r.base.region,
-      value: s ? `${s.lp} LP` : "—",
-      detail: `${s ? formatTierEs(s.tier, s.rank) : "Sin clasificar"}${i === 0 ? " · líder" : ` · −${gap} pts`}`,
+      value: s ? String(s.lp) : "—",
+      unit: s ? "LP" : undefined,
+      meta: [platformLabel(r.base.region), s ? formatTierEs(s.tier, s.rank) : "Sin clasificar", ...(i > 0 && gap > 0 ? [`−${gap} pts`] : [])],
     }
   })
 }
@@ -208,7 +271,7 @@ function playersByKey(data: ChallengesResponse | undefined): Map<string, PlayerC
 }
 
 function base(s: ChallengeStanding) {
-  return { key: s.key, position: s.position, alias: s.alias, gameName: s.gameName, tagLine: s.tagLine, region: s.region, tied: s.tied }
+  return { key: s.key, position: s.position, alias: s.alias, gameName: s.gameName, tagLine: s.tagLine, flags: s.tied ? ["empate"] : [] }
 }
 
 function specialistEntries(data: ChallengesResponse, limit: number): BoardEntry[] {
@@ -217,11 +280,13 @@ function specialistEntries(data: ChallengesResponse, limit: number): BoardEntry[
     const c = players.get(s.key)?.specialist
     return {
       ...base(s),
-      icon: c ? getChampionImageUrl(c.championName) : null,
-      value: plural(s.value, "victoria", "victorias"),
-      detail: c
-        ? `${c.championName} · ${c.games} PJ · ${c.wins}V ${c.losses}D · ${pct(c.winrate)} WR · KDA ${formatKda(c.kda)}${s.gapToLeader > 0 ? ` · −${s.gapToLeader} V` : ""}`
-        : "—",
+      icon: { src: c ? getChampionImageUrl(c.championName) : null, name: c?.championName ?? "Sin campeón" },
+      value: String(s.value),
+      unit: s.value === 1 ? "victoria" : "victorias",
+      meta: c ? [c.championName, `${pct(c.winrate)} WR`, `${c.games} PJ`] : ["—"],
+      title: c
+        ? `${s.alias} · ${c.championName}: ${c.wins} victorias y ${c.losses} derrotas en ${c.games} partidas · ${pct(c.winrate)} WR · KDA ${formatKda(c.kda)}`
+        : undefined,
     }
   })
 }
@@ -233,7 +298,8 @@ function kdaEntries(data: ChallengesResponse, limit: number): BoardEntry[] {
     return {
       ...base(s),
       value: formatKda(s.value),
-      detail: `${plural(s.games, "partida", "partidas")} · ${plural(p?.perfectGames ?? 0, "perfecta", "perfectas")} · Elegible`,
+      unit: "KDA",
+      meta: [plural(s.games, "partida", "partidas"), plural(p?.perfectGames ?? 0, "perfecta", "perfectas")],
     }
   })
 }
@@ -244,8 +310,9 @@ function streakEntries(data: ChallengesResponse, limit: number): BoardEntry[] {
     const p = players.get(s.key)
     return {
       ...base(s),
-      value: plural(s.value, "victoria", "victorias"),
-      detail: `2.ª racha: ${p?.secondStreak ?? 0} · KDA en la racha ${formatKda(p?.best?.kda)}${p?.best?.active ? " · activa" : ""}`,
+      value: String(s.value),
+      unit: s.value === 1 ? "victoria" : "victorias",
+      meta: [`2.ª racha: ${p?.secondStreak ?? 0}`, `KDA de la racha: ${formatKda(p?.best?.kda)}`, ...(p?.best?.active ? ["en curso"] : [])],
     }
   })
 }
@@ -254,8 +321,9 @@ function constantEntries(data: ChallengesResponse, limit: number): BoardEntry[] 
   const elapsed = data.constantDays.elapsed
   return data.constant.slice(0, limit).map((s) => ({
     ...base(s),
-    value: plural(s.value, "día", "días"),
-    detail: `de ${elapsed} transcurridos · ${pct(elapsed > 0 ? (s.value / elapsed) * 100 : null)}${s.gapToLeader > 0 ? ` · −${s.gapToLeader} vs. líder` : ""}`,
+    value: String(s.value),
+    unit: s.value === 1 ? "día" : "días",
+    meta: [`${pct(elapsed > 0 ? (s.value / elapsed) * 100 : null)} de constancia`, `de ${plural(elapsed, "día", "días")}`],
   }))
 }
 
@@ -280,56 +348,117 @@ function KdaPendingList({ data }: { data: ChallengesResponse }) {
   )
 }
 
-const PERSEVERANCE_STATE_TEXT: Record<PerseveranceResult["state"], string> = {
-  provisional: "Clasificación provisional: el ganador se define al cierre del torneo.",
-  final: "Resultado al cierre del torneo.",
-  insufficient: "Menos de dos participantes cumplen los requisitos: por ahora no hay ganador.",
-  tie_pending: "Empate en el ranking que impide identificar al penúltimo: pendiente de resolución administrativa.",
-}
+// ── Perseverancia (RF-95, RF-96) ──
 
-function check(ok: boolean) {
-  return <span className={ok ? "chl-ok" : "chl-no"} aria-label={ok ? "cumple" : "no cumple"}>{ok ? "✓" : "✗"}</span>
-}
-
-function PerseveranceBoard({ result }: { result: PerseveranceResult }) {
+function perseveranceStateText(result: PerseveranceResult, lastWeekFrom: string): string {
   const candidate = result.rows.find((r) => r.key === result.candidateKey)
+  switch (result.phase) {
+    case "not_started":
+      return "El torneo aún no comienza: la clasificación se arma con las primeras partidas."
+    case "closed":
+      if (result.state === "final") return `Resultado al cierre del torneo. Ganador: ${candidate?.alias ?? "—"}.`
+      if (result.state === "tie_pending") return "Empate en el ranking que impide identificar al penúltimo: pendiente de resolución administrativa."
+      return "Menos de dos participantes cumplen los requisitos al cierre: no hay ganador."
+    default: {
+      const week = result.phase === "last_week"
+        ? "Última semana en curso: cada participante necesita al menos 5 partidas válidas antes del cierre."
+        : `La actividad de la última semana se evalúa desde el ${lastWeekFrom}; por ahora queda pendiente.`
+      if (result.state === "tie_pending") return `${week} Empate en el ranking alrededor del penúltimo lugar (provisional).`
+      if (!candidate) return `${week} Aún no hay dos participantes con más de 100 partidas válidas: el candidato se define con el avance del torneo.`
+      return `${week} Candidato provisional: ${candidate.alias}.`
+    }
+  }
+}
+
+const REQ_ICON: Record<RequirementState, { icon: string; label: string; cls: string }> = {
+  met: { icon: "✓", label: "cumple", cls: "chl-ok" },
+  in_progress: { icon: "…", label: "en progreso", cls: "chl-progress-mark" },
+  pending: { icon: "◷", label: "pendiente de evaluación", cls: "chl-pending-mark" },
+  failed: { icon: "✗", label: "no cumple", cls: "chl-no" },
+}
+
+function Req({ state, children }: { state: RequirementState; children: React.ReactNode }) {
+  const r = REQ_ICON[state]
+  return (
+    <span className="chl-req">
+      <span className={r.cls} aria-label={r.label} role="img">{r.icon}</span> {children}
+    </span>
+  )
+}
+
+function lastWeekText(r: PerseveranceRow): string {
+  if (r.lastWeekState === "pending") return "Últ. semana: pendiente"
+  if (r.lastWeekState === "in_progress") return `Últ. semana: ${r.gamesLastWeek}/${PERSEVERANCE_MIN_LAST_WEEK_GAMES} (faltan ${r.lastWeekMissing})`
+  return `Últ. semana: ${r.gamesLastWeek}`
+}
+
+function gamesText(r: PerseveranceRow): string {
+  return r.gamesState === "in_progress" ? `${r.games} PJ (faltan ${r.gamesMissing})` : `${r.games} PJ`
+}
+
+function PerseveranceBoard({ result, players, cfg }: { result: PerseveranceResult; players: Map<string, PlayerChallengeStats>; cfg: EventConfig }) {
+  const lastWeekFrom = formatEventDate(new Date(lastWeekWindow(cfg).fromMs))
+  const closed = result.phase === "closed"
+  const eligible = result.rows.filter((r) => r.eligible)
+  // Vista compacta: los últimos elegibles (donde se decide el penúltimo), en orden del ranking.
+  const shown = eligible.slice(-4)
+  const tied = new Set(result.tiedKeys)
+  const entries: BoardEntry[] = shown.map((r) => {
+    const p = players.get(r.key)
+    return {
+      key: r.key,
+      position: r.generalPosition,
+      alias: r.alias,
+      gameName: p?.gameName ?? r.alias,
+      tagLine: p?.tagLine ?? "",
+      value: r.key === result.candidateKey ? (closed ? "Ganador" : "Candidato") : `${r.eligiblePosition}.° elegible`,
+      meta: [gamesText(r), lastWeekText(r)],
+      flags: tied.has(r.key) ? ["empate"] : [],
+    }
+  })
+  const statusClass = result.state === "final" ? "chl-note" : result.phase === "closed" ? "chl-warning" : "chl-info"
   return (
     <>
-      <p className={result.state === "final" ? "chl-note" : "chl-warning"} role="status" data-testid="perseverance-state">
-        {PERSEVERANCE_STATE_TEXT[result.state]}
-        {candidate && ` ${result.state === "final" ? "Ganador" : "Candidato provisional"}: ${candidate.alias}.`}
+      <p className={statusClass} role="status" data-testid="perseverance-state" data-phase={result.phase}>
+        {perseveranceStateText(result, lastWeekFrom)}
       </p>
       {result.rows.length === 0 ? (
         <p className="chl-empty">Aún no hay participantes en el ranking.</p>
       ) : (
-        <div className="chl-table-wrap chl-scroll">
-          <table className="chl-table chl-compact" aria-label="Requisitos de Perseverancia">
-            <thead>
-              <tr>
-                <th className="num">Pos.</th><th>Jugador</th><th className="num">Elegibles</th><th className="num">Partidas</th>
-                <th className="num">Últ. 7 días</th><th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rows.map((r) => (
-                <tr key={r.key} className={r.key === result.candidateKey ? "chl-row-highlight" : undefined}>
-                  <td data-label="Pos." className="num">{r.generalPosition}</td>
-                  <td data-label="Jugador">{r.alias}</td>
-                  <td data-label="Elegibles" className="num">{r.eligiblePosition ?? "—"}</td>
-                  <td data-label="Partidas" className="num">{check(r.meetsGames)} {r.games}</td>
-                  <td data-label="Últ. 7 días" className="num">{check(r.meetsLastWeek)} {r.gamesLastWeek}</td>
-                  <td data-label="Estado">{check(r.meetsStatus)} {r.meetsStatus ? "Habilitado" : "No habilitado"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <Board
+            label="Clasificación Perseverancia"
+            entries={entries}
+            highlightKey={result.candidateKey}
+            empty={closed ? "Ningún participante cumple los requisitos." : "Aún nadie cumple los requisitos evaluables hasta ahora."}
+          />
+          <details className="chl-pending" data-testid="perseverance-full">
+            <summary>Ver clasificación completa ({result.rows.length})</summary>
+            <ul className="chl-req-list" aria-label="Requisitos de Perseverancia">
+              {result.rows.map((r) => {
+                const p = players.get(r.key)
+                const reason = p ? prizeIneligibilityReason(p) : null
+                return (
+                  <li key={r.key} className={r.key === result.candidateKey ? "chl-row-highlight" : undefined}>
+                    <span className="chl-req-who">
+                      <span className="chl-pos">{r.generalPosition}</span>
+                      <span>{r.alias}</span>
+                      <span className={r.eligible ? "chl-flag chl-flag-ok" : "chl-flag"}>
+                        {r.eligible ? (closed ? "Elegible" : "Elegible (provisional)") : reason ?? "No elegible"}
+                      </span>
+                    </span>
+                    <span className="chl-req-items">
+                      <Req state={r.gamesState}>{gamesText(r)}</Req>
+                      <Req state={r.lastWeekState}>{lastWeekText(r)}</Req>
+                      <Req state={r.meetsStatus ? "met" : "failed"}>{r.meetsStatus ? "Habilitado" : "No habilitado"}</Req>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </details>
+        </>
       )}
-      <p className="chl-footnote">
-        Requisitos: más de 100 partidas válidas, al menos {PERSEVERANCE_MIN_LAST_WEEK_GAMES} en los últimos 7 días del
-        torneo, y no estar retirado, descalificado ni sin derecho a premios. La actividad de la última semana se evalúa
-        definitivamente con el cierre configurado del torneo.
-      </p>
     </>
   )
 }
@@ -340,7 +469,7 @@ function ConstantTieNote({ data }: { data: ChallengesResponse }) {
     const winner = data.constant.find((s) => s.key === data.constantDraw!.winnerKey)
     return (
       <p className="chl-note" data-testid="constant-draw">
-        Sorteo registrado ({new Date(data.constantDraw.drawnAt).toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}):
+        Sorteo registrado ({formatEventDate(new Date(data.constantDraw.drawnAt))}):
         ganador {winner?.alias ?? "—"}. Método: {data.constantDraw.method}. Verificación: {data.constantDraw.verification}
       </p>
     )
@@ -348,29 +477,34 @@ function ConstantTieNote({ data }: { data: ChallengesResponse }) {
   if (tied.length === 0) return null
   return (
     <p className="chl-warning" data-testid="constant-tie">
-      Empate en el primer lugar entre {tied.map((t) => t.alias).join(", ")}. Si persiste al cierre, el ganador se define por
-      sorteo entre ellos, con igual probabilidad, registrado por la administración.
+      Empate en el primer lugar entre {tied.map((t) => t.alias).join(", ")}. Si persiste al cierre, se define por sorteo
+      registrado por la administración.
     </p>
   )
 }
 
-/** Tarjetas de las seis categorías con su clasificación (RF-19, RF-66…RF-72). */
+/** Tarjetas de las seis categorías con su clasificación (RF-19, RF-66…RF-72, RF-90…RF-96). */
 export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
   const { distribution } = usePrizeDistribution()
   const rows = useMemo(() => leaderboard.data ?? [], [leaderboard.data])
   const data = challenges.data
-
   // El periodo viene de variables de build (constante en el cliente): no es dependencia.
+  const cfg = getEventConfig()
+  const nowMs = Date.now()
+  const stage = getEventPhase(nowMs, cfg)
+
   const perseverance = useMemo(
     () => (data ? computePerseverance(generalRankingPositions(rows), data.players, { cfg: getEventConfig(), nowMs: Date.now() }) : null),
     [data, rows],
   )
+  const players = useMemo(() => playersByKey(data), [data])
 
   const loading = <p className="chl-empty">Cargando…</p>
   const error = <p className="chl-empty">No se pudo cargar la clasificación. Intenta nuevamente más tarde.</p>
   const noGames = "Aún no hay partidas válidas en el torneo."
+  const excluded = rows.length - prizeEligibleRows(rows).length
 
   return (
     <div className="chl-grid">
@@ -380,7 +514,16 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
         if (c.id === "champion") {
           body = leaderboard.isLoading ? loading
             : leaderboard.isError ? error
-            : <Board label="Clasificación Campeón general" entries={championEntries(rows, limit)} empty="Aún no hay participantes en el ranking." />
+            : (
+              <>
+                <Board label="Clasificación Campeón general" entries={championEntries(rows, limit)} empty="Aún no hay participantes en el ranking." />
+                {excluded > 0 && (
+                  <p className="chl-footnote" data-testid="champion-excluded">
+                    No incluye a {plural(excluded, "participante", "participantes")} sin derecho a premios (descalificado, retirado o sin derecho).
+                  </p>
+                )}
+              </>
+            )
         } else if (challenges.isLoading || (c.id === "perseverance" && leaderboard.isLoading)) {
           body = loading
         } else if (challenges.isError || !data || (c.id === "perseverance" && leaderboard.isError)) {
@@ -408,9 +551,9 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
             </>
           )
         } else {
-          body = perseverance ? <PerseveranceBoard result={perseverance} /> : loading
+          body = perseverance ? <PerseveranceBoard result={perseverance} players={players} cfg={cfg} /> : loading
         }
-        return <CategoryCard key={c.id} category={c} amount={amount}>{body}</CategoryCard>
+        return <CategoryCard key={c.id} category={c} amount={amount} stage={stage}>{body}</CategoryCard>
       })}
     </div>
   )
@@ -431,23 +574,28 @@ export function PerfectGamesBoard({ limit = 5 }: { limit?: number }) {
   let position = 0
   const entries: BoardEntry[] = list.slice(0, limit).map((p, i) => {
     if (i === 0 || list[i - 1].perfectGames !== p.perfectGames) position = i + 1
+    const reason = prizeIneligibilityReason(p)
     return {
-      key: p.key, position, alias: p.alias, gameName: p.gameName, tagLine: p.tagLine, region: p.region,
-      value: plural(p.perfectGames, "perfecta", "perfectas"),
-      detail: `${pct(p.perfectRate)} de ${plural(p.games, "partida", "partidas")}`,
+      key: p.key, position, alias: p.alias, gameName: p.gameName, tagLine: p.tagLine,
+      value: String(p.perfectGames),
+      unit: p.perfectGames === 1 ? "perfecta" : "perfectas",
+      meta: [platformLabel(p.region), `${pct(p.perfectRate)} de ${plural(p.games, "partida", "partidas")}`],
+      // RF-92: estadística informativa; se identifica a quien no puede optar a premios.
+      flags: reason ? [reason] : [],
     }
   })
   const total = (data?.players ?? []).reduce((n, p) => n + p.perfectGames, 0)
   return (
     <section className="sg-card chl-card" data-section="perfect-games" aria-labelledby="chl-perfect-title">
       <header className="chl-card-head">
-        <div>
+        <div className="chl-card-titlerow">
           <h3 id="chl-perfect-title" className="chl-card-title">Partidas con KDA perfecto</h3>
-          <p className="chl-card-desc">
-            0 muertes y al menos un asesinato o asistencia, gane o pierda. Es el primer desempate de Mejor KDA.
-          </p>
+          <span className="sg-badge sg-badge-teal chl-card-badge">Total</span>
         </div>
-        <div className="chl-card-prize"><span className="sg-badge sg-badge-teal">Total</span><strong>{data ? total : "—"}</strong></div>
+        <strong className="chl-card-amount">{data ? total : "—"}</strong>
+        <p className="chl-card-desc">
+          0 muertes y al menos un asesinato o asistencia, gane o pierda. Es el primer desempate de Mejor KDA.
+        </p>
       </header>
       {challenges.isLoading ? <p className="chl-empty">Cargando…</p>
         : challenges.isError ? <p className="chl-empty">No se pudo cargar la clasificación. Intenta nuevamente más tarde.</p>
@@ -485,6 +633,21 @@ function leaderText(list: ChallengeStanding[] | undefined, fmt: (n: number) => s
   return lead ? `${lead.alias} (${fmt(lead.value)})` : "—"
 }
 
+/** RF-96 — Estado de Perseverancia de un participante según la fase del torneo. */
+function perseveranceProgressText(me: PlayerChallengeStats): string {
+  const phase = perseverancePhase(getEventConfig(), Date.now())
+  const r = perseveranceRequirements(me, phase)
+  const parts = [
+    r.gamesState === "met" ? null : r.gamesState === "failed" ? "no alcanzó 101 partidas" : `faltan ${r.gamesMissing} partidas`,
+    r.lastWeekState === "met" ? null
+      : r.lastWeekState === "pending" ? "última semana: pendiente"
+      : r.lastWeekState === "failed" ? `solo ${me.gamesLastWeek} en la última semana`
+      : `faltan ${r.lastWeekMissing} en la última semana`,
+  ].filter(Boolean)
+  if (phase === "closed") return r.eligible ? "Elegible" : `No elegible: ${parts.join(" · ")}`
+  return parts.length ? `Provisional: ${parts.join(" · ")}` : "Cumple los requisitos (provisional)"
+}
+
 /** Rendimiento de un participante en cada categoría (RF-17, actualizado en el ciclo 2). */
 export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: string; tagLine: string }) {
   const leaderboard = useLeaderboardQuery()
@@ -499,29 +662,31 @@ export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: strin
     }
     const out: ProgressItem[] = []
 
-    const rows = leaderboard.data ?? []
+    // RF-92: la posición en Campeón general se cuenta solo entre participantes habilitados.
+    const allRows = leaderboard.data ?? []
+    const rows = prizeEligibleRows(allRows)
+    const mineRow = allRows.find((r) => riotIdKey(r.base.gameName, r.base.tagLine) === key)
+    const championBlocked = mineRow ? prizeIneligibilityReason(leaderboardAdminFlags(mineRow.base)) : null
     const idx = rows.findIndex((r) => riotIdKey(r.base.gameName, r.base.tagLine) === key)
     const leaderRow = rows[0]
+    const solo = mineRow?.data.soloQ
     out.push({
       id: "champion",
       name: "Campeón general",
       position: idx >= 0 ? `${idx + 1}° de ${rows.length}` : "—",
-      value: idx >= 0 && rows[idx].data.soloQ ? `${formatTierEs(rows[idx].data.soloQ!.tier, rows[idx].data.soloQ!.rank)} · ${rows[idx].data.soloQ!.lp} LP` : "Sin clasificar",
+      value: solo ? `${formatTierEs(solo.tier, solo.rank)} · ${solo.lp} LP` : "Sin clasificar",
       leader: leaderRow ? leaderRow.base.alias : "—",
       gap: idx > 0 && leaderRow ? `${rankValueOf(leaderRow) - rankValueOf(rows[idx])} pts` : idx === 0 ? "Líder" : "—",
-      games: idx >= 0 ? String(rows[idx].tournament.games) : "—",
-      eligibility: "Ranking general",
+      games: mineRow ? String(mineRow.tournament.games) : "—",
+      eligibility: championBlocked ?? "Ranking general",
       prize: prizeOf("champion"),
     })
 
     const data = challenges.data
     const me = data?.players.find((p) => p.key === key)
     const noGames = !me || me.games === 0
-    const eligibleStatus = (p: PlayerChallengeStats | undefined) =>
-      !p ? "—" : !p.prizeEligible || p.retiredMarker || p.competitionStatus === "withdrawn" || p.competitionStatus === "disqualified"
-        ? "Sin derecho a premios"
-        : null
-    const blocked = eligibleStatus(me)
+    const reason = me ? prizeIneligibilityReason(me) : null
+    const blocked = reason === null ? null : reason === "Sin derecho a premios" ? reason : `${reason} · sin derecho a premios`
     const games = me ? String(me.games) : "—"
     const count = (unit: [string, string]) => (n: number) => plural(Math.round(n), unit[0], unit[1])
 
@@ -570,10 +735,7 @@ export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: strin
       leader: "—",
       gap: "—",
       games,
-      eligibility: blocked ?? (me
-        ? [me.games >= 101 ? null : `faltan ${101 - me.games} partidas`, me.gamesLastWeek >= PERSEVERANCE_MIN_LAST_WEEK_GAMES ? null : `faltan ${PERSEVERANCE_MIN_LAST_WEEK_GAMES - me.gamesLastWeek} en la última semana`]
-            .filter(Boolean).join(" · ") || "Cumple los requisitos (provisional)"
-        : "—"),
+      eligibility: blocked ?? (me ? perseveranceProgressText(me) : "—"),
       prize: prizeOf("perseverance"),
     })
     out.push({

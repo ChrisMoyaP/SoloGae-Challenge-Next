@@ -17,6 +17,7 @@ import {
 } from "@/utils/playerUrl"
 import { getChampionImageUrl } from "@/utils/dataDragon"
 import FallbackImage from "@/components/FallbackImage"
+import { prizeEligibleRows } from "@/lib/eligibility"
 import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
 import {
@@ -85,7 +86,8 @@ export default function HomePage() {
       .catch(() => {})
   }, [])
 
-  const featuredPlayers = rows.slice(0, 4)
+  // RF-92: Jugadores destacados solo entre participantes habilitados para premios.
+  const featuredPlayers = prizeEligibleRows(rows).slice(0, 4)
   const top5Players = rows.slice(0, 5)
   const topPrediction = predictions[0]
 

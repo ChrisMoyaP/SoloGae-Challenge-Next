@@ -1,7 +1,21 @@
 import type { NextConfig } from "next"
+import path from "node:path"
+
+/**
+ * Modo simulación (`pnpm dev:mock`, RF-84/88): carpeta de compilación separada y caché de Next
+ * desactivada. Solo con SOLOGAE_MOCK=1; la activación real se decide en src/mock/guard.ts.
+ */
+const mockMode = process.env.SOLOGAE_MOCK === "1" && process.env.NODE_ENV !== "production"
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  ...(mockMode
+    ? {
+        distDir: ".next-mock",
+        cacheHandler: path.resolve(process.cwd(), "scripts/mock/noop-cache-handler.cjs"),
+        cacheMaxMemorySize: 0,
+      }
+    : {}),
   images: {
     remotePatterns: [
       {
