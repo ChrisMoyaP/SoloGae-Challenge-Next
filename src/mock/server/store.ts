@@ -6,6 +6,8 @@ import type {
 } from "../../../mocks/types"
 import { getEventConfig } from "@/constants/events"
 import { realNow } from "@/mock/clock"
+import { applyDemoOverrides, demoClockOffset } from "@/mock/demo"
+import { isDemoMode } from "@/mock/guard"
 
 /**
  * RF-84/86/88 — Estado del modo simulación (solo memoria del proceso de `next dev`).
@@ -52,6 +54,13 @@ function readJson<T>(file: string): T {
 }
 
 export function loadDataset(): MockDataset {
+  // RF-101: en DEMO, Flyypy y sin streams ficticios. Si los JSON no se pueden leer, el error se
+  // propaga (la ruta responde 500): nunca se recurre a otra fuente de datos.
+  if (isDemoMode()) return applyDemoOverrides(readDataset())
+  return readDataset()
+}
+
+function readDataset(): MockDataset {
   return {
     event: readJson("event.json"),
     participants: readJson("participants.json"),
@@ -120,6 +129,12 @@ export function resetWorld(data: MockDataset = loadDataset()) {
 // ─────────────────────────────── Reloj simulado ───────────────────────────────
 
 export function simNow(w: MockWorld = world()): number {
+  // RF-101: la demo no tiene estado propio de reloj (instancias independientes): día fijo del
+  // torneo a la hora actual de Chile, igual en servidor y navegador.
+  if (isDemoMode()) {
+    const real = realNow()
+    return real + demoClockOffset(real, Date.parse(w.data.event.start))
+  }
   const s = w.state
   return s.frozen ? s.simAnchorMs : s.simAnchorMs + (realNow() - s.realAnchorMs)
 }

@@ -3,6 +3,20 @@ import sql from "@/lib/db"
 import { withServerCache } from "@/lib/serverCache"
 import { chunk, normalizeTwitchLogin, orderStreams } from "@/lib/twitch/liveStreams"
 import type { LiveStream, TwitchLiveResponse } from "@/types/TwitchLive"
+import { isDemoMode } from "@/mock/guard"
+import { demoUnverifiedStream } from "@/mock/demo"
+import { realNow } from "@/mock/clock"
+
+/**
+ * RF-101: en DEMO el reloj muestra un día del torneo ficticio; la hora de inicio real del stream
+ * se traslada a ese reloj para que "En directo hace" sea correcto. Fuera de la DEMO no cambia.
+ */
+function toSiteClock(iso: string | undefined): string | null {
+  if (!iso) return null
+  if (!isDemoMode()) return iso
+  const ms = Date.parse(iso)
+  return Number.isFinite(ms) ? new Date(ms + (Date.now() - realNow())).toISOString() : null
+}
 
 /**
  * Transmisiones en directo de los participantes (RF-73).
@@ -146,7 +160,7 @@ async function loadLive(): Promise<LiveStream[]> {
         thumbnailUrl: s.thumbnail_url.replace("{width}", "440").replace("{height}", "248"),
         title: (s.title ?? "").slice(0, 140),
         viewers: Number.isFinite(s.viewer_count) ? Number(s.viewer_count) : 0,
-        startedAt: s.started_at ?? null,
+        startedAt: toSiteClock(s.started_at),
         avatarUrl: avatars.get(login) ?? null,
       }
     }),
@@ -163,6 +177,11 @@ export async function GET() {
     const unconfigured = err instanceof TwitchNotConfiguredError
     // Solo el tipo de error: nunca tokens, credenciales ni cadenas de conexión.
     if (!unconfigured) console.error("[twitch-live] No se pudo comprobar el estado de los streams:", err instanceof Error ? err.name : "Error")
+    // RF-101: en DEMO se muestra igual el reproductor oficial de flyypy, sin afirmar que transmite.
+    if (isDemoMode()) {
+      const body: TwitchLiveResponse = { status: "unverified", checkedAt: Date.now(), streamers: [demoUnverifiedStream()] }
+      return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
+    }
     const body: TwitchLiveResponse = { status: unconfigured ? "unconfigured" : "error", checkedAt: Date.now(), streamers: [] }
     return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
   }

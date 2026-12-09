@@ -1,4 +1,5 @@
 import { isMockServerEnabled } from "@/mock/guard"
+import { realNow } from "@/mock/clock"
 
 /**
  * Caché en memoria del servidor (RF-81).
@@ -25,7 +26,8 @@ export interface ServerCache {
 
 export function createServerCache(opts: { maxEntries?: number; now?: () => number } = {}): ServerCache {
   const maxEntries = Math.max(1, opts.maxEntries ?? SERVER_CACHE_MAX_ENTRIES)
-  const now = opts.now ?? Date.now
+  // Reloj real: el vencimiento no depende del reloj desplazado de la simulación o la DEMO (RF-101).
+  const now = opts.now ?? realNow
   const entries = new Map<string, CacheEntry<unknown>>()
   const inFlight = new Map<string, Promise<unknown>>()
   // Generación por clave: una invalidación durante una petición en vuelo descarta su resultado.

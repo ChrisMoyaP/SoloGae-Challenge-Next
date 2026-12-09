@@ -219,3 +219,10 @@ Restante = pozo − Campeón − Perseverancia − El Constante. Pozo = pagos co
 | 17 | RF-129 | Estrategia futura de retención histórica (solo documentación) | Media | — | COMPLETADO |
 | 18 | RF-130 | Consolidar pendientes legales y situación de Riot | Media | — | COMPLETADO |
 | 19 | RF-131 | Validación final | Alta | todos | COMPLETADO |
+# RF-101 — Despliegue temporal en modo DEMO
+
+> 2026-12-07, rama `feature/automated-development-workflow`. Guía: `docs/MODO_DEMO.md`. Detalle: `docs/INFORME_EJECUCION.md` (sección "RF-101").
+
+| # | ID | Título | Prioridad | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | RF-101 | Modo DEMO desplegable en Vercel (datos ficticios, solo lectura, Flyypy con Twitch real) | Alta | Simulación, tercer ciclo | COMPLETADO (despliegue pendiente: lo realiza el usuario) |

@@ -25,3 +25,23 @@ export const MOCK_CLIENT_ENABLED =
 export function mockEnabledFor(env: Record<string, string | undefined>): boolean {
   return env.SOLOGAE_MOCK === "1" && env.NODE_ENV === "development" && !env.VERCEL && !env.VERCEL_ENV
 }
+
+/**
+ * RF-101 — Modo DEMO: despliegue de solo lectura con los datos ficticios (p. ej. en Vercel).
+ * Solo la variable de servidor DEMO_MODE=true (exacta). No depende de URL, cabeceras ni cookies.
+ * A diferencia de la simulación local, funciona en `next build`/`next start` y en Vercel, pero sin
+ * panel, sin API del simulador y sin ninguna escritura.
+ */
+export function isDemoMode(): boolean {
+  return process.env.DEMO_MODE === "true"
+}
+
+/** Versión parametrizable para pruebas. */
+export function demoEnabledFor(env: Record<string, string | undefined>): boolean {
+  return env.DEMO_MODE === "true"
+}
+
+/** Datos ficticios (emulador SQL y `fetch` simulado) activos: simulación local o DEMO. */
+export function isMockDataEnabled(): boolean {
+  return isMockServerEnabled() || isDemoMode()
+}

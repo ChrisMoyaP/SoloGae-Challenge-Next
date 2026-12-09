@@ -177,3 +177,8 @@ La ingesta simulada "corre" a diario a las 09:00 UTC, como el cron real.
 
 Se ven en el perfil, en "Evolución del rendimiento" (`data-testid="sync-status"`).
 El último éxito nunca es anterior a la última partida ya guardada.
+
+## Modo DEMO (RF-101)
+
+Para una demostración desplegada (build de producción, sin panel, solo lectura, Twitch real solo para
+flyypy) ver `docs/MODO_DEMO.md`. Reutiliza los mismos datos y el mismo emulador.

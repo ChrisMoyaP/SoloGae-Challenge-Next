@@ -31,7 +31,9 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState("")
   const [streamsOpen, setStreamsOpen] = useState(false)
   // RF-73: misma consulta compartida que el panel de streams e Inicio (sin solicitudes duplicadas).
-  const liveCount = useTwitchLiveQuery().data?.streamers.length ?? 0
+  const live = useTwitchLiveQuery().data
+  // RF-101: un canal sin verificar (DEMO) no cuenta como "en directo".
+  const liveCount = live?.status === "unverified" ? 0 : (live?.streamers.length ?? 0)
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault()

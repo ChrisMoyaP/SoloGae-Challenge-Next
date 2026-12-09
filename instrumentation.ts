@@ -6,8 +6,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { isMockServerEnabled } = await import("@/mock/guard")
-    if (isMockServerEnabled()) {
+    const { isMockDataEnabled } = await import("@/mock/guard")
+    // Simulación local (pnpm dev:mock) o DEMO (RF-101, DEMO_MODE=true).
+    if (isMockDataEnabled()) {
       const { registerMockServer } = await import("@/mock/server/register")
       registerMockServer()
     }
