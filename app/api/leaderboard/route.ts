@@ -194,8 +194,8 @@ export async function GET() {
             competitionStatus: p.competition_status ?? "active",
             prizeEligible: p.prize_eligible !== "false",
           },
+          // RF-109: sin PUUID (dato técnico interno, no lo usa el frontend).
           data: {
-            puuid: riotData.puuid,
             riotId: riotData.riotId,
             soloQ: riotData.soloQ
               ? {

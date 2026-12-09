@@ -48,6 +48,41 @@ const pct = (n: number | null | undefined) => (typeof n === "number" ? `${n.toFi
 
 // ─────────────────────────── Pozo ───────────────────────────
 
+/**
+ * RF-112 — Reglas del pozo en un tooltip (antes: dos párrafos fijos bajo la tabla).
+ * Mismo contenido; la fórmula y los montos no cambian (src/utils/prizePool.ts).
+ */
+export function PrizePoolRules({ basis }: { basis: "confirmed" | "estimated" }) {
+  return (
+    <dl>
+      <div>
+        <dt>Campeón general</dt>
+        <dd>50 % del pozo.</dd>
+      </div>
+      <div>
+        <dt>Premios fijos</dt>
+        <dd>Perseverancia y El Constante: {formatClp(ENTRY_FEE_CLP)} cada uno.</dd>
+      </div>
+      <div>
+        <dt>Resto del pozo</dt>
+        <dd>Se reparte en partes iguales entre Especialista, Mejor KDA y Mejor Racha.</dd>
+      </div>
+      <div>
+        <dt>Redondeo</dt>
+        <dd>Montos en pesos enteros; el sobrante se asigna en un orden fijo.</dd>
+      </div>
+      <div>
+        <dt>{basis === "confirmed" ? "Pozo confirmado" : "Pozo estimado"}</dt>
+        <dd>
+          {basis === "confirmed"
+            ? "Calculado con los pagos confirmados por la organización."
+            : "Aún no hay pagos confirmados: se usan los participantes activos como referencia."}
+        </dd>
+      </div>
+    </dl>
+  )
+}
+
 /** Resumen del pozo y su distribución por categoría (RF-15, distribución oficial del ciclo 2). */
 export function PrizePoolSummary() {
   const { distribution, basis, loading } = usePrizeDistribution()
@@ -55,7 +90,12 @@ export function PrizePoolSummary() {
   return (
     <section className="sg-card chl-pool" aria-labelledby="chl-pool-title">
       <div className="sg-section-header">
-        <h2 id="chl-pool-title" className="sg-section-title">Distribución de premios</h2>
+        <div className="chl-pool-titlerow">
+          <h2 id="chl-pool-title" className="sg-section-title">Distribución de premios</h2>
+          <InfoTooltip label="Cómo se reparte el pozo" title="Cómo se reparte el pozo">
+            <PrizePoolRules basis={basis} />
+          </InfoTooltip>
+        </div>
         <span className={basis === "confirmed" ? "sg-badge sg-badge-teal" : "sg-badge sg-badge-challenge"}>
           {basis === "confirmed" ? "Pozo confirmado" : "Pozo estimado"}
         </span>
@@ -78,12 +118,6 @@ export function PrizePoolSummary() {
         </div>
       </div>
 
-      {basis === "estimated" && (
-        <p className="chl-note">
-          Monto estimado: aún no hay una cantidad confirmada de pagos, así que se usan los participantes activos como
-          referencia. El pozo definitivo depende de las inscripciones con pago confirmado.
-        </p>
-      )}
       {distribution.warning && !loading && <p className="chl-warning" role="status">{distribution.warning}</p>}
 
       <div className="chl-table-wrap">
@@ -111,11 +145,6 @@ export function PrizePoolSummary() {
           </tbody>
         </table>
       </div>
-      <p className="chl-footnote">
-        Campeón general: 50 % del pozo. Perseverancia y El Constante: {formatClp(ENTRY_FEE_CLP)} cada uno. El monto restante se
-        reparte en partes iguales entre Especialista, Mejor KDA y Mejor Racha (pesos enteros; el sobrante del redondeo se
-        asigna en un orden fijo).
-      </p>
     </section>
   )
 }

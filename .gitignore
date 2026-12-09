@@ -32,3 +32,6 @@ next-env.d.ts
 
 # Modo simulación (pnpm dev:mock)
 /.next-mock/
+
+# Archivos generados por la compilación DEMO
+/.next-demo/

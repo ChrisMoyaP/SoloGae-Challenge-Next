@@ -84,17 +84,19 @@ test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
 test.describe("REQ-RF-71 reglamento de conducta y premios", () => {
   test("publica conductas prohibidas, sanciones y criterios sin 'por anunciar'", async ({ page, evidence, errorLog }) => {
     await page.goto("/reglamento")
+    // Ciclo 4 (RF-103): mismas reglas con la redacción reorganizada del reglamento.
     for (const text of [
-      "Trolear intencionalmente.", "Perder partidas deliberadamente.", "Feeding intencional.",
-      "Coordinar derrotas o victorias con otras personas.", "Primera infracción ordinaria: advertencia.",
-      "Reincidencia: suspensión inicial de un día.",
+      "Trolear deliberadamente.", "Abandonar partidas deliberadamente.",
+      "Sabotear intencionalmente el rendimiento del equipo.",
+      "Coordinar derrotas o victorias con otras personas.", "Primera infracción de flameo", "Suspensión de un día",
     ]) await expect(page.getByText(text, { exact: true })).toBeVisible()
-    await expect(page.getByText(/no constituyen por sí mismos una infracción/)).toBeVisible()
-    await expect(page.getByText(/no aplica sanciones automáticas/)).toBeVisible()
+    await expect(page.getByText(/Perder partidas a propósito, incluido el/)).toBeVisible()
+    await expect(page.getByText(/no son, por sí solos, una infracción/)).toBeVisible()
+    await expect(page.getByText(/No se aplican sanciones automáticas/)).toBeVisible()
     for (const heading of ["Especialista (OTP)", "Mejor KDA", "Mejor Racha", "Perseverancia", "El Constante"]) {
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
     }
-    await expect(page.getByText("más de 100 partidas válidas").first()).toBeVisible()
+    await expect(page.getByText("101 partidas válidas").first()).toBeVisible()
     await expect(page.getByText(/categorías, los montos y los criterios .* se publicarán/)).toHaveCount(0)
     await evidence("reglamento-conducta-premios")
     expect(relevantErrors(errorLog)).toEqual([])

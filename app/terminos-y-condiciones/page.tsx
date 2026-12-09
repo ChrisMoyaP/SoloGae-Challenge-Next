@@ -1,146 +1,123 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import LegalPage, { ContactInfo, LegalSection } from "@/components/LegalPage"
-import {
-  LEGAL_ROUTES,
-  RIOT_LEGAL_NOTICE_EN,
-  RIOT_LEGAL_NOTICE_ES,
-} from "@/constants/site"
+import LegalPage, { LegalPending, LegalSection, type LegalTocItem } from "@/components/LegalPage"
+import { LEGAL_ROUTES } from "@/constants/site"
 
 export const metadata: Metadata = {
   title: "Términos y condiciones | SoloGae",
-  description: "Términos y condiciones de uso de SoloGae.",
+  description: "Condiciones de uso del sitio de SoloGae.",
 }
+
+// RF-105 — Solo el uso de la plataforma. Las reglas competitivas (premios, desempates, montos, fechas,
+// sanciones, requisitos) están en el reglamento y no se repiten aquí. El aviso legal de Riot se
+// muestra una sola vez, en el footer (RF-102). Texto sujeto a revisión jurídica (docs/PENDIENTES_LEGALES.md).
+
+const TOC: readonly LegalTocItem[] = [
+  { id: "alcance", title: "1. Identificación y alcance" },
+  { id: "condiciones", title: "2. Condiciones de uso" },
+  { id: "uso-permitido", title: "3. Uso permitido" },
+  { id: "servicios-externos", title: "4. Información y servicios externos" },
+  { id: "propiedad", title: "5. Propiedad intelectual" },
+  { id: "torneos", title: "6. Participación en torneos" },
+  { id: "disponibilidad", title: "7. Disponibilidad y modificaciones" },
+  { id: "contacto", title: "8. Contacto" },
+]
 
 export default function TermsPage() {
   return (
     <LegalPage
       title="TÉRMINOS Y"
       accent="CONDICIONES"
-      description="Condiciones de uso del sitio y de participación en las competiciones de SoloGae."
+      description="Condiciones de uso del sitio de SoloGae."
+      toc={TOC}
     >
-      <LegalSection title="1. Descripción y finalidad">
+      <LegalSection id="alcance" title="1. Identificación y alcance">
         <p>
-          SoloGae es una competición independiente de League of Legends. Este sitio publica el
-          ranking, las estadísticas y las partidas de los participantes inscritos en cada
-          edición, a partir de datos obtenidos mediante la API de Riot Games.
+          SoloGae es una competición comunitaria e independiente de League of Legends. Este sitio publica el ranking,
+          las estadísticas y los desafíos de los participantes inscritos.
         </p>
         <p>
-          El sitio es público y de solo lectura: no requiere crear una cuenta ni iniciar
-          sesión para consultarlo.
+          SoloGae no es un evento oficial de Riot Games. Estos términos regulan el uso del sitio; la competición se rige
+          por su <Link href={LEGAL_ROUTES.rules}>reglamento</Link>.
         </p>
+        <LegalPending>
+          Los datos de identificación de la organización responsable se publicarán en esta sección.
+        </LegalPending>
       </LegalSection>
 
-      <LegalSection title="2. Aceptación y condiciones generales de uso">
-        <p>Al utilizar este sitio aceptas estos términos. Te comprometes a:</p>
+      <LegalSection id="condiciones" title="2. Condiciones de uso">
         <ul>
-          <li>Utilizar el sitio solo para consultar la información publicada.</li>
+          <li>El sitio es gratuito y se puede consultar sin crear una cuenta ni iniciar sesión.</li>
+          <li>Al usarlo, aceptas estos términos. Si no estás de acuerdo, no lo utilices.</li>
           <li>
-            No intentar acceder a áreas, endpoints o funciones administrativas no destinadas al
-            público.
+            El uso de tus datos personales, por ejemplo al enviar una consulta, se explica en la{" "}
+            <Link href={LEGAL_ROUTES.privacy}>política de privacidad</Link>.
           </li>
-          <li>
-            No realizar consultas automatizadas masivas ni acciones que afecten la
-            disponibilidad del servicio.
-          </li>
-          <li>No utilizar la información publicada para acosar o perjudicar a otras personas.</li>
         </ul>
       </LegalSection>
 
-      <LegalSection title="3. Responsabilidades de los participantes">
-        <p>Quienes se inscriben en una competición de SoloGae son responsables de:</p>
+      <LegalSection id="uso-permitido" title="3. Uso permitido">
+        <p>Puedes usar el sitio para consultar la información publicada. No está permitido:</p>
         <ul>
-          <li>Entregar información correcta sobre su Riot ID y, si corresponde, su canal de Twitch.</li>
-          <li>Cumplir el <Link href={LEGAL_ROUTES.rules}>reglamento</Link> de la edición en la que participan.</li>
-          <li>Respetar los Términos de Servicio y las políticas de Riot Games.</li>
-          <li>Mantener un comportamiento respetuoso con el resto de participantes y la comunidad.</li>
+          <li>Intentar acceder sin autorización a funciones o áreas administrativas.</li>
+          <li>Manipular o falsear la información del sitio.</li>
+          <li>Interferir con su funcionamiento, por ejemplo con consultas automatizadas masivas.</li>
+          <li>Enviar spam.</li>
+          <li>Abusar del formulario de contacto (envíos masivos, repetidos o con contenido ofensivo).</li>
+          <li>Usar la información publicada para acosar o perjudicar a otras personas.</li>
         </ul>
-      </LegalSection>
-
-      <LegalSection title="4. Uso de información obtenida mediante la API de Riot Games">
         <p>
-          SoloGae obtiene rangos, League Points, historial de partidas y estadísticas desde la
-          API pública de Riot Games, únicamente para los participantes inscritos y para
-          mostrar su desempeño en la competición. El detalle de los datos tratados se describe
-          en la <Link href={LEGAL_ROUTES.privacy}>Política de privacidad</Link>.
-        </p>
-        <p>
-          La información puede presentar retrasos o diferencias respecto del cliente del juego,
-          ya que depende de la disponibilidad y de los límites de uso de la API de Riot Games.
+          Ante un uso indebido, la organización puede limitar temporalmente el acceso al sitio o a sus formularios.
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Conductas prohibidas">
-        <ul>
-          <li>El hostigamiento y el comportamiento tóxico.</li>
-          <li>La suplantación de identidad de participantes, de la organización o de terceros.</li>
-          <li>Interferir con el funcionamiento del sitio o intentar vulnerar su seguridad.</li>
-          <li>Cualquier conducta prohibida por el reglamento de la competición.</li>
-        </ul>
-      </LegalSection>
-
-      <LegalSection title="6. Trampas, manipulación de resultados y explotación de errores">
+      <LegalSection id="servicios-externos" title="4. Información y servicios externos">
         <p>
-          Está prohibido obtener ventaja mediante trampas, programas o medios no permitidos por
-          Riot Games, manipular resultados o aprovechar errores del juego o de este sitio. Los
-          errores detectados en el sitio deben informarse a la administración.
+          Las estadísticas dependen de la API de Riot Games y de otros servicios externos, como Twitch. Por eso pueden
+          tener retrasos, errores temporales o interrupciones que no dependen de SoloGae.
         </p>
         <p>
-          La organización podrá aplicar las sanciones previstas en el reglamento a quienes
-          incurran en estas conductas.
+          Si detectas una inconsistencia, puedes reportarla mediante el{" "}
+          <Link href={`${LEGAL_ROUTES.contact}?motivo=tecnico`}>formulario de contacto</Link>.
         </p>
       </LegalSection>
 
-      <LegalSection title="7. Participación en las competiciones">
+      <LegalSection id="propiedad" title="5. Propiedad intelectual">
         <p>
-          Las condiciones de participación de cada edición (fechas, inscripción, requisitos de
-          las cuentas, sanciones y premios) se establecen en el{" "}
-          <Link href={LEGAL_ROUTES.rules}>reglamento</Link> correspondiente. En caso de
-          diferencia entre estos términos y el reglamento, este último prevalece en lo relativo
-          a la competición.
+          El nombre SoloGae, su identidad visual y los contenidos propios del sitio pertenecen a la organización de
+          SoloGae.
+        </p>
+        <p>
+          League of Legends, Riot Games y sus recursos (imágenes de campeones, emblemas e íconos) pertenecen a Riot Games,
+          Inc. y se usan solo para identificar la información mostrada. Twitch y los contenidos de cada transmisión
+          pertenecen a sus respectivos titulares. El aviso legal de Riot Games se encuentra al pie de cada página.
         </p>
       </LegalSection>
 
-      <LegalSection title="8. Propiedad intelectual">
+      <LegalSection id="torneos" title="6. Participación en torneos">
         <p>
-          League of Legends, Riot Games y todas sus propiedades asociadas son marcas comerciales o
-          marcas registradas de Riot Games, Inc. Las imágenes de campeones, emblemas e íconos del
-          juego pertenecen a Riot Games y se utilizan solo para identificar la información
-          mostrada.
-        </p>
-        <p>
-          El nombre SoloGae, su identidad visual y los contenidos propios del sitio pertenecen a
-          sus respectivos titulares.
+          Las condiciones para participar (inscripción, requisitos, premios y sanciones) están en el{" "}
+          <Link href={LEGAL_ROUTES.rules}>reglamento del torneo</Link>. En lo relativo a la competición, el reglamento
+          prevalece sobre estos términos.
         </p>
       </LegalSection>
 
-      <LegalSection title="9. Independencia respecto de Riot Games">
+      <LegalSection id="disponibilidad" title="7. Disponibilidad y modificaciones">
         <p>
-          SoloGae es un proyecto independiente. No es una plataforma oficial de Riot Games ni
-          cuenta con su patrocinio o respaldo.
+          El sitio puede interrumpirse por mantenimiento o por fallas de servicios externos. La organización procura
+          restablecerlo lo antes posible.
         </p>
-        <p lang="en">{RIOT_LEGAL_NOTICE_EN}</p>
-        <p>{RIOT_LEGAL_NOTICE_ES}</p>
-      </LegalSection>
-
-      <LegalSection title="10. Disponibilidad del servicio">
         <p>
-          El sitio se ofrece tal como está. Puede presentar interrupciones, retrasos en la
-          actualización de los datos o cambios en sus secciones, entre otros motivos por
-          mantenimiento o por la disponibilidad de servicios externos como la API de Riot Games o
-          Twitch.
+          Estos términos pueden actualizarse. Los cambios relevantes se informarán en el sitio y la versión vigente es
+          la publicada en esta página, con su fecha de última actualización.
         </p>
       </LegalSection>
 
-      <LegalSection title="11. Modificación de los términos">
+      <LegalSection id="contacto" title="8. Contacto">
         <p>
-          La administración puede actualizar estos términos. La versión vigente es la publicada
-          en esta página, con su fecha de última actualización.
+          Para consultas sobre estos términos, utiliza el{" "}
+          <Link href={LEGAL_ROUTES.contact}>formulario de contacto</Link>.
         </p>
-      </LegalSection>
-
-      <LegalSection id="contacto" title="12. Contacto con la administración">
-        <ContactInfo />
       </LegalSection>
     </LegalPage>
   )

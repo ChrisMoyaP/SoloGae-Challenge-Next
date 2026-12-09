@@ -1,0 +1,27 @@
+/* RF-102 — Aviso legal de Riot (compacto) */
+.sg-riot-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 920px;
+}
+
+.sg-riot-notice p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.sg-riot-notice-es {
+  font-size: 0.72rem;
+  color: rgba(139, 149, 165, 0.9);
+}
+
+.sg-riot-notice-en {
+  font-size: 0.66rem;
+  color: rgba(139, 149, 165, 0.7);
+}
+
+.sg-riot-notice-label {
+  font-weight: 600;
+  color: rgba(139, 149, 165, 0.85);
+}

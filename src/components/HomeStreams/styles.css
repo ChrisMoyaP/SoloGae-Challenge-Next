@@ -208,3 +208,12 @@
   .hs-tv { width: 140px; }
   .hs-info-name { font-size: 1.25rem; }
 }
+
+/* RF-113 — aviso de transmisión real sobre el reproductor (solo DEMO; apagado en esta rama) */
+.hs-source-notice {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 2;
+  pointer-events: none;
+}

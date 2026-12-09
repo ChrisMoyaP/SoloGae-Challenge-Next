@@ -1,0 +1,199 @@
+/* ═════════ RF-104 — Formulario de contacto ═════════ */
+.ctc-card {
+  width: 100%;
+  max-width: 720px;
+  padding: 1.75rem 1.9rem;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+}
+
+.ctc-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.ctc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ctc-field > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+.ctc-field input[type="email"],
+.ctc-field select,
+.ctc-field textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--ivory);
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ctc-field select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 2.2rem;
+  cursor: pointer;
+}
+
+.ctc-field select option {
+  background: var(--bg2);
+  color: var(--ivory);
+}
+
+.ctc-field textarea {
+  resize: vertical;
+  min-height: 150px;
+  line-height: 1.55;
+}
+
+.ctc-field input:focus-visible,
+.ctc-field select:focus-visible,
+.ctc-field textarea:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-dim);
+}
+
+.ctc-field [aria-invalid="true"] {
+  border-color: var(--coral);
+}
+
+.ctc-field-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.ctc-counter {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ctc-counter.is-over {
+  color: var(--coral);
+}
+
+.ctc-error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--coral);
+}
+
+.ctc-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: rgba(245, 247, 250, 0.86);
+}
+
+.ctc-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ctc-check a {
+  color: var(--teal);
+}
+
+.ctc-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ctc-fields:disabled .ctc-submit {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.ctc-fields:disabled input,
+.ctc-fields:disabled select,
+.ctc-fields:disabled textarea {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.ctc-banner {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.ctc-banner-info {
+  border: 1px dashed var(--border);
+  background: var(--bg3);
+  color: var(--ivory);
+}
+
+.ctc-banner-error {
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  background: var(--coral-dim);
+  color: var(--ivory);
+}
+
+/* Honeypot: fuera de la vista (no display:none, que algunos bots detectan). */
+.ctc-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.ctc-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.ctc-done p {
+  margin: 0 0 0.5rem;
+  color: rgba(245, 247, 250, 0.86);
+}
+
+.ctc-done-title {
+  margin: 0;
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-size: 1.2rem;
+  color: var(--teal);
+}
+
+@media (max-width: 640px) {
+  .ctc-card {
+    padding: 1.3rem 1.1rem;
+  }
+
+  .ctc-actions .ctc-submit {
+    width: 100%;
+  }
+}

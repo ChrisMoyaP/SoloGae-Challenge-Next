@@ -797,3 +797,171 @@ Orden y reglas: `docs/MIGRACIONES.md`.
 ## Estado de Git
 
 Sin commits, push, merge, Pull Requests ni despliegues. Todos los cambios quedan sin commit en `feature/automated-development-workflow`. No quedan servidores iniciados por este ciclo. Al cierre seguía activo en el puerto 3101 un `pnpm dev:mock` iniciado el 2026-12-06 a las 11:34, antes de este ciclo (probablemente la sesión de revisión manual). No se detuvo. Conviene reiniciarlo para que cargue los cambios del servidor y de la configuración.
+
+---
+
+# Ciclo 4 — Páginas informativas, contacto, privacidad y presentación (RF-102 … RF-113)
+
+> 2026-12-08 · Rama `feature/legal-y-contacto` (creada desde develop; base `b3bc8e1`, solo `.gitignore` modificado antes del ciclo).
+> **Línea base real:** esta rama no contiene `DEMO_MODE` ni los cambios de RF-101 (solo en `feature/sologae-demo`). Se trabajó y comparó contra ella.
+> Pendientes administrativos/jurídicos: `docs/PENDIENTES_LEGALES.md`. Contacto: `docs/CONFIGURACION_CONTACTO.md`. DEMO: `docs/INTEGRACION_DEMO_CICLO4.md`.
+
+## Revisión inicial (hallazgos confirmados antes de modificar)
+
+- **Contacto (RF-108): confirmado.** `LEGAL_ROUTES.contact = "/terminos-y-condiciones#contacto"`: sin `NEXT_PUBLIC_CONTACT_URL`, "Contacto" del footer llevaba a los términos.
+- **Footer:** aviso de Riot en inglés y español completos, dos párrafos casi idénticos; repetido otra vez íntegro en términos §9. Año del copyright ya dinámico (`CurrentYear`), sin valores fijos.
+- **Términos:** 12 secciones; repetían conductas competitivas, sanciones y trampas del reglamento.
+- **Privacidad:** útil (tabla de datos/origen/público) pero desactualizada: decía que el PUUID "puede incluirse en respuestas técnicas" (era cierto), sin contacto, sin bases de licitud ni derechos.
+- **API públicas (RF-109): filtración de PUUID confirmada** en 6 rutas (ver RF-109).
+- **Fechas (RF-111):** único formato visible con segundos: el periodo del torneo en Inicio (`formatEventRange`, "… 23:59:59").
+- **Textos en inglés (RF-110):** "Stats" (pestaña móvil y columna del ranking), "Consultando Riot API", "Offline", "Stats & Elo", errores de API "Missing params", "Not found", "Riot error". No existían "Loading", "Error loading data", "No data", "Last update" ni "Coming soon".
+- **Políticas de Riot:** revisadas `developer.riotgames.com/policies/general` (29-may-2025) y las guías comunitarias de LoL Esports (3-ago-2026). Resultado en `docs/PENDIENTES_LEGALES.md` §4.
+
+## RF-102 — Footer simplificado · COMPLETADO
+- Nuevo `src/components/RiotLegalNotice` (único lugar del aviso): traducción al español como texto principal + **texto oficial en inglés siempre visible, compacto** (`lang="en"`, etiqueta "Texto oficial:"). No se usó desplegable: la política exige "readily visible" y no confirma que un `<details>` lo cumpla. La traducción no se presenta como sustituto.
+- Footer: misma distribución (SoloGae / Información / Legal), "Contacto" → `/contacto`. Se quitó el estilo `.sg-footer-legal` sin uso.
+- Términos ya no repiten el aviso: remiten al pie de página.
+- Pruebas: `Footer.test.tsx` (+1), `tests/e2e/req-rf102-footer.spec.ts`. Evidencias: `RF-102/{desktop,mobile}/footer-anterior.png` y `footer-nuevo.png`.
+
+## RF-103 — Reglamento · COMPLETADO (decisiones administrativas pendientes)
+- Reescrito en 10 secciones numeradas con índice: información general (tabla), requisitos, funcionamiento, pozo (tabla), categorías, conducta, sanciones (tabla), abandonos, decisiones pendientes, consultas.
+- Fechas, montos y umbrales desde constantes (`ANNOUNCED_DATES`, `ENTRY_FEE_CLP`, `KDA_MIN_VALID_GAMES`, `PERSEVERANCE_*`, `CONSTANT_MIN_GAMES_PER_DAY`, `REMAKE_MAX_DURATION_SECONDS`, `PLATFORMS`).
+- Sin inventar: Elo máximo, requisito de cuenta (discrepancia registrada), horas exactas, suspensiones, acumulación, premios sin ganador, devoluciones, empates no contemplados.
+- Términos de jerga explicados (flameo, boosting, feeding). Solo enlaza al formulario de contacto (`?motivo=reglamento`).
+- **Eliminado por duplicación:** sección "Otras condiciones" (términos/privacidad) y texto de contacto genérico.
+
+## RF-105 — Términos y condiciones · COMPLETADO (sujeto a revisión jurídica)
+- 12 → **8 secciones** con índice: identificación y alcance, condiciones de uso, uso permitido (incluye abuso del formulario), información y servicios externos, propiedad intelectual, participación en torneos, disponibilidad y modificaciones, contacto.
+- **Eliminado por duplicación:** responsabilidades de participantes, conductas competitivas, trampas y sanciones (están en el reglamento), aviso de Riot completo (está en el footer), "independencia respecto de Riot" como sección aparte.
+- Sin cláusulas de exención absoluta ("se ofrece tal como está" se quitó). Identificación de la organización marcada como pendiente.
+
+## RF-106 — Política de privacidad · COMPLETADO (sujeta a revisión jurídica)
+- 10 secciones con índice. Auditoría real del tratamiento: esquema (`app/api/setup`), ingesta, contacto, navegador.
+- **Datos que NO se tratan en el sitio** (no se declaran como tales): correos de participantes, pagos, cuenta principal. Se indica que lo recogido fuera del sitio está pendiente de documentar.
+- Tablas: datos/origen, finalidad/datos/base de licitud propuesta (marcada como pendiente de validación), público/privado. Terceros con enlaces a sus políticas: Riot, Twitch, Vercel, Neon, Resend. Transferencias internacionales: pendiente.
+- Cookies/almacenamiento auditados: `localStorage` (favoritos), `sessionStorage` (caché de snapshots), reproductor de Twitch; sin cookies propias ni analítica (verificado por búsqueda de `document.cookie`, `cookies()`, `Set-Cookie`, analítica).
+- Derechos: acceso, rectificación, supresión, oposición, portabilidad, bloqueo → `/contacto?motivo=privacidad`.
+
+## RF-104 — Formulario de contacto · COMPLETADO (envío real deshabilitado hasta configurar Resend)
+- Página `/contacto` (+ `?motivo=<id>` para preseleccionar). Campos: correo, motivo (9 opciones, lista cerrada), mensaje 10–2.000 con contador, casilla de privacidad con enlace. Sin nombre/teléfono/RUT/dirección/Riot ID.
+- Estados: disponible, campos inválidos (mensajes por campo, `aria-invalid`, foco al primero), enviando (botón deshabilitado), enviado, error, no disponible, límite alcanzado, duplicado. Éxito solo si el servidor confirma que Resend aceptó.
+- `GET/POST /api/contact` sin base de datos; Resend vía `fetch` (sin dependencias nuevas). Variables solo de servidor `CONTACT_ENABLED`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`.
+- Seguridad: validación doble, lista cerrada, 8 KiB máx., solo JSON, control de `Origin`, anti-inyección de cabeceras, texto plano, honeypot, rate limit 5/10 min por IP, anti-duplicados 10 min + `Idempotency-Key`, errores genéricos, logs sin datos personales.
+- Simulación: panel "Formulario de contacto" (éxito, error del proveedor, deshabilitado, límite). Nunca envía.
+- E2E y build aislado fuerzan `CONTACT_ENABLED=false`.
+
+## RF-108 — Enlaces de contacto · COMPLETADO
+- Footer, reglamento, términos y privacidad → `/contacto` (con motivo cuando aplica). La navegación principal no tenía enlace de contacto. La sección `#contacto` de los términos se mantiene y enlaza al formulario (compatibilidad con enlaces antiguos).
+- `ContactInfo` (canal `NEXT_PUBLIC_CONTACT_URL`) eliminado de la UI; `parseContactChannel` y sus pruebas se conservan marcados `@deprecated`.
+- Pruebas: `tests/e2e/req-rf108-enlaces-contacto.spec.ts` (footer desde 6 páginas, enlaces de contenido, 4 páginas responden 200).
+
+## RF-109 — Auditoría de API públicas · COMPLETADO
+Clasificación de campos (rutas públicas `GET`):
+
+| Ruta | Hallazgo | Clasificación | Acción |
+|---|---|---|---|
+| `/api/leaderboard` | `data.puuid` de cada participante | Innecesario (frontend no lo usa) | **Eliminado** |
+| `/api/tournament-stats` | `puuid` en cada jugador | Innecesario | **Eliminado** |
+| `/api/riot` | `puuid` | Innecesario | **Eliminado** |
+| `/api/player` | `participants[].puuid` de los 10 jugadores (incluye ajenos al torneo) | Privado/innecesario (solo `key` de React) | **Eliminado**; claves por índice |
+| `/api/participants/detail` | `participants_json` completo con PUUID de 10 jugadores | Privado/innecesario | **Eliminado** (`toTeamMembers`) |
+| `/api/riot/live-games` | `players[].puuid` de 10 jugadores | Privado/innecesario | **Eliminado**; se identifica al participante por posición en el servidor |
+| `/api/leaderboard`, `/api/challenges` | `competitionStatus`, `prizeEligible` | Público y necesario (RF-92) | Se mantiene; el detalle de sanciones nunca se expone |
+| `/api/player/history` | `sync.lastError` (`puuid_unresolved`, …) | Interno y necesario (RF-75, se muestra traducido) | Se mantiene |
+| `/api/player/history`, `/api/player` | Responden para participantes inactivos | Decisión pendiente | Documentado en `PENDIENTES_LEGALES.md` |
+| Todas | IDs internos, correos, pagos, sanciones, credenciales, errores internos | No expuestos (verificado) | — |
+| `/api/participants/detail`, `/api/player`, `/api/riot` | Errores en inglés | — | Traducidos (RF-110) |
+
+- Tipos públicos: `PublicRiotPlayer`, `MatchTeamMember`; `LiveGamePlayer` sin PUUID. No se cambió SQL, esquema, emulador SQL ni datos almacenados (la ingesta sigue guardando el PUUID que necesita).
+- Pruebas: `src/mock/server/publicPrivacy.test.ts` (20 rutas reales sobre la simulación: sin `puuid`, PUUID, IDs internos, motivos de sanción, claves privadas ni credenciales; y se conservan los campos usados), `app/api/riot/live-games/route.test.ts`. Se actualizaron 2 aserciones de `app/api/riot/route.test.ts` que fijaban el PUUID en la respuesta (cambio intencional).
+
+## RF-110 — Textos en español · COMPLETADO
+"Stats" → "Desafíos" (pestaña móvil); columna "Stats" del ranking → "Enlaces" (contiene Perfil y OP.GG: "Desafíos" no describía su contenido); "Consultando Riot API" → "Actualizando información"; "Offline" → "Desconectado"; "Stats & Elo" → "Estadísticas y Elo"; errores de API traducidos ("intentá" → "Inténtalo"). Se mantienen KDA, OTP, LP, SoloQ, Elo, Riot ID, Win rate, Top 5, Twitch. Los `Unauthorized` de rutas admin no son visibles y se dejaron (pruebas existentes).
+
+## RF-111 — Fechas y horarios · COMPLETADO
+- `formatEventRange`: "23 nov. 2026 – 30 nov. 2026, 23:59 h" (sin segundos; el intervalo `[START, END)` no cambia). Nuevos `formatCalendarLongDate` ("15 de enero de 2027") y `formatEventLongDateTime` ("15 de febrero de 2027, 23:59 h"), usados en el reglamento y en el correo de contacto.
+- Resto de vistas (ranking, perfiles, desafíos, sincronización, sorteo) ya mostraban formatos sin segundos en America/Santiago: sin cambios. Se actualizaron 2 aserciones de `events.test.ts` y se agregaron pruebas.
+
+## RF-112 — Explicación del pozo · COMPLETADO
+- La nota de pozo estimado y el párrafo de reparto se movieron a un `InfoTooltip` ("Cómo se reparte el pozo"): 50 %, premios fijos, reparto equitativo, redondeo y estado estimado/confirmado. Se mantienen pozo total, pagos/participantes, tabla por categoría e insignia.
+- **Bug corregido en `InfoTooltip` (RF-91):** tras abrir con el mouse, Escape cerraba y al devolver el foco al botón se volvía a abrir. Prueba de regresión incluida.
+- Fórmula y montos sin cambios.
+
+## RF-113 — Datos simulados en la DEMO · COMPLETADO (parte DEMO pendiente de integración)
+- `src/components/DataSourceNotice` (`SimulatedStatsNotice`, `RealStreamNotice`) y `src/constants/dataSource.ts` con ambos indicadores en `false` literal. Ubicados en el perfil y sobre el reproductor de Inicio. Sin datos de ningún streamer ni lógica DEMO.
+- Pendiente de integración DEMO: activarlos con `DEMO_MODE` y bloquear `/api/contact` (ver `INTEGRACION_DEMO_CICLO4.md`).
+
+## RF-107 — Coherencia y revisión visual · COMPLETADO
+- `LegalPage` reutilizado con índice de navegación opcional (`toc`), `LegalPending`, tablas compactas en móvil, listas a dos columnas en escritorio. `/contacto` usa el mismo banner. Funciones separadas: reglamento (reglas), contacto (formulario), términos (uso), privacidad (datos), con enlaces cruzados mínimos.
+- Prueba en 6 resoluciones (1920×1080, 1440×900, 1280×720, 768×1024, 390×844, 360×800) sin desbordamiento horizontal: `evidencias/capturas/RF-107/desktop/`.
+
+## Decisiones tomadas (ciclo 4)
+- Aviso de Riot: original siempre visible y compacto (no desplegable) por la exigencia "readily visible".
+- Columna "Stats" → "Enlaces" en vez de "Desafíos" (describe su contenido).
+- Selector nativo `<select>` para el motivo (combobox accesible sin dependencias). La captura "combobox desplegado" muestra la lista expandida con `size` solo para la evidencia (la lista nativa no se puede capturar en headless).
+- Honeypot relleno responde "enviado" sin enviar (no revela la trampa al bot).
+- `.env.example` no se modificó (restricción del ciclo); las variables están documentadas.
+- Disponibilidad del formulario consultada con `GET /api/contact` (React Query) para que la página no dependa de la configuración en build.
+
+## Incidencias corregidas durante la validación
+1. `app/api/riot/route.test.ts` fijaba el texto inglés del 429. Se actualizó la aserción al nuevo mensaje (RF-110).
+2. `tests/e2e/req-rf66-categorias-premios.spec.ts` (bloque RF-71) detectó que la reescritura del reglamento había omitido tres conductas **ya confirmadas**: coordinar resultados, abandonar partidas y sabotear al equipo, además del alcance "dentro y fuera del juego". **Se restauraron en el reglamento.** Las aserciones se adaptaron a la nueva redacción, comprobando las mismas reglas sin quitar ninguna.
+
+# Informe final — Ciclo 4
+
+## Estado de los 12 requerimientos
+
+| ID | Estado |
+|---|---|
+| RF-102 Footer | COMPLETADO |
+| RF-103 Reglamento | COMPLETADO (decisiones administrativas pendientes, sin inventar) |
+| RF-104 Contacto | COMPLETADO (envío real deshabilitado hasta configurar Resend) |
+| RF-105 Términos | COMPLETADO (sujeto a revisión jurídica) |
+| RF-106 Privacidad | COMPLETADO (sujeto a revisión jurídica) |
+| RF-107 Coherencia visual | COMPLETADO |
+| RF-108 Enlaces de contacto | COMPLETADO |
+| RF-109 Auditoría de API | COMPLETADO |
+| RF-110 Textos en español | COMPLETADO |
+| RF-111 Fechas | COMPLETADO |
+| RF-112 Pozo | COMPLETADO |
+| RF-113 DEMO | COMPLETADO en develop (activación pendiente de integración DEMO) |
+
+## Nuevas páginas y rutas
+- Página: `/contacto`. Ruta API: `GET/POST /api/contact`.
+- Variables nuevas (solo servidor): `CONTACT_ENABLED`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY`.
+
+## Validación final (2026-12-08)
+
+| Comando | Resultado |
+|---|---|
+| `pnpm typecheck` | OK |
+| `pnpm lint` / `pnpm lint:e2e` | OK, sin advertencias |
+| `pnpm test` | **512/512** en 83 archivos (antes del ciclo: 451 en 76; +61 pruebas: 58 en 7 archivos nuevos y 3 en archivos existentes) |
+| `pnpm build:isolated` | OK. `/contacto` 121 kB First Load JS; `/reglamento` 107 kB |
+| `pnpm mock:check-bundle` | OK (89 archivos, sin rastros del modo simulación) |
+| `pnpm test:e2e` | **127 pasaron, 0 fallaron, 13 omitidas** (12 previas: `@db` sin base exclusiva y pruebas solo de escritorio; 1 nueva: capturas en 6 resoluciones, solo desde el proyecto de escritorio) |
+| `pnpm test:e2e:mock` | 45 pasaron, 7 omitidas (previas), 0 fallaron |
+| `pnpm audit --prod` | Sin vulnerabilidades conocidas |
+
+## Evidencias
+`evidencias/capturas/`:
+- `RF-102`: footer anterior y nuevo.
+- `RF-103`, `RF-105`, `RF-106`: estado anterior y nuevo de cada página.
+- `RF-104`: disponible, combobox desplegado, errores, enviado, error del proveedor, límite, duplicado, no disponible y servicio deshabilitado.
+- `RF-107`: 4 páginas × 6 resoluciones.
+- `RF-108`, `RF-110`, `RF-111` (periodo sin segundos), `RF-112` (tooltip del pozo).
+
+Todas en desktop y mobile, salvo `RF-107` (solo escritorio, que recorre las 6 resoluciones). Reporte: `evidencias/playwright-report/index.html`.
+
+## Confirmaciones
+- **Sin correos reales:** ninguna prueba alcanzó Resend. Unitarias con `fetch` simulado; E2E con respuestas simuladas en el navegador y servidor con `CONTACT_ENABLED=false`; la simulación nunca envía. No se crearon cuentas ni credenciales.
+- **Sin acceso a bases de datos:** E2E contra host `.invalid` (los `NeonDbError` del log del servidor de pruebas son esperados y confirman el bloqueo); simulación con emulador en memoria. Sin migraciones.
+- **Sin cambios en** `.env*` (incluido `.env.example`), `.claude/settings*`, cálculos o categorías de premios, fechas oficiales, esquema ni datos.
+- **Git:** sin commits, push, merge, PR ni despliegues. Cambios sin commit en `feature/legal-y-contacto`. No se tocó `main` ni `feature/sologae-demo`.
+- **Servidores:** no queda ninguno iniciado por este ciclo (puertos 3100, 3101 y 3111 libres al cierre).
+
+## Revisión manual sugerida (`pnpm dev:mock` → http://localhost:3101)
+1. Footer y las 4 páginas informativas (índice, tablas, enlaces cruzados).
+2. `/contacto`. Panel → *Formulario de contacto*: probar éxito, error, deshabilitado y límite. Enviar dos veces el mismo mensaje debe dar "duplicado".
+3. `/stats`: ⓘ junto a "Distribución de premios" (mouse, Tab, toque, Escape).
+4. Inicio: periodo "…, 23:59 h". En móvil, la pestaña dice "Desafíos".

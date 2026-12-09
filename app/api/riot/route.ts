@@ -3,6 +3,7 @@ import { enforceRateLimit } from "@/lib/rateLimit"
 import { findParticipantByRiotId } from "@/lib/participantLookup"
 import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
 import { resolvePlatform } from "@/constants/regions"
+import { toPublicRiotPlayer } from "@/types/RiotPlayer"
 
 export async function GET(request: NextRequest) {
   const limited = enforceRateLimit(request, { bucketId: "api:riot", limit: 60, windowMs: 60_000 })
@@ -38,7 +39,8 @@ export async function GET(request: NextRequest) {
     }
 
     const response = await fetchRiotPlayerSoloQ(gameName, tagLine, participant.puuid, resolvePlatform(participant.region))
-    return NextResponse.json(response, {
+    // RF-109: sin PUUID.
+    return NextResponse.json(toPublicRiotPlayer(response), {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=240" },
     })
   } catch (error) {
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest) {
 
     if (msg.includes("429")) {
       return NextResponse.json(
-        { error: "Rate limit de Riot API alcanzado, intentá más tarde" },
+        { error: "Riot limitó temporalmente las consultas. Inténtalo más tarde." },
         { status: 429 }
       )
     }

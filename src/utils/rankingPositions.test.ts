@@ -5,7 +5,7 @@ import { availableRegions, computeGlobalPositions, matchesRegionFilter, particip
 function row(alias: string, region?: string): ParticipantRow {
   return {
     base: { alias, gameName: alias, tagLine: "T", twitch: "", region },
-    data: { puuid: "", riotId: `${alias}#T`, soloQ: null },
+    data: { riotId: `${alias}#T`, soloQ: null },
     online: false, lpToday: null, role: null, streak: [], lpUpDays: 0, lpDownDays: 0, inGame: false,
     tournament: { games: 0, wins: 0, losses: 0 },
   }

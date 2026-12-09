@@ -1,13 +1,7 @@
 import Link from "next/link"
 import BrandShield from "@/components/BrandShield"
-import {
-  CONTACT,
-  LEGAL_ROUTES,
-  RIOT_LEGAL_NOTICE_EN,
-  RIOT_LEGAL_NOTICE_ES,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-} from "@/constants/site"
+import RiotLegalNotice from "@/components/RiotLegalNotice"
+import { LEGAL_ROUTES, SITE_DESCRIPTION, SITE_NAME } from "@/constants/site"
 import CurrentYear from "./CurrentYear"
 import "./styles.css"
 
@@ -31,18 +25,7 @@ export default function Footer() {
                 <Link href={LEGAL_ROUTES.rules}>Reglamento del torneo</Link>
               </li>
               <li>
-                {CONTACT ? (
-                  <a
-                    href={CONTACT.href}
-                    {...(CONTACT.external
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : {})}
-                  >
-                    Contacto
-                  </a>
-                ) : (
-                  <Link href={LEGAL_ROUTES.contact}>Contacto</Link>
-                )}
+                <Link href={LEGAL_ROUTES.contact}>Contacto</Link>
               </li>
             </ul>
           </nav>
@@ -61,10 +44,7 @@ export default function Footer() {
         </div>
 
         <div className="sg-footer-bottom">
-          <p className="sg-footer-legal" lang="en">
-            {RIOT_LEGAL_NOTICE_EN}
-          </p>
-          <p className="sg-footer-legal">{RIOT_LEGAL_NOTICE_ES}</p>
+          <RiotLegalNotice />
           <p className="sg-footer-copy">
             © <CurrentYear /> {SITE_NAME}. Todos los derechos reservados.
           </p>

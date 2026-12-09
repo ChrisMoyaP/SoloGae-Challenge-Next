@@ -11,6 +11,7 @@ import { getEventConfig } from "@/constants/events"
 import type { ChallengesResponse } from "@/types/Challenges"
 import type { PlayerHistoryResponse } from "@/types/PlayerHistory"
 import type { TwitchLiveResponse } from "@/types/TwitchLive"
+import type { ContactAvailability } from "@/lib/contact/shared"
 
 export interface TournamentPlayer {
   gameName: string; tagLine: string; alias: string; position: number; rankValue: number
@@ -38,6 +39,7 @@ export const queryKeys = {
   playerHistory: (gameName: string, tagLine: string) => ["player-history", period(), gameName.toLowerCase(), tagLine.toLowerCase()] as const,
   liveGames: ["live-games"] as const,
   twitchLive: ["twitch-live"] as const,
+  contactAvailability: ["contact-availability"] as const,
 }
 
 const SNAPSHOTS_STORAGE_PREFIX = "sologae:query:snapshots"
@@ -154,6 +156,16 @@ export function useTwitchLiveQuery() {
     refetchInterval: TWITCH_LIVE_POLL_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
+    retry: 1,
+  })
+}
+
+/** RF-104 — Disponibilidad del formulario de contacto (solo un booleano; nunca la configuración). */
+export function useContactAvailabilityQuery() {
+  return useQuery({
+    queryKey: queryKeys.contactAvailability,
+    queryFn: ({ signal }) => fetchApi<ContactAvailability>("/api/contact", signal),
+    staleTime: 5 * 60_000,
     retry: 1,
   })
 }

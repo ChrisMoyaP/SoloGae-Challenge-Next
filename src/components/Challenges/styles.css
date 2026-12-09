@@ -433,3 +433,10 @@
 
 .chl-progress-mark { color: var(--blue); font-weight: 700; }
 .chl-pending-mark { color: var(--text-muted); font-weight: 700; }
+
+/* RF-112 — Título del pozo con su tooltip */
+.chl-pool-titlerow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}

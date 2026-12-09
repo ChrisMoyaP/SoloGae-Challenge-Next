@@ -1,5 +1,5 @@
+/** RF-109: sin PUUID (la partida en vivo incluye a jugadores ajenos al torneo). */
 export interface LiveGamePlayer {
-  puuid: string
   riotId: string | null
   championId: number
   championName: string

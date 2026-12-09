@@ -14,6 +14,8 @@ import {
 import { buildPlayerUrl } from "@/utils/playerUrl"
 import SleepingTv from "./SleepingTv"
 import "./styles.css"
+import { RealStreamNotice } from "@/components/DataSourceNotice"
+import { DATA_SOURCE_NOTICES } from "@/constants/dataSource"
 
 export const STREAMS_EMPTY_TITLE = "No hay participantes en directo"
 export const STREAMS_EMPTY_TEXT = "Cuando un participante comience a transmitir, podrás ver su stream aquí."
@@ -94,6 +96,7 @@ export default function HomeStreams() {
             data-channel={current.username}
           />
         )}
+        <RealStreamNotice show={DATA_SOURCE_NOTICES.realStreamWithSimulatedStats} className="hs-source-notice" />
       </div>
 
       <nav className="hs-list" aria-label="Participantes en directo">
