@@ -91,3 +91,31 @@ rechazado, (c) avisos de datos simulados visibles en perfil y reproductor.
 | Activar `DATA_SOURCE_NOTICES` con `DEMO_MODE` | `DEMO_MODE` no existe en esta rama |
 | Bloqueo de `/api/contact` por código en DEMO | Idem |
 | Pruebas visuales de los avisos activos | Solo verificables en la rama DEMO (en develop se probó el componente con Testing Library) |
+
+---
+
+## Ciclo 5 — adaptaciones para la rama DEMO
+
+No se modificó `feature/sologae-demo`. Al integrar el ciclo 5 (después del ciclo 4):
+
+1. **Asignación de premios (`src/lib/prizeAllocation.ts`, `usePrizeAllocation`).** Es una función pura
+   del cliente que combina `/api/leaderboard` y `/api/challenges`. Si la DEMO sirve datos propios para
+   esas rutas, deben incluir los campos nuevos de `/api/challenges`: `specialistMinGames`,
+   `specialistPending` y `resolutions` (`{ champion, perseverance }`, normalmente `null`). Sin ellos la
+   interfaz funciona, pero sin la lista de "faltan N partidas" del Especialista.
+2. **Datos simulados (`mocks/generate.ts`).** El ciclo 5 agrega 5 perfiles (OTP 49/50/51, Variado 130 y
+   Suspensión Múltiple) con un generador aleatorio propio: los 20 perfiles anteriores no cambian (mismo
+   hash). Si la DEMO genera sus propios datos, decidir si incorpora estos perfiles; las pruebas de la DEMO
+   que esperen exactamente 20 participantes deberán pasar a 25.
+3. **Emulador SQL (`src/mock/server/sql.ts`).** El manejador `sorteo-constante` se reemplazó por
+   `registros-premios` (categorías `constant`, `champion` y `perseverance`) y se agregó `suspensiones`.
+   Conservar ambos si la DEMO tiene un emulador propio.
+4. **Ranking (`app/api/leaderboard/route.ts`).** Ahora carga suspensiones y descuenta partidas
+   suspendidas; ante igualdad de rango y LP ordena por win rate exacto y victorias. Resolver conflictos
+   conservando estos dos cambios.
+5. **Modo Cine (`src/components/HomeStreams`).** Solo CSS y estado local; compatible con
+   `RealStreamNotice`. Si la DEMO modifica `HomeStreams`, conservar que el `<iframe>` mantenga su
+   posición en el árbol (los botones de modo van después del `<aside>`).
+6. **Páginas legales.** Reglamento, términos y privacidad fueron reescritos con decisiones confirmadas;
+   en conflictos, conservar la versión del ciclo 5.
+7. **Nada específico de la DEMO (ni de Flyypy) se incorporó a develop.**

@@ -32,6 +32,11 @@ export const MOCK_SCENARIOS: MockScenario[] = [
   { id: "kdaTie", label: "Empate en Mejor KDA", description: "Finalizado; Kraken Azul y Kraken Rojo con KDA y partidas perfectas idénticos.", at: (_s, end) => end + DAY, overlays: ["kdaTie"] },
   { id: "streakTie", label: "Empate en Mejor Racha", description: "Finalizado; Racha Dorada y Racha Plateada con mejor racha, segunda racha y KDA de racha idénticos.", at: (_s, end) => end + DAY, overlays: ["streakTie"] },
   { id: "perseveranceFew", label: "Perseverancia: no elegibles", description: "Último día; casi todos sin partidas en los últimos 7 días (pocos elegibles).", at: (_s, end) => end - 6 * HOUR, overlays: ["perseveranceFew"] },
+  // RF-126 (ciclo 5): límites exactos del periodo oficial [inicio, fin exclusivo).
+  { id: "periodStart", label: "Límite: inicio exacto", description: "15-ene 00:00 (hora de Chile): primer instante válido del torneo.", at: (start) => start },
+  { id: "periodLastMinute", label: "Límite: último minuto", description: "15-feb 23:59: último minuto incluido en el torneo.", at: (_s, end) => end - 60_000 },
+  { id: "periodEnd", label: "Límite: fin exclusivo", description: "16-feb 00:00: el torneo ya terminó; nada desde este instante cuenta.", at: (_s, end) => end },
+  { id: "allocation", label: "Asignación de premios", description: "Finalizado: el campeón general (líder también en Especialista) cede ese premio al siguiente elegible; OTP 49/50/51 y jugador variado en Especialista; suspensiones múltiples descontadas.", at: (_s, end) => end + DAY },
   { id: "noData", label: "Sin información", description: "Torneo en curso sin partidas ni snapshots.", at: day(17, 21.5), overlays: ["noData"] },
   { id: "apiErrors", label: "Errores de API", description: "Base de datos, Riot y Twitch simulados responden con error.", at: day(17, 21.5), apiErrors: true },
 ]

@@ -440,3 +440,16 @@
   align-items: center;
   gap: 0.45rem;
 }
+
+/* ═════════ RF-117…RF-121 — Resultado de la asignación y montos redistribuidos ═════════ */
+.chl-result {
+  margin: 0 0 0.75rem;
+}
+
+.chl-amount-detail {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}

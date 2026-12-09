@@ -965,3 +965,104 @@ Todas en desktop y mobile, salvo `RF-107` (solo escritorio, que recorre las 6 re
 2. `/contacto`. Panel → *Formulario de contacto*: probar éxito, error, deshabilitado y límite. Enviar dos veces el mismo mensaje debe dar "duplicado".
 3. `/stats`: ⓘ junto a "Distribución de premios" (mouse, Tab, toque, Escape).
 4. Inicio: periodo "…, 23:59 h". En móvil, la pestaña dice "Desafíos".
+
+---
+
+# Ciclo 5 — Reglamento definitivo, asignación de premios y Modo Cine (RF-114 … RF-132)
+
+Fecha: 2026-12-08 · Rama: `feature/legal-y-contacto` (sin commit, push, merge ni despliegue).
+Sin acceso a bases de datos reales, sin migraciones, sin cambios en `.env*` ni en Vercel, sin correos,
+pagos ni sorteos reales, sin llamadas reales a Twitch o Riot en las pruebas.
+
+## RF-115 — Fechas oficiales · COMPLETADO
+- `OFFICIAL_EVENT_PERIOD` en `src/constants/edition.ts`: 15-ene-2027 00:00 → 16-feb-2027 00:00 exclusivo, America/Santiago, 32 días.
+- Valores para Vercel documentados en `docs/CONFIGURAR_EDICION.md` (no aplicados).
+- Pruebas: `src/constants/officialPeriod.test.ts` (límites, 32 días, último día mostrado 15-feb).
+
+## RF-123 — Suspensiones · COMPLETADO
+- Filtro centralizado puro `src/lib/suspensions.ts` (periodos múltiples y superpuestos, `[inicio, fin)`); carga tolerante en `src/lib/suspensionsServer.ts` (sin la tabla → no excluye nada).
+- Aplicado en `validTournamentMatches` (desafíos) y en los totales del ranking (`app/api/leaderboard/route.ts`).
+- No borra partidas; rango y LP siguen siendo los de Riot. Sin migración (usa `participant_sanctions` existente).
+- Las vistas informativas (perfil, estadísticas, predicción, histórico, rol y últimas 10 del ranking) siguen mostrando todo lo jugado: no se tocaron componentes ni rutas de perfil. Las pruebas de consistencia lo verifican explícitamente.
+
+## RF-116 — Especialista · COMPLETADO
+- `SPECIALIST_MIN_CHAMPION_GAMES = 50`; se evalúan todos los campeones; sin remakes ni partidas suspendidas.
+- `/api/challenges` agrega `specialistMinGames` y `specialistPending` (campeón, partidas, victorias, faltan N).
+- Desafíos muestra campeón, PJ, V y WR, más la lista desplegable de quienes aún no llegan.
+- Pruebas de 49/50/51 y de "más de 50 en total pero menos de 50 por campeón" (unitarias y sobre datos simulados).
+
+## RF-120 — Desempate del Campeón · COMPLETADO
+- `compareChampion`: rango → división → LP → win rate exacto (producto cruzado, sin redondeo) → victorias.
+- Empate persistente: `pending_resolution`; la resolución se registra con `recordAdministrativeResolution` (`scripts/admin/draw-record.mjs`, tabla `prize_draws`, categoría `champion`, inmutable). Nunca alfabético ni por ID.
+- El ranking aplica el mismo orden ante igualdad de rango y LP.
+
+## RF-117 / RF-118 — Asignación centralizada · COMPLETADO
+- Única función pura `allocatePrizes` en `src/lib/prizeAllocation.ts`, usada por la UI mediante `usePrizeAllocation`.
+- Orden: Campeón → Racha/OTP/KDA (acumulables) → El Constante → Perseverancia; un ganador compartido cuenta como ganador.
+- Estados: no iniciado, provisional, definitivo, compartido, pendiente de resolución, bloqueado (por un empate anterior que puede cambiar el resultado) y sin ganador. Un empate pendiente solo bloquea las etapas que realmente cambian según cómo se resuelva (se evalúa cada hipótesis).
+- La UI distingue líder estadístico y ganador, y muestra el motivo de exclusión ("Ganó Campeón general").
+
+## RF-119 / RF-121 — Montos · COMPLETADO
+- `computeFinalAmounts`: redistribución solo al cierre y sin pendientes; Racha/OTP/KDA con ganador → si no, Campeón → si no, pozo pendiente. Pesos enteros, determinista, suma exacta.
+- Premio compartido: se divide el monto final (después de redistribuir) con `splitEvenly`.
+- Prueba del ejemplo obligatorio: 20 pagos → 150k/40k/40k/40k/15k/15k; sin ganador en Perseverancia → 150k/45k/45k/45k/0/15k.
+
+## RF-122 — El Constante y Perseverancia · COMPLETADO
+- El Constante: sorteo sobre los candidatos definitivos (después de exclusiones); un sorteo registrado con otro conjunto se rechaza y se avisa.
+- Perseverancia: excluye a todos los ganadores; desempates última semana → total; si persiste, resolución administrativa (`perseverance`); < 2 elegibles → sin ganador.
+
+## RF-126 — Escenarios simulados · COMPLETADO
+- 5 perfiles nuevos con generador aleatorio propio (los 20 anteriores quedan idénticos, verificado por hash): OTP 49/50/51, Variado 130 y Suspensión Múltiple (3 suspensiones, 2 superpuestas).
+- Escenarios nuevos del panel: límites exactos del periodo (inicio, último minuto, fin exclusivo) y "Asignación de premios".
+- Casos de asignación que requieren combinaciones específicas (campeón líder en otras categorías, triple ganador, premio compartido, exclusiones, empates del Campeón y de Perseverancia, sin ganador, pozo estimado/confirmado) se cubren con pruebas unitarias sobre las funciones reales (`src/lib/prizeAllocation.test.ts`), sin duplicar cálculos.
+- `src/mock/server/sql.ts` actualizado (`registros-premios`, `suspensiones`).
+
+## RF-132 — Modo Cine · COMPLETADO
+- Botón "Modo Cine" (icono expandir) arriba a la derecha; "Modo Normal" (icono contraer) abajo a la derecha. En tableta y móvil el botón va en su propia fila para no tapar el video.
+- Un único iframe: solo cambia la clase CSS; sin volver a montar ni consultas extra (verificado en E2E con una marca en el elemento y contando solicitudes).
+- Sin streams o en error: sin botones; si termina el último stream, vuelve al modo normal. Foco al botón opuesto al cambiar.
+- E2E con 1/2/3/6 streams, teclado, fin de stream, error y sin desbordamiento; capturas desktop y mobile.
+
+## RF-114 / RF-124 / RF-125 — Reglamento · COMPLETADO
+- Reglamento definitivo (11 secciones): cuentas, Elo, cuenta principal, inscripción por Google Forms, pagos (transferencia/PayPal), devoluciones, partidas suspendidas, asignación, redistribución, premios compartidos y desempates. Sin datos bancarios.
+- Eliminadas las contradicciones ("ni jugar un mínimo de partidas", "cuando la organización lo solicite") y la sección "Decisiones pendientes".
+- Sin recuadros de "pendiente" en reglamento, términos ni privacidad. Se mantienen los avisos legítimos: contacto deshabilitado, elegibilidad provisional, sorteo pendiente y empates reales.
+
+## RF-127 / RF-128 — Términos y privacidad · COMPLETADO
+- Términos en 6 secciones; organizador persona natural, sin inventar identidad.
+- Privacidad breve (7 secciones) con las decisiones confirmadas y los 7 proveedores; sin afirmaciones de cumplimiento.
+
+## RF-129 / RF-130 — Documentación · COMPLETADO
+- `docs/RETENCION_HISTORICA.md` (solo estrategia futura).
+- `docs/PENDIENTES_LEGALES.md` reescrito (solo pendientes reales + situación de Riot) y `docs/DECISIONES_PENDIENTES_ORGANIZACION.md` con el estado de cada punto.
+
+## Decisiones tomadas (ciclo 5)
+1. La asignación se ejecuta en el cliente porque el rango solo llega desde `/api/leaderboard` (Riot); los componentes no deciden ganadores por su cuenta.
+2. Las resoluciones administrativas reutilizan `prize_draws` (categorías `champion` y `perseverance`): sin migración. Se registran a mano al cierre.
+3. Las partidas suspendidas se excluyen de lo competitivo (desafíos, totales del ranking, premios), no de las vistas informativas ni del perfil (fuera de alcance).
+4. Corrección mínima de compatibilidad en `PlayerChallengeProgress` (progreso en desafíos del perfil): si no hay campeón con 50 partidas muestra "faltan N" en vez de "Sin partidas". Sin cambios de diseño.
+5. El fixture E2E (5 participantes) hace que, por RF-118, Perseverancia quede sin ganador y El Constante cambie de ganador: se actualizaron esas expectativas y el empate de El Constante se prueba con dos participantes no ganadores.
+
+## Pruebas modificadas (sin eliminar cobertura)
+- `req-rf66-categorias-premios`, `req-multirregion-premios-historial`, `req-rf103-paginas-informativas`, `req-rf89-modo-simulacion` (20 → 25 perfiles), `leaderboardQueries.test.ts` y `statsConsistency.test.ts` (descuento de partidas suspendidas), `generate.test.ts` (volúmenes), `mockRoutes.test.ts`, `challenges.test.ts` y `route.test.ts` de desafíos (regla de 50 partidas).
+
+# Informe final — Ciclo 5
+
+| Validación | Resultado |
+|---|---|
+| `pnpm typecheck` | OK |
+| `pnpm lint` | OK, sin advertencias |
+| `pnpm lint:e2e` | OK, sin advertencias |
+| `pnpm test` | 86 archivos, 550/550 pruebas |
+| `pnpm build:isolated` | OK |
+| `pnpm mock:check-bundle` | OK (89 archivos públicos sin rastros del modo simulación) |
+| `pnpm test:e2e` | 149 pasaron, 13 omitidas por diseño, 0 fallidas |
+| `pnpm test:e2e:mock` | 45 pasaron, 7 omitidas por diseño, 0 fallidas (tras 1 corrección: conteo 20 → 25 perfiles) |
+| `pnpm audit --prod` | Sin vulnerabilidades conocidas |
+
+- Migraciones: ninguna creada ni ejecutada.
+- Evidencias: `evidencias/capturas/RF-114`, `RF-122`, `RF-132`, `RF-66`, `RF-70`, `RF-19`, `RF-103`, `RF-105`, `RF-106` (desktop y mobile).
+- Configuración manual pendiente: fechas en Vercel, Resend, pagos confirmados, migraciones de producción (con autorización).
+- Bloqueos: ninguno.
+- Sin funcionalidades de usuarios, autenticación ni perfiles históricos; sin acceso a producción.
+- Servidores: ninguno iniciado por este ciclo queda en ejecución. Revisión: `pnpm dev:mock` → http://localhost:3101.

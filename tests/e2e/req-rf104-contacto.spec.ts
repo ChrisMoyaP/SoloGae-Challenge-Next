@@ -59,6 +59,23 @@ test.describe("REQ-RF-104 Formulario de contacto", () => {
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
+  test("formulario centrado bajo el encabezado, sin espacio vacío lateral", async ({ page, evidence }) => {
+    await mockContact(page, true)
+    await page.goto("/contacto")
+    const form = await page.getByTestId("contact-form").boundingBox()
+    const banner = await page.locator(".sg-ranking-banner").boundingBox()
+    expect(form && banner).toBeTruthy()
+    if (!form || !banner) return
+    const leftGap = form.x - banner.x
+    const rightGap = banner.x + banner.width - (form.x + form.width)
+    // Centrado (±2 px) y nunca más ancho que el encabezado; en móvil ocupa todo el ancho.
+    expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2)
+    expect(form.width).toBeLessThanOrEqual(Math.min(720, banner.width) + 1)
+    if (banner.width <= 720) expect(leftGap).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await evidence("formulario-centrado")
+  })
+
   test("campos inválidos: errores accesibles y sin envío", async ({ page, evidence, errorLog }) => {
     const received = await mockContact(page, true)
     await page.goto("/contacto")

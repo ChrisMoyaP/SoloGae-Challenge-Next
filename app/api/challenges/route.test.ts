@@ -11,10 +11,11 @@ const IN_EVENT = START + 3 * 3_600_000
 
 type Row = Record<string, unknown>
 
-function respond(rows: Row[], draws: Row[] | Error = []) {
+function respond(rows: Row[], draws: Row[] | Error = [], suspensions: Row[] | Error = []) {
   sqlMock.mockImplementation((strings: TemplateStringsArray) => {
     const q = strings.join("?")
     if (q.includes("FROM prize_draws")) return draws instanceof Error ? Promise.reject(draws) : Promise.resolve(draws)
+    if (q.includes("FROM participant_sanctions")) return suspensions instanceof Error ? Promise.reject(suspensions) : Promise.resolve(suspensions)
     return Promise.resolve(rows)
   })
 }
@@ -48,7 +49,10 @@ describe("GET /api/challenges", () => {
     const body = await res.json()
     expect(body.players).toHaveLength(2)
     expect(body.streak).toHaveLength(1)
-    expect(body.specialist[0]).toMatchObject({ alias: "Ana", value: 1, position: 1, region: "EUW1" })
+    // RF-116: con 1 partida no llega a las 50 con el campeón; se informa cuántas faltan.
+    expect(body.specialist).toHaveLength(0)
+    expect(body.specialistPending[0]).toMatchObject({ alias: "Ana", championName: "Ahri", games: 1, remaining: 49 })
+    expect(body.streak[0]).toMatchObject({ alias: "Ana", value: 1, position: 1, region: "EUW1" })
     expect(body.kda).toHaveLength(0) // requiere más de 100 partidas
     expect(body.kdaPending[0]).toMatchObject({ alias: "Ana", games: 1, remaining: 100, perfectGames: 1 })
     expect(body.kdaMinGames).toBe(101)
@@ -68,13 +72,40 @@ describe("GET /api/challenges", () => {
     ])
     const { GET } = await import("./route")
     const body = await (await GET()).json()
-    for (const list of [body.specialist, body.streak, body.constant]) {
+    for (const list of [body.specialistPending, body.streak, body.constant]) {
       expect(list.map((s: { alias: string }) => s.alias)).toEqual(["Activa"])
     }
     expect(body.players).toHaveLength(4) // siguen viendo su rendimiento
   })
 
-  it("incluye el sorteo de El Constante registrado si su ganador está empatado en el primer lugar", async () => {
+  it("RF-123: excluye las partidas iniciadas durante una suspensión y no expone el motivo", async () => {
+    respond(
+      [
+        { ...row("Ana"), participant_id: "p-ana", match_id: "TST1_1", game_start_timestamp: String(IN_EVENT) },
+        { ...row("Ana"), participant_id: "p-ana", match_id: "TST1_2", game_start_timestamp: String(IN_EVENT + 2 * 3_600_000) },
+        { ...row("Ana"), participant_id: "p-ana", match_id: "TST1_3", game_start_timestamp: String(IN_EVENT + 5 * 3_600_000) },
+      ],
+      [],
+      [{ participant_id: "p-ana", starts_at: new Date(IN_EVENT + 3_600_000).toISOString(), ends_at: new Date(IN_EVENT + 4 * 3_600_000).toISOString() }],
+    )
+    const { GET } = await import("./route")
+    const body = await (await GET()).json()
+    expect(body.players[0]).toMatchObject({ games: 2, wins: 2 })
+    const sanctionsQuery = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join("?")).find((q) => q.includes("participant_sanctions"))
+    expect(sanctionsQuery).toContain("kind = 'suspension'")
+    expect(sanctionsQuery).not.toContain("reason")
+    expect(JSON.stringify(body)).not.toContain("p-ana")
+  })
+
+  it("sin la tabla participant_sanctions (migración no aplicada) no excluye nada", async () => {
+    respond([row("Ana")], [], Object.assign(new Error("no existe"), { code: "42P01" }))
+    const { GET } = await import("./route")
+    const res = await GET()
+    expect(res.status).toBe(200)
+    expect((await res.json()).players[0].games).toBe(1)
+  })
+
+  it("incluye el sorteo de El Constante registrado (su validez la decide la asignación central)", async () => {
     const day2 = IN_EVENT + 86_400_000
     respond(
       [

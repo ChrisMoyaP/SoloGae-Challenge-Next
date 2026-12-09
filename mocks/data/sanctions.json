@@ -22,5 +22,29 @@
     "reason": "Manipulación de resultados comprobada.",
     "startsAt": "2027-02-08T03:00:00.000Z",
     "endsAt": null
+  },
+  {
+    "id": "sanction-0004",
+    "participantId": "00000000-0000-4000-8500-0005e21571c9",
+    "kind": "suspension",
+    "reason": "Simulación RF-123: primera suspensión.",
+    "startsAt": "2027-01-22T03:00:00.000Z",
+    "endsAt": "2027-01-25T03:00:00.000Z"
+  },
+  {
+    "id": "sanction-0005",
+    "participantId": "00000000-0000-4000-8500-0005e21571c9",
+    "kind": "suspension",
+    "reason": "Simulación RF-123: suspensión superpuesta.",
+    "startsAt": "2027-01-23T03:00:00.000Z",
+    "endsAt": "2027-01-27T03:00:00.000Z"
+  },
+  {
+    "id": "sanction-0006",
+    "participantId": "00000000-0000-4000-8500-0005e21571c9",
+    "kind": "suspension",
+    "reason": "Simulación RF-123: segunda suspensión separada.",
+    "startsAt": "2027-02-05T03:00:00.000Z",
+    "endsAt": "2027-02-07T03:00:00.000Z"
   }
 ]

@@ -1,7 +1,9 @@
 /* ═════════ RF-104 — Formulario de contacto ═════════ */
 .ctc-card {
+  /* Ancho máximo legible, centrado bajo el encabezado (antes quedaba pegado a la izquierda). */
   width: 100%;
   max-width: 720px;
+  margin-inline: auto;
   padding: 1.75rem 1.9rem;
   border-radius: 18px;
   border: 1px solid var(--border);

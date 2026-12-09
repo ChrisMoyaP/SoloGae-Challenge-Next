@@ -528,10 +528,10 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
   // ── Filas finales: LP, ingesta, estadísticas secundarias.
   const matches: MockMatchRow[] = []
   const lastWeekStart = dayStartMs(cfg, cfg.days - 7)
-  for (const p of specs) {
-    const part = byKey.get(p.key)!
+  /** Convierte los borradores de un perfil en filas (misma secuencia aleatoria que antes de RF-126). */
+  const pushRows = (p: Profile, part: MockParticipant, list: Draft[], rng: Rng) => {
     let rank = p.start
-    for (const m of drafts.get(p.key)!.sort((x, y) => x.ts - y.ts)) {
+    for (const m of list.sort((x, y) => x.ts - y.ts)) {
       if (rank && !m.remake && !m.onlyIn) rank = applyLp(rank, lpDelta(m.key, m.win))
       const end = m.ts + m.duration * 1000
       let ingested = Math.ceil(end / 3_600_000) * 3_600_000 + 7 * MIN_MS
@@ -581,6 +581,7 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
       })
     }
   }
+  for (const p of specs) pushRows(p, byKey.get(p.key)!, drafts.get(p.key)!, rng)
 
   // ── 'Jugadores no elegibles para Perseverancia': oculta la última semana de los elegibles salvo uno.
   const validCount = new Map<string, number>()
@@ -633,6 +634,10 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
   ]
   const draws: MockDraw[] = []
 
+  // ── RF-126 — Perfiles adicionales del ciclo 5 con un generador aleatorio PROPIO: no alteran la
+  // secuencia de los 20 perfiles anteriores (sus partidas, rangos y escenarios no cambian).
+  addCycle5Profiles({ cfg, participants, matches, snapshots, payments, sanctions, rosters, ids, pushRows, startIso })
+
   const event: MockEvent = {
     name: "SoloGae 2 · Simulación",
     start: startIso,
@@ -644,6 +649,107 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
     seed: cfg.seed,
   }
   return { event, participants, matches, snapshots, streams, payments, sanctions, draws }
+}
+
+interface Cycle5Context {
+  cfg: GeneratorConfig
+  participants: MockParticipant[]
+  matches: MockMatchRow[]
+  snapshots: MockSnapshot[]
+  payments: MockPayment[]
+  sanctions: MockSanction[]
+  rosters: Map<string, MockRosterEntry[]>
+  ids: Map<string, string>
+  pushRows: (p: Profile, part: MockParticipant, list: Draft[], rng: Rng) => void
+  startIso: string
+}
+
+/**
+ * RF-126 — Especialista con 49 / 50 / 51 partidas con un mismo campeón, un jugador con más de
+ * 50 partidas pero menos de 50 con cada campeón, y un jugador con varias suspensiones
+ * (superpuestas y separadas) con partidas antes, durante y después.
+ */
+function cycle5Profiles(): (Profile & { champCount?: number; pool: string[] })[] {
+  const base = { twitch: null, status: "active" as CompetitionStatus, prizeEligible: true, remakes: 0, exact: true, perfectRate: 0.03, streakCap: 7, kda: { k: 6, d: 5, a: 6 }, lightDays: 6 }
+  return [
+    { ...base, key: "x01", alias: "OTP 49", gameName: "Otp49", region: "LA2", start: r("GOLD", "II", 40), role: "MIDDLE", main: "Yasuo", mainShare: 1, total: 90, winRate: 0.62, hours: [17, 19], champCount: 49, pool: ["Ahri", "Syndra", "Orianna"], scenario: "RF-116: 49 partidas con Yasuo (muchas victorias), pero no llega al mínimo de 50: no opta a Especialista (faltan 1)." },
+    { ...base, key: "x02", alias: "OTP 50", gameName: "Otp50", region: "LA2", start: r("GOLD", "III", 20), role: "TOP", main: "Yone", mainShare: 1, total: 90, winRate: 0.5, hours: [18, 20], champCount: 50, pool: ["Garen", "Darius", "Camille"], scenario: "RF-116: exactamente 50 partidas con Yone: primera cantidad que opta a Especialista." },
+    { ...base, key: "x03", alias: "OTP 51", gameName: "Otp51", region: "LA1", start: r("SILVER", "I", 60), role: "JUNGLE", main: "Sett", mainShare: 1, total: 90, winRate: 0.5, hours: [19, 21], champCount: 51, pool: ["LeeSin", "Viego", "Hecarim"], scenario: "RF-116: 51 partidas con Sett: opta a Especialista." },
+    { ...base, key: "x04", alias: "Variado 130", gameName: "Variado130", region: "BR1", start: r("SILVER", "III", 30), role: "BOTTOM", main: null, mainShare: 0, total: 130, winRate: 0.55, hours: [16, 18], pool: ["Jinx", "Caitlyn", "Ezreal", "Jhin"], scenario: "RF-116: 130 partidas válidas repartidas entre 4 campeones (< 50 con cada uno): no opta a Especialista." },
+    { ...base, key: "x05", alias: "Suspensión Múltiple", gameName: "SuspensionMultiple", region: "LA2", start: r("PLATINUM", "II", 30), role: "UTILITY", main: "Leona", mainShare: 0.3, total: 170, winRate: 0.5, hours: [12, 15], lightDays: 2, pool: [], scenario: "RF-123: tres suspensiones (días 8–10 y 9–12 superpuestas, y días 22–23) con partidas antes, durante y después: las partidas suspendidas no cuentan." },
+  ]
+}
+
+function addCycle5Profiles(ctx: Cycle5Context) {
+  const { cfg } = ctx
+  const rng = new Rng(cfg.seed ^ 0x5c5c5)
+  const specs = cycle5Profiles()
+  specs.forEach((p, i) => {
+    const part: MockParticipant = {
+      id: `00000000-0000-4000-8500-${String(i + 1).padStart(4, "0")}${rng.hex(8)}`,
+      gameName: p.gameName, tagLine: "SIM", alias: p.alias, twitchUsername: p.twitch, active: true, region: p.region,
+      puuid: `sim-puuid-${p.key}-${rng.hex(40)}`, competitionStatus: p.status, prizeEligible: p.prizeEligible,
+      createdAt: new Date(Date.parse(ctx.startIso) - (9 - i) * DAY_MS).toISOString(),
+      startRank: p.start, seasonRecord: { wins: rng.int(40, 220), losses: rng.int(40, 210) }, mainRole: p.role,
+      mainChampion: p.main, scenario: p.scenario,
+    }
+    ctx.participants.push(part)
+    const list = buildDrafts(p, cfg, rng)
+    // Campeones exactos: las primeras `champCount` partidas con el principal; el resto, rotando el grupo.
+    list.forEach((m, idx) => {
+      if (p.pool.length === 0) return
+      if (p.champCount !== undefined && idx < p.champCount) m.champ = p.main!
+      else m.champ = p.pool[idx % p.pool.length]
+    })
+    if (p.champCount !== undefined) {
+      // Intercala el campeón principal en el tiempo (no solo al principio).
+      const champs = list.map((m) => m.champ)
+      for (let k = champs.length - 1; k > 0; k--) {
+        const j = rng.int(0, k)
+        ;[champs[k], champs[j]] = [champs[j], champs[k]]
+      }
+      list.forEach((m, idx) => (m.champ = champs[idx]))
+    }
+    let n = 8_100_000_000 + i * 10_000_000
+    for (const m of list) {
+      n += rng.int(3, 900)
+      ctx.ids.set(m.key, `${p.region}_${n}`)
+      const roster: MockRosterEntry[] = [{ puuid: part.puuid, championName: m.champ, teamId: m.teamId, name: part.gameName }]
+      const used = new Set([m.champ])
+      for (const team of [100, 200]) {
+        while (roster.filter((x) => x.teamId === team).length < 5) {
+          let champ = rng.pick(ALL_CHAMPIONS)
+          while (used.has(champ)) champ = rng.pick(ALL_CHAMPIONS)
+          used.add(champ)
+          roster.push({ puuid: `sim-rival-${rng.hex(36)}`, championName: champ, teamId: team, name: `${rng.pick(NAME_A)}${rng.pick(NAME_B)}${rng.int(1, 99)}` })
+        }
+      }
+      ctx.rosters.set(m.key, roster.sort((x, y) => x.teamId - y.teamId))
+    }
+    ctx.pushRows(p, part, list, rng)
+    // Escenario 'Perseverancia: no elegibles': también ocultan su última semana.
+    const lastWeekStart = dayStartMs(cfg, cfg.days - 7)
+    for (const m of ctx.matches) {
+      if (m.participantId === part.id && m.gameStartTimestamp >= lastWeekStart) m.hiddenIn = [...(m.hiddenIn ?? []), "perseveranceFew"]
+    }
+    const rows = ctx.matches.filter((m) => m.participantId === part.id).sort((x, y) => x.gameStartTimestamp - y.gameStartTimestamp)
+    for (let day = 0; day < cfg.days; day++) {
+      if (day === 8 || day === 9) continue
+      const takenAt = dayStartMs(cfg, day) + 10 * MIN_MS
+      const before = rows.filter((m) => m.gameStartTimestamp + m.gameDuration * 1000 <= takenAt && m.rankAfter)
+      const rank = before.length ? before[before.length - 1].rankAfter! : p.start!
+      ctx.snapshots.push({ participantId: part.id, date: chileDate(takenAt), tier: rank.tier, rank: rank.rank, lp: rank.lp, takenAt: new Date(takenAt).toISOString() })
+    }
+    ctx.payments.push({ participantId: part.id, status: "pending", confirmedAt: null })
+    if (p.key === "x05") {
+      const at = (d: number) => new Date(dayStartMs(cfg, d)).toISOString()
+      ctx.sanctions.push(
+        { id: "sanction-0004", participantId: part.id, kind: "suspension", reason: "Simulación RF-123: primera suspensión.", startsAt: at(7), endsAt: at(10) },
+        { id: "sanction-0005", participantId: part.id, kind: "suspension", reason: "Simulación RF-123: suspensión superpuesta.", startsAt: at(8), endsAt: at(12) },
+        { id: "sanction-0006", participantId: part.id, kind: "suspension", reason: "Simulación RF-123: segunda suspensión separada.", startsAt: at(21), endsAt: at(23) },
+      )
+    }
+  })
 }
 
 /** Convierte `count` partidas de Q en duelos contra P (misma partida, equipos y resultados opuestos). */

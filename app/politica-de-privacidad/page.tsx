@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import LegalPage, { LegalPending, LegalSection, type LegalTocItem } from "@/components/LegalPage"
+import LegalPage, { LegalSection, type LegalTocItem } from "@/components/LegalPage"
 import { LEGAL_ROUTES, PRIVACY_CONTACT_HREF } from "@/constants/site"
 
 export const metadata: Metadata = {
@@ -8,26 +8,25 @@ export const metadata: Metadata = {
   description: "Qué datos trata SoloGae, para qué se usan, qué se publica y cómo ejercer tus derechos.",
 }
 
-// RF-106 — Redactada a partir de la implementación real (auditoría del ciclo 4):
-// - Base de datos: participants (Riot ID, alias, Twitch, PUUID, región, estado), rank_snapshots,
-//   match_participants (incluye los 10 jugadores de cada partida), participant_sanctions,
-//   prize_draws, participant_sync_status. No hay correos, pagos ni cuentas principales en la base.
-// - Contacto (RF-104): el mensaje se reenvía por correo (Resend) y NO se guarda en la base.
-// - Navegador: localStorage (favoritos), sessionStorage (caché de datos públicos). Sin cookies
-//   propias ni analítica. Reproductor de Twitch embebido (cookies de Twitch).
-// No afirma cumplimiento normativo: sujeta a revisión jurídica (docs/PENDIENTES_LEGALES.md).
+// RF-106 / RF-128 (ciclo 5) — Política breve, redactada a partir de la implementación real y de las
+// decisiones confirmadas por la organización:
+// - Responsable: la persona natural que organiza SoloGae (sin publicar datos de identidad no entregados).
+// - Inscripción con Google Forms; pagos por transferencia o PayPal (no se guardan en el sitio).
+// - Datos de contacto privados; perfiles de retirados siguen visibles.
+// - Mensajes de contacto: 12 meses desde que se resuelve la consulta. Meta interna de 5 días hábiles.
+// - Base de datos: participants, rank_snapshots, match_participants (10 jugadores por partida),
+//   participant_sanctions, prize_draws, participant_sync_status. Sin correos ni pagos.
+// - Navegador: localStorage (favoritos), sessionStorage (caché pública). Sin cookies propias.
+// No afirma cumplimiento normativo (docs/PENDIENTES_LEGALES.md).
 
 const TOC: readonly LegalTocItem[] = [
-  { id: "responsable", title: "1. Responsable del tratamiento" },
+  { id: "responsable", title: "1. Responsable" },
   { id: "datos", title: "2. Datos que tratamos" },
-  { id: "finalidades", title: "3. Finalidades y bases de licitud" },
-  { id: "publico-privado", title: "4. Información pública y privada" },
-  { id: "terceros", title: "5. Servicios de terceros" },
-  { id: "navegador", title: "6. Cookies y almacenamiento local" },
-  { id: "conservacion", title: "7. Conservación" },
-  { id: "seguridad", title: "8. Seguridad" },
-  { id: "derechos", title: "9. Tus derechos" },
-  { id: "actualizaciones", title: "10. Actualizaciones" },
+  { id: "finalidades", title: "3. Para qué los usamos" },
+  { id: "publico-privado", title: "4. Qué se publica" },
+  { id: "terceros", title: "5. Proveedores" },
+  { id: "conservacion", title: "6. Conservación y seguridad" },
+  { id: "derechos", title: "7. Tus derechos" },
 ]
 
 export default function PrivacyPage() {
@@ -38,242 +37,144 @@ export default function PrivacyPage() {
       description="Qué datos trata SoloGae, para qué se usan y cómo ejercer tus derechos."
       toc={TOC}
     >
-      <LegalSection id="responsable" title="1. Responsable del tratamiento">
+      <LegalSection id="responsable" title="1. Responsable">
         <p>
-          La organización de SoloGae es responsable de los datos que se tratan en este sitio. Puedes comunicarte con ella
-          mediante el <Link href={PRIVACY_CONTACT_HREF}>formulario de contacto</Link>.
+          El responsable de los datos es la persona natural que organiza SoloGae. Puedes comunicarte con ella mediante el{" "}
+          <Link href={PRIVACY_CONTACT_HREF}>formulario de contacto</Link>.
         </p>
-        <LegalPending>
-          Pendiente de publicación: nombre o razón social del responsable, su identificación y un correo o domicilio
-          de contacto para temas de privacidad.
-        </LegalPending>
       </LegalSection>
 
       <LegalSection id="datos" title="2. Datos que tratamos">
         <p>El sitio no tiene registro de usuarios ni inicio de sesión. Según tu relación con SoloGae, tratamos:</p>
-        <div className="sg-legal-table-wrap">
-          <table className="sg-legal-table">
-            <thead>
-              <tr><th>Datos</th><th>Origen</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Riot ID, alias, servidor y canal de Twitch (opcional) de cada participante</td>
-                <td>Entregados por el participante al inscribirse</td>
-              </tr>
-              <tr>
-                <td>Estado en la competición (activo, retirado, suspendido o descalificado) y derecho a premios</td>
-                <td>Organización</td>
-              </tr>
-              <tr>
-                <td>Registros de sanciones y sorteos</td>
-                <td>Organización</td>
-              </tr>
-              <tr>
-                <td>PUUID (identificador técnico de la cuenta de Riot)</td>
-                <td>API de Riot Games</td>
-              </tr>
-              <tr>
-                <td>Rango, LP, historial diario de rango y partidas de SoloQ del periodo: campeón, resultado, KDA, duración, posición, objetos y estadísticas derivadas</td>
-                <td>API de Riot Games</td>
-              </tr>
-              <tr>
-                <td>Nombre de Riot ID, campeón y equipo de los otros jugadores de cada partida, incluidos quienes no participan en SoloGae</td>
-                <td>API de Riot Games</td>
-              </tr>
-              <tr>
-                <td>Estado de transmisión en vivo, título e imagen de perfil del canal de Twitch</td>
-                <td>API de Twitch</td>
-              </tr>
-              <tr>
-                <td>Correo electrónico, motivo y mensaje de una consulta</td>
-                <td>Formulario de contacto</td>
-              </tr>
-              <tr>
-                <td>Dirección IP y datos técnicos de la conexión</td>
-                <td>Tu navegador, al usar el sitio</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          La cuenta principal y los datos de pago que la organización pueda solicitar durante la inscripción no se
-          guardan en este sitio.
-        </p>
-        <LegalPending>
-          Si la inscripción se realiza mediante un formulario externo, aquí se indicará qué datos recoge, qué servicio
-          se utiliza y cuánto tiempo se conservan.
-        </LegalPending>
+        <ul>
+          <li>
+            <strong>Inscripción</strong> (formulario de Google Forms): los datos que pide el formulario, incluidos el Riot
+            ID de la cuenta de competición y el de la cuenta principal.
+          </li>
+          <li>
+            <strong>Pago</strong> (transferencia bancaria o PayPal): los datos del comprobante, que gestiona la
+            organización fuera de este sitio.
+          </li>
+          <li>
+            <strong>Participantes en el sitio:</strong> Riot ID, alias, servidor, canal de Twitch (opcional), estado en la
+            competición, derecho a premios y registros de sanciones y sorteos.
+          </li>
+          <li>
+            <strong>Datos de juego</strong> (API de Riot Games): PUUID, rango, LP, historial diario de rango y partidas de
+            SoloQ del periodo, incluidos el Riot ID, el campeón y el equipo de los otros jugadores de cada partida.
+          </li>
+          <li>
+            <strong>Transmisiones</strong> (API de Twitch): estado en vivo, título e imagen del canal.
+          </li>
+          <li>
+            <strong>Contacto:</strong> correo electrónico, motivo y mensaje de cada consulta.
+          </li>
+          <li>
+            <strong>Navegación:</strong> dirección IP y datos técnicos de la conexión. El sitio no crea cookies propias
+            ni usa analítica: solo guarda tus favoritos en <code>localStorage</code> y datos públicos temporales en{" "}
+            <code>sessionStorage</code>. El reproductor de Twitch puede usar sus propias cookies.
+          </li>
+        </ul>
       </LegalSection>
 
-      <LegalSection id="finalidades" title="3. Finalidades y bases de licitud">
-        <div className="sg-legal-table-wrap">
-          <table className="sg-legal-table">
-            <thead>
-              <tr><th>Finalidad</th><th>Datos</th><th>Base de licitud propuesta</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Administrar la competición y verificar requisitos</td>
-                <td>Datos de inscripción, estado, sanciones</td>
-                <td>Ejecución de la relación con el participante</td>
-              </tr>
-              <tr>
-                <td>Calcular el ranking y los premios, y mostrar estadísticas</td>
-                <td>Datos de Riot de los participantes</td>
-                <td>Ejecución de la relación con el participante</td>
-              </tr>
-              <tr>
-                <td>Mostrar la composición de las partidas</td>
-                <td>Datos de otros jugadores de la partida</td>
-                <td>Interés legítimo (pendiente de evaluación)</td>
-              </tr>
-              <tr>
-                <td>Mostrar transmisiones</td>
-                <td>Canal de Twitch</td>
-                <td>Consentimiento del participante al entregarlo</td>
-              </tr>
-              <tr>
-                <td>Responder consultas</td>
-                <td>Correo, motivo y mensaje</td>
-                <td>Solicitud de quien escribe</td>
-              </tr>
-              <tr>
-                <td>Prevenir abusos y mantener la seguridad</td>
-                <td>IP y datos técnicos</td>
-                <td>Interés legítimo</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <LegalSection id="finalidades" title="3. Para qué los usamos">
+        <ul>
+          <li>Administrar la competición: revisar inscripciones y cuentas, verificar pagos y aplicar el reglamento.</li>
+          <li>Calcular el ranking y los premios, y publicar estadísticas y transmisiones.</li>
+          <li>Responder consultas.</li>
+          <li>Prevenir abusos y mantener la seguridad del sitio.</li>
+        </ul>
         <p>Los datos no se venden ni se usan con fines publicitarios.</p>
-        <LegalPending>
-          Las bases de licitud indicadas son una propuesta y deben ser validadas jurídicamente conforme a la Ley 19.628 y
-          sus modificaciones (Ley 21.719).
-        </LegalPending>
       </LegalSection>
 
-      <LegalSection id="publico-privado" title="4. Información pública y privada">
+      <LegalSection id="publico-privado" title="4. Qué se publica">
         <div className="sg-legal-table-wrap">
           <table className="sg-legal-table">
             <thead>
               <tr><th>Se puede publicar en el sitio</th><th>Nunca se publica</th></tr>
             </thead>
             <tbody>
-              <tr><td>Alias y Riot ID</td><td>Correos electrónicos</td></tr>
+              <tr><td>Alias y Riot ID</td><td>Correos y datos de contacto</td></tr>
               <tr><td>Servidor</td><td>Mensajes enviados por contacto</td></tr>
-              <tr><td>Rango y LP</td><td>Credenciales</td></tr>
+              <tr><td>Rango y LP</td><td>Credenciales y datos de pago</td></tr>
               <tr><td>Estadísticas y partidas del torneo</td><td>Detalle de sanciones</td></tr>
-              <tr><td>Posición en las clasificaciones</td><td>Información financiera individual</td></tr>
+              <tr><td>Posición en las clasificaciones</td><td>Cuenta principal declarada</td></tr>
               <tr><td>Canal de Twitch y su estado en vivo</td><td>PUUID e identificadores internos</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          Si un participante se retira o es descalificado, su historial puede seguir visible como parte de los
+          Si un participante se retira o es descalificado, su perfil y su historial siguen visibles como parte de los
           resultados de la competición, identificado como no elegible para premios.
         </p>
       </LegalSection>
 
-      <LegalSection id="terceros" title="5. Servicios de terceros">
+      <LegalSection id="terceros" title="5. Proveedores">
         <ul>
           <li>
-            <strong>Riot Games:</strong> fuente de los datos del juego. Las imágenes de campeones e ítems se cargan desde
-            sus servidores (Data Dragon y Community Dragon).{" "}
-            <a href="https://www.riotgames.com/en/privacy-notice" target="_blank" rel="noopener noreferrer">Aviso de privacidad de Riot Games</a>.
+            <strong>Riot Games:</strong> fuente de los datos del juego.{" "}
+            <a href="https://www.riotgames.com/en/privacy-notice" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>.
           </li>
           <li>
             <strong>Twitch:</strong> estado de las transmisiones y reproductor embebido.{" "}
-            <a href="https://www.twitch.tv/p/legal/privacy-notice/" target="_blank" rel="noopener noreferrer">Aviso de privacidad de Twitch</a>.
+            <a href="https://www.twitch.tv/p/legal/privacy-notice/" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>.
           </li>
           <li>
-            <strong>Vercel:</strong> alojamiento del sitio; puede registrar datos técnicos de acceso.{" "}
-            <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Política de privacidad de Vercel</a>.
+            <strong>Vercel:</strong> alojamiento del sitio.{" "}
+            <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
           </li>
           <li>
             <strong>Neon:</strong> base de datos de la competición.{" "}
-            <a href="https://neon.com/privacy-policy" target="_blank" rel="noopener noreferrer">Política de privacidad de Neon</a>.
+            <a href="https://neon.com/privacy-policy" target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
           </li>
           <li>
-            <strong>Resend</strong> (cuando se habilite el formulario de contacto): envío de las consultas por correo a
-            la organización.{" "}
-            <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Política de privacidad de Resend</a>.
+            <strong>Google Forms:</strong> formulario de inscripción.{" "}
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
+          </li>
+          <li>
+            <strong>Resend</strong> (cuando se habilite el formulario de contacto): envío de las consultas por correo.{" "}
+            <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
+          </li>
+          <li>
+            <strong>PayPal:</strong> pago de participantes del extranjero.{" "}
+            <a href="https://www.paypal.com/cl/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
           </li>
         </ul>
-        <p>
-          Estos proveedores pueden procesar datos fuera de Chile, por lo que existe una transferencia internacional de
-          datos.
-        </p>
-        <LegalPending>
-          Las garantías aplicables a las transferencias internacionales están pendientes de revisión jurídica.
-        </LegalPending>
+        <p>Algunos de estos proveedores procesan datos fuera de Chile.</p>
       </LegalSection>
 
-      <LegalSection id="navegador" title="6. Cookies y almacenamiento local">
-        <ul>
-          <li>El sitio no crea cookies propias ni usa herramientas de analítica o publicidad.</li>
-          <li>
-            <strong>localStorage:</strong> guarda en tu navegador los jugadores que marcas como favoritos. No se envía al
-            sitio.
-          </li>
-          <li>
-            <strong>sessionStorage:</strong> guarda temporalmente datos públicos del ranking para evitar consultas
-            repetidas. Se borra al cerrar la pestaña.
-          </li>
-          <li>
-            <strong>Reproductor de Twitch:</strong> al ver una transmisión dentro del sitio, Twitch puede usar sus propias
-            cookies según su política.
-          </li>
-        </ul>
-      </LegalSection>
-
-      <LegalSection id="conservacion" title="7. Conservación">
+      <LegalSection id="conservacion" title="6. Conservación y seguridad">
         <ul>
           <li>
             Los datos de la competición se conservan mientras sean necesarios para publicar sus resultados e historial.
           </li>
           <li>
             Los mensajes de contacto no se guardan en la base de datos del sitio: llegan al correo de la organización y
-            se conservan allí mientras sean necesarios para responder.
+            se conservan hasta <strong>12 meses</strong> después de resolver la consulta.
           </li>
           <li>La dirección IP usada para limitar solicitudes se mantiene solo en memoria y por pocos minutos.</li>
+          <li>
+            Aplicamos medidas razonables: HTTPS, credenciales solo en el servidor, acceso restringido a las funciones
+            administrativas y límites de uso contra abusos.
+          </li>
         </ul>
-        <LegalPending>
-          Los plazos concretos de conservación, incluidos los datos de otros jugadores de cada partida, están pendientes
-          de definición por la organización.
-        </LegalPending>
       </LegalSection>
 
-      <LegalSection id="seguridad" title="8. Seguridad">
+      <LegalSection id="derechos" title="7. Tus derechos">
         <p>
-          Aplicamos medidas razonables para proteger los datos: comunicación cifrada (HTTPS), credenciales guardadas solo
-          en el servidor, acceso restringido a las funciones administrativas y límites de uso contra abusos. Ningún
-          sistema es completamente seguro, pero revisamos y mejoramos estas medidas.
+          Puedes solicitar el acceso, la rectificación, la supresión, la oposición, la portabilidad o el bloqueo de tus
+          datos personales, según la Ley 19.628 y sus modificaciones (Ley 21.719).
         </p>
-      </LegalSection>
-
-      <LegalSection id="derechos" title="9. Tus derechos">
-        <p>Puedes solicitar, respecto de tus datos personales:</p>
-        <ul className="sg-legal-columns">
-          <li><strong>Acceso:</strong> saber qué datos tratamos.</li>
-          <li><strong>Rectificación:</strong> corregir datos inexactos.</li>
-          <li><strong>Supresión:</strong> eliminar tus datos.</li>
-          <li><strong>Oposición:</strong> oponerte a un tratamiento.</li>
-          <li><strong>Portabilidad:</strong> recibir tus datos en un formato estructurado.</li>
-          <li><strong>Bloqueo:</strong> suspender temporalmente un tratamiento, cuando corresponda.</li>
-        </ul>
         <p>
           Envía tu solicitud mediante el <Link href={PRIVACY_CONTACT_HREF}>formulario de contacto</Link>, con el motivo
-          «Privacidad y datos personales». Los datos de juego provienen de Riot Games; su tratamiento dentro de League of
-          Legends se rige por la política de Riot.
+          «Privacidad y datos personales». Procuramos responder en un plazo de <strong>5 días hábiles</strong>, sin
+          superar en ningún caso el plazo legal. Los datos de juego provienen de Riot Games y su tratamiento dentro de
+          League of Legends se rige por la política de Riot.
         </p>
-      </LegalSection>
-
-      <LegalSection id="actualizaciones" title="10. Actualizaciones">
         <p>
-          Esta política se actualizará si cambian los datos que trata el sitio. La versión vigente es la publicada en esta
-          página. Las reglas de la competición están en el <Link href={LEGAL_ROUTES.rules}>reglamento</Link> y las
-          condiciones de uso en los <Link href={LEGAL_ROUTES.terms}>términos y condiciones</Link>.
+          Esta política se actualizará si cambian los datos que trata el sitio. Las reglas de la competición están en el{" "}
+          <Link href={LEGAL_ROUTES.rules}>reglamento</Link> y las condiciones de uso en los{" "}
+          <Link href={LEGAL_ROUTES.terms}>términos y condiciones</Link>.
         </p>
       </LegalSection>
     </LegalPage>

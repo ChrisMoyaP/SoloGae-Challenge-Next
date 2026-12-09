@@ -120,3 +120,8 @@ export function toChallengeRows(
     assists: m.assists,
   }))
 }
+
+/** RF-116 — `n` partidas con un mismo campeón, exactamente `wins` victorias (las primeras). */
+export function champGames(n: number, wins: number, champ: string, opts: { k?: number; d?: number; a?: number; fromDay?: number } = {}): TournamentMatch[] {
+  return manyGames(n, { champ, ...opts }).map((m, i) => ({ ...m, win: i < wins }))
+}
