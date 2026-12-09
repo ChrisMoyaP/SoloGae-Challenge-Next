@@ -3,6 +3,23 @@ import { generateDataset } from "../../../mocks/generate"
 import type { MockDataset } from "../../../mocks/types"
 
 /**
+ * RF-123 — Partidas válidas iniciadas durante una suspensión registrada. El ranking y los desafíos
+ * las descuentan; las vistas informativas (perfil, estadísticas, predicción, histórico, rol y
+ * últimas 10 del ranking) siguen mostrando todo lo jugado.
+ */
+function suspendedOf(data: MockDataset, gameName: string, matches = data.matches): { games: number; wins: number } {
+  const p = data.participants.find((x) => x.gameName.toLowerCase() === gameName.toLowerCase())
+  if (!p) return { games: 0, wins: 0 }
+  const periods = data.sanctions
+    .filter((s) => s.participantId === p.id && s.kind === "suspension" && s.startsAt)
+    .map((s) => [Date.parse(s.startsAt!), s.endsAt ? Date.parse(s.endsAt) : Infinity] as const)
+  const during = matches.filter(
+    (m) => m.participantId === p.id && !m.onlyIn && m.gameDuration >= 300 && periods.some(([a, b]) => m.gameStartTimestamp >= a && m.gameStartTimestamp < b),
+  )
+  return { games: during.length, wins: during.filter((m) => m.win).length }
+}
+
+/**
  * RF-82 — Comparación antes/después de las consultas del ranking sobre los datos ficticios.
  * "Antes": una fila por partida de todos los participantes + agregación en Node.
  * "Después": agregación por posición + últimas 10 partidas (ROW_NUMBER) en la base.
@@ -79,15 +96,21 @@ describe("RF-82 consultas del ranking: resultados idénticos", () => {
       const rows = (await res.json()) as { base: { gameName: string; tagLine: string }; role: string | null; streak: boolean[]; tournament: { games: number; wins: number; losses: number } }[]
 
       let withMatches = 0
+      let suspendedChecked = 0
       for (const r of rows) {
         const list = byPlayer.get(`${r.base.gameName}#${r.base.tagLine}`) ?? []
         if (list.length) withMatches++
-        const wins = list.filter((m) => m.win).length
-        expect(r.tournament, r.base.gameName).toEqual({ games: list.length, wins, losses: list.length - wins })
+        // RF-123: los totales del torneo descuentan las partidas jugadas durante una suspensión.
+        const sus = suspendedOf(ds, r.base.gameName, store.visibleMatches())
+        if (sus.games > 0) suspendedChecked++
+        const games = list.length - sus.games
+        const wins = list.filter((m) => m.win).length - sus.wins
+        expect(r.tournament, r.base.gameName).toEqual({ games, wins, losses: games - wins })
         expect(r.role, r.base.gameName).toBe(legacyMode(list.map((m) => m.team_position ?? "")))
         expect(r.streak, r.base.gameName).toEqual(list.slice(0, 10).map((m) => m.win))
       }
       expect(withMatches).toBeGreaterThan(0)
+      if (offsetDays === 40) expect(suspendedChecked).toBeGreaterThan(0)
 
       // Filas transferidas por la consulta nueva (mismas condiciones que la ruta).
       const positions = (await sql`

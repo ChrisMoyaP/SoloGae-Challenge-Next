@@ -1,3 +1,5 @@
+import type { MatchTeamMember } from "./MatchSummary"
+
 export interface PlayerProfileData {
   gameName: string
   tagLine: string
@@ -28,12 +30,8 @@ export interface PlayerProfileData {
     damagePerMinute: number | null
     keystoneId: number | null
     gameStartTimestamp: number
-    participants: {
-      puuid: string
-      championName: string
-      teamId: number
-      name: string
-    }[]
+    /** RF-109: sin PUUID. */
+    participants: MatchTeamMember[]
   }[]
   topChamps?: {
     name: string

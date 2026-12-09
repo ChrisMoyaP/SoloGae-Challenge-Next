@@ -17,13 +17,33 @@ export const EDITION_NUMBER = 2
 export const ENTRY_FEE_CLP = 15_000
 
 /**
- * Fechas oficiales anunciadas (solo día calendario, sin hora). Se usan para informar;
- * el periodo efectivo del ranking lo definen NEXT_PUBLIC_EVENT_START/END.
+ * Fechas oficiales anunciadas (día calendario). Se usan para informar; el periodo efectivo del
+ * ranking lo definen NEXT_PUBLIC_EVENT_START/END (ver OFFICIAL_EVENT_PERIOD).
+ * `end` es el ÚLTIMO DÍA INCLUIDO (no el límite exclusivo).
  */
 export const ANNOUNCED_DATES = {
   paymentsFrom: "2027-01-10",
   start: "2027-01-15",
   end: "2027-02-15",
+} as const
+
+/**
+ * RF-115 — Periodo oficial definitivo de SoloGae 2 (confirmado por la organización).
+ * Intervalo semiabierto [startIso, endExclusiveIso): una partida pertenece al torneo si su
+ * HORA DE INICIO cae dentro. El 15-feb-2027 está incluido completo; el 16-feb no es día de
+ * competición (solo el límite técnico). Duración: 32 días calendario.
+ *
+ * Valores que la organización debe configurar en Vercel (este ciclo no modifica .env ni Vercel):
+ *   NEXT_PUBLIC_EVENT_START=2027-01-15T00:00:00-03:00
+ *   NEXT_PUBLIC_EVENT_END=2027-02-16T00:00:00-03:00
+ * (En enero y febrero Chile continental usa UTC−3.)
+ */
+export const OFFICIAL_EVENT_PERIOD = {
+  startIso: "2027-01-15T00:00:00-03:00",
+  endExclusiveIso: "2027-02-16T00:00:00-03:00",
+  lastDay: ANNOUNCED_DATES.end,
+  timeZone: "America/Santiago",
+  days: 32,
 } as const
 
 /** Entero >= 0 a partir de una variable opcional; null si falta o es inválida. */

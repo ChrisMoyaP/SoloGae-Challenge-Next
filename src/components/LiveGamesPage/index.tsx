@@ -57,9 +57,9 @@ function GameCard({
         ].map(({ label, team, cls }) => (
           <div key={cls} className="live-game-team">
             <div className={`live-game-team-title ${cls}`}>{label}</div>
-            {team.map((p) => (
+            {team.map((p, i) => (
               <div
-                key={p.puuid}
+                key={`${p.championId}-${i}`}
                 className={`live-game-player${p.isTracked ? " tracked" : ""}`}
               >
                 <FallbackImage

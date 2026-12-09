@@ -1,3 +1,5 @@
+import { isDuringSuspension, type SuspensionPeriod } from "./suspensions"
+
 /**
  * Partidas VÁLIDAS para premios y estadísticas del torneo (RF-66…RF-72).
  *
@@ -36,18 +38,21 @@ export interface TournamentMatch {
 }
 
 /**
- * Deduplica por matchId, descarta remakes, partidas fuera de [fromMs, toMs) y filas
+ * Filtro CENTRAL de partidas competitivas: deduplica por matchId, descarta remakes, partidas
+ * fuera de [fromMs, toMs), partidas iniciadas durante una suspensión (RF-123) y filas
  * incompletas, y ordena cronológicamente (desempate estable por matchId).
  */
 export function validTournamentMatches(
   matches: readonly TournamentMatch[],
   window?: { fromMs: number; toMs: number },
+  suspensions?: readonly SuspensionPeriod[],
 ): TournamentMatch[] {
   const byId = new Map<string, TournamentMatch>()
   for (const m of matches) {
     if (!m || typeof m.matchId !== "string" || !Number.isFinite(m.ts) || typeof m.win !== "boolean") continue
     if (isRemake(m.duration)) continue
     if (window && (m.ts < window.fromMs || m.ts >= window.toMs)) continue
+    if (isDuringSuspension(m.ts, suspensions)) continue
     if (!byId.has(m.matchId)) byId.set(m.matchId, m)
   }
   return [...byId.values()].sort((a, b) => a.ts - b.ts || a.matchId.localeCompare(b.matchId))

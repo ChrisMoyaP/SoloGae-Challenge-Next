@@ -4,6 +4,7 @@ import { enforceRateLimit } from "@/lib/rateLimit"
 import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
 import { computeIngestWindow } from "@/lib/ingest/matchDetail"
+import type { MatchTeamMember } from "@/types/MatchSummary"
 
 import { accountRouteHost, matchHostForMatchId, matchRouteHost, platformHost, resolvePlatform } from "@/constants/regions"
 
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
   const tagLine  = searchParams.get("tagLine")  ?? ""
 
   if (!gameName || !tagLine) {
-    return NextResponse.json({ error: "Missing params" }, { status: 400 })
+    return NextResponse.json({ error: "Faltan parámetros" }, { status: 400 })
   }
 
   // Rank/LP/W-L de soloQ vienen de Riot (temporada ranked). Las partidas listadas se
@@ -136,7 +137,7 @@ export async function GET(req: NextRequest) {
       damagePerMinute: number | null
       keystoneId: number | null
       gameStartTimestamp: number
-      participants: { puuid: string; championName: string; teamId: number; name: string }[]
+      participants: MatchTeamMember[]
     }[] = []
 
     for (const detail of matchDetails) {
@@ -165,8 +166,8 @@ export async function GET(req: NextRequest) {
         damagePerMinute:     p.challenges?.damagePerMinute    ?? null,
         keystoneId:          p.perks?.styles?.[0]?.selections?.[0]?.perk ?? null,
         gameStartTimestamp:  detail.info.gameStartTimestamp,
+        // RF-109: sin PUUID de los 10 jugadores (incluye a jugadores ajenos al torneo).
         participants:        detail.info.participants.map((pt) => ({
-          puuid:        pt.puuid,
           championName: pt.championName,
           teamId:       pt.teamId,
           name:         pt.riotIdGameName ?? pt.summonerName ?? "",
@@ -202,8 +203,8 @@ export async function GET(req: NextRequest) {
     }
   })
 
-  if (result._status === 404) return NextResponse.json({ error: "Not found" }, { status: 404 })
-  if (result._status === 502) return NextResponse.json({ error: "Riot error" }, { status: 502 })
+  if (result._status === 404) return NextResponse.json({ error: "Jugador no registrado" }, { status: 404 })
+  if (result._status === 502) return NextResponse.json({ error: "No se pudo obtener la información de Riot" }, { status: 502 })
 
   return NextResponse.json(result.data, {
     headers: { "Cache-Control": "public, s-maxage=180, stale-while-revalidate=360" },

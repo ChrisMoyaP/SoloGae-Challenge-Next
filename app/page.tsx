@@ -195,7 +195,7 @@ export default function HomePage() {
                   <div className="sg-featured-avatar-wrap" />
                   <div className="sg-featured-info">
                     <div className="sg-featured-name">Cargando...</div>
-                    <div className="sg-featured-tier">Consultando Riot API</div>
+                    <div className="sg-featured-tier">Actualizando información</div>
                   </div>
                 </div>
               ))

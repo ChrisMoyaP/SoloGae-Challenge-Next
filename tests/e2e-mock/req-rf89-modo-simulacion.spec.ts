@@ -155,7 +155,8 @@ test.describe("REQ-RF-89 recorrido de perfiles", () => {
     await sim.reset()
     await sim.scenario("finished")
     const state = (await (await page.request.get("/api/mock/state")).json()) as { participants: { gameName: string; tagLine: string; alias: string }[] }
-    expect(state.participants).toHaveLength(20)
+    // 20 perfiles originales + 5 del ciclo 5 (RF-126): también se recorren.
+    expect(state.participants).toHaveLength(25)
     for (const p of state.participants) {
       const res = await page.goto(`/player/${encodeURIComponent(p.gameName)}~${encodeURIComponent(p.tagLine)}`, { waitUntil: "domcontentloaded" })
       expect(res?.status(), p.alias).toBe(200)

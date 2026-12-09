@@ -10,6 +10,32 @@ import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { Rank } from "@/types/Rank"
 import { mainRole } from "@/lib/leaderboardRole"
 import { eventCacheKey, getEventConfig, getEventSnapshotDateRange, toEventDateString } from "@/constants/events"
+import { loadSuspensionPeriods } from "@/lib/suspensionsServer"
+import { isDuringSuspension } from "@/lib/suspensions"
+import { isRemake } from "@/lib/matchRules"
+
+/** Fila de partida de un participante con suspensiones (para descontar las partidas suspendidas). */
+interface SuspendedMatchRow {
+  match_id: string
+  game_start_timestamp: number | string
+  win: boolean
+  game_duration: number | null
+}
+
+/**
+ * RF-120 — Orden del ranking general: rango → división → LP (compareByRank) y, ante igualdad,
+ * win rate exacto del torneo → victorias válidas (mismos criterios que el Campeón general).
+ * Un empate exacto conserva el orden de inscripción SOLO para mostrar: no decide premios (la
+ * asignación central lo deja pendiente de resolución).
+ */
+function compareTournamentRecord(a: ParticipantRow, b: ParticipantRow): number {
+  const ga = a.tournament?.games ?? 0
+  const gb = b.tournament?.games ?? 0
+  const wa = a.tournament?.wins ?? 0
+  const wb = b.tournament?.wins ?? 0
+  const byRate = ga > 0 && gb > 0 ? wb * ga - wa * gb : (gb > 0 ? wb / gb : 0) - (ga > 0 ? wa / ga : 0)
+  return byRate || wb - wa
+}
 
 const STREAK_LENGTH = 10
 
@@ -61,7 +87,7 @@ export async function GET() {
   const today = toEventDateString(new Date())
   const todayInPeriod = today >= from && today <= to
   const rows = await withServerCache(eventCacheKey(`api:leaderboard:all:${today}`, cfg), 60, async () => {
-    const [participants, todayRows, positionRows, recentRows, snapshotRows] = await Promise.all([
+    const [participants, todayRows, positionRows, recentRows, snapshotRows, suspensions] = await Promise.all([
       sql`
         SELECT
           id,
@@ -120,7 +146,29 @@ export async function GET() {
           AND rs.snapshot_date <= ${to}::date
         ORDER BY rs.snapshot_date ASC
       ` as unknown as Promise<SnapshotInsightRow[]>,
+      loadSuspensionPeriods(),
     ])
+
+    // RF-123 — Partidas iniciadas durante una suspensión: no cuentan en los totales del torneo.
+    // Solo se consultan los participantes con suspensiones registradas (normalmente ninguno).
+    const suspendedTotals = new Map<string, { games: number; wins: number }>()
+    await Promise.all(
+      participants
+        .filter((p) => suspensions.byParticipant.has(p.id))
+        .map(async (p) => {
+          const periods = suspensions.byParticipant.get(p.id)
+          const ms = (await sql`
+            SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration
+            FROM match_participants
+            WHERE participant_id = ${p.id}
+              AND game_start_timestamp >= ${startMs}
+              AND game_start_timestamp < ${endMs}
+            ORDER BY game_start_timestamp ASC
+          `) as SuspendedMatchRow[]
+          const out = ms.filter((m) => !isRemake(m.game_duration) && isDuringSuspension(Number(m.game_start_timestamp), periods))
+          suspendedTotals.set(p.id, { games: out.length, wins: out.filter((m) => m.win).length })
+        }),
+    )
 
     const todayMap: Record<string, number> = {}
     for (const r of todayRows) {
@@ -173,8 +221,9 @@ export async function GET() {
         }
 
         const pPositions = positionsByPlayer.get(p.id) ?? []
-        const tournamentGames = pPositions.reduce((s, g) => s + Number(g.games), 0)
-        const tournamentWins = pPositions.reduce((s, g) => s + Number(g.wins), 0)
+        const suspended = suspendedTotals.get(p.id) ?? { games: 0, wins: 0 }
+        const tournamentGames = pPositions.reduce((s, g) => s + Number(g.games), 0) - suspended.games
+        const tournamentWins = pPositions.reduce((s, g) => s + Number(g.wins), 0) - suspended.wins
         const pSnapshots = snapshotsByPlayer.get(key) ?? []
         let lpUpDays = 0
         let lpDownDays = 0
@@ -194,8 +243,8 @@ export async function GET() {
             competitionStatus: p.competition_status ?? "active",
             prizeEligible: p.prize_eligible !== "false",
           },
+          // RF-109: sin PUUID (dato técnico interno, no lo usa el frontend).
           data: {
-            puuid: riotData.puuid,
             riotId: riotData.riotId,
             soloQ: riotData.soloQ
               ? {
@@ -214,7 +263,8 @@ export async function GET() {
           lpUpDays,
           lpDownDays,
           inGame,
-          // Partidas del torneo (match_participants dentro de [START, END)), no de Riot.
+          // Partidas del torneo (match_participants dentro de [START, END), sin remakes ni
+          // partidas jugadas durante una suspensión — RF-123), no de Riot.
           tournament: {
             games: tournamentGames,
             wins: tournamentWins,
@@ -236,7 +286,7 @@ export async function GET() {
           rank: (b.data.soloQ?.rank as Rank) ?? null,
           lp: b.data.soloQ?.lp ?? 0,
         },
-      ),
+      ) || compareTournamentRecord(a, b),
     )
   })
 

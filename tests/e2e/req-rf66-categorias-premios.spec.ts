@@ -39,14 +39,29 @@ test.describe("REQ-RF-66 Especialista, REQ-RF-67 Mejor KDA, REQ-RF-68 KDA perfec
   })
 })
 
+/**
+ * Ciclo 5 (RF-118): MockAlfa es Campeón general y MockBeta gana Mejor Racha, así que el empate
+ * original de El Constante (MockAlfa/MockBeta) ya no está entre candidatos definitivos. Para
+ * probar la interfaz del empate y del sorteo se fija un empate entre dos participantes que no
+ * ganaron otra categoría: MockGamma y MockEpsilon.
+ */
+function constantTieBetween(aliases: [string, string]) {
+  const top = challenges.constant[0].value
+  const tied = challenges.constant.filter((s) => aliases.includes(s.alias)).map((s) => ({ ...s, value: top + 1, position: 1, tied: true, gapToLeader: 0 }))
+  const rest = challenges.constant.filter((s) => !aliases.includes(s.alias)).map((s, i) => ({ ...s, position: i + 3, tied: false, gapToLeader: top + 1 - s.value }))
+  return { ...challenges, constant: [...tied, ...rest] }
+}
+
 test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
-  test("Perseverancia: penúltimo elegible y tabla de requisitos; El Constante: empate pendiente de sorteo", async ({ page, evidence, errorLog }) => {
+  test("Perseverancia: tabla de requisitos con exclusiones; El Constante: empate pendiente de sorteo", async ({ page, mockApi, evidence, errorLog }) => {
+    mockApi("/api/challenges", constantTieBetween(["MockGamma", "MockEpsilon"]))
     await page.goto("/stats")
     const perseverance = page.locator('[data-category="perseverance"]')
     const state = perseverance.getByTestId("perseverance-state")
     await expect(state).toBeVisible()
-    // Elegibles en orden del ranking: MockAlfa (1), MockBeta (2), MockDelta (4) → penúltimo: MockBeta.
-    await expect(state).toContainText("MockBeta")
+    // RF-118/RF-122: los tres con más de 100 partidas ya ganaron otra categoría (Campeón, Racha,
+    // KDA): quedan menos de dos elegibles y Perseverancia no tiene ganador.
+    await expect(state).toContainText("no hay ganador")
     // RF-95: vista compacta + clasificación completa desplegable (sin tabla con scroll horizontal).
     await perseverance.getByText(/Ver clasificación completa/).click()
     const list = perseverance.getByRole("list", { name: "Requisitos de Perseverancia" })
@@ -54,11 +69,14 @@ test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
     // MockGamma: 85 partidas (no cumple "más de 100"), aunque su estado administrativo esté habilitado.
     await expect(list.locator("li", { hasText: "MockGamma" }).getByLabel("no cumple")).toHaveCount(1)
     await expect(list.locator("li", { hasText: "MockGamma" })).toContainText("85")
+    // Motivo de exclusión visible (RF-118).
+    await expect(list.locator("li", { hasText: "MockAlfa" })).toContainText("Ganó Campeón general")
     await perseverance.scrollIntoViewIfNeeded()
     await evidence("categoria-perseverancia")
 
     const constant = page.locator('[data-category="constant"]')
-    await expect(constant.getByTestId("constant-tie")).toContainText("MockAlfa")
+    await expect(constant.getByTestId("constant-tie")).toContainText("MockGamma")
+    await expect(constant.getByTestId("constant-tie")).toContainText("MockEpsilon")
     await expect(constant.getByTestId("constant-tie")).toContainText("sorteo")
     await constant.scrollIntoViewIfNeeded()
     await evidence("categoria-el-constante-empate")
@@ -66,9 +84,10 @@ test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
   })
 
   test("El Constante con sorteo registrado muestra ganador y verificación", async ({ page, mockApi, evidence, errorLog }) => {
-    const tied = challenges.constant.filter((s) => s.position === 1)
+    const tieData = constantTieBetween(["MockGamma", "MockEpsilon"])
+    const tied = tieData.constant.filter((s) => s.position === 1)
     mockApi("/api/challenges", {
-      ...challenges,
+      ...tieData,
       constantDraw: { winnerKey: tied[0].key, method: 'SHA-256("<semilla>|<riot ids ordenados>") mod n', verification: "semilla=\"prueba-e2e\" · sha256=abc · índice=0 de 2", drawnAt: "2026-12-01T15:00:00.000Z", category: "constant", candidates: tied.map((t) => ({ key: t.key, alias: t.alias })) },
     })
     await page.goto("/stats")
@@ -81,20 +100,40 @@ test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
   })
 })
 
+test.describe("REQ-RF-122 sorteo sobre candidatos definitivos", () => {
+  test("un sorteo registrado con candidatos distintos a los definitivos no se acepta", async ({ page, mockApi, evidence, errorLog }) => {
+    const tieData = constantTieBetween(["MockGamma", "MockEpsilon"])
+    mockApi("/api/challenges", {
+      ...tieData,
+      // Sorteo hecho sobre la clasificación anterior a las exclusiones (incluye a MockAlfa).
+      constantDraw: { winnerKey: "mockgamma#e2e", method: "m", verification: "v", drawnAt: "2026-12-01T15:00:00.000Z", category: "constant", candidates: ["MockAlfa", "MockGamma", "MockEpsilon"].map((a) => ({ key: `${a.toLowerCase()}#e2e`, alias: a })) },
+    })
+    await page.goto("/stats")
+    const constant = page.locator('[data-category="constant"]')
+    await expect(constant.getByTestId("constant-tie")).toContainText("no coincide")
+    await expect(constant.getByTestId("constant-draw")).toHaveCount(0)
+    await constant.scrollIntoViewIfNeeded()
+    await evidence("categoria-el-constante-sorteo-no-coincide")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+})
+
 test.describe("REQ-RF-71 reglamento de conducta y premios", () => {
   test("publica conductas prohibidas, sanciones y criterios sin 'por anunciar'", async ({ page, evidence, errorLog }) => {
     await page.goto("/reglamento")
+    // Ciclo 4 (RF-103): mismas reglas con la redacción reorganizada del reglamento.
     for (const text of [
-      "Trolear intencionalmente.", "Perder partidas deliberadamente.", "Feeding intencional.",
-      "Coordinar derrotas o victorias con otras personas.", "Primera infracción ordinaria: advertencia.",
-      "Reincidencia: suspensión inicial de un día.",
+      "Trolear deliberadamente.", "Abandonar partidas deliberadamente.",
+      "Sabotear intencionalmente el rendimiento del equipo.",
+      "Coordinar derrotas o victorias con otras personas.", "Primera infracción de flameo", "Suspensión de un día",
     ]) await expect(page.getByText(text, { exact: true })).toBeVisible()
-    await expect(page.getByText(/no constituyen por sí mismos una infracción/)).toBeVisible()
-    await expect(page.getByText(/no aplica sanciones automáticas/)).toBeVisible()
+    await expect(page.getByText(/Perder partidas a propósito, incluido el/)).toBeVisible()
+    await expect(page.getByText(/no son, por sí solos, una infracción/)).toBeVisible()
+    await expect(page.getByText(/No se aplican sanciones automáticas/)).toBeVisible()
     for (const heading of ["Especialista (OTP)", "Mejor KDA", "Mejor Racha", "Perseverancia", "El Constante"]) {
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
     }
-    await expect(page.getByText("más de 100 partidas válidas").first()).toBeVisible()
+    await expect(page.getByText("101 partidas válidas").first()).toBeVisible()
     await expect(page.getByText(/categorías, los montos y los criterios .* se publicarán/)).toHaveCount(0)
     await evidence("reglamento-conducta-premios")
     expect(relevantErrors(errorLog)).toEqual([])

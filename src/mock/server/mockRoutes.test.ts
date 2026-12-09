@@ -106,6 +106,80 @@ describe("rutas reales sobre la simulación", () => {
     expect(tie.constant.slice(0, 2).map((s: { position: number }) => s.position)).toEqual([1, 1])
   })
 
+  it("RF-126/RF-116: Especialista con 49, 50 y 51 partidas con el campeón y jugador variado", async () => {
+    await setNow(Date.parse(ds.event.end) + DAY)
+    const { GET } = await import("../../../app/api/challenges/route")
+    const body = await json(await GET())
+    const inBoard = (alias: string) => body.specialist.some((s: { alias: string }) => s.alias === alias)
+    expect(inBoard("OTP 49")).toBe(false)
+    expect(inBoard("OTP 50")).toBe(true)
+    expect(inBoard("OTP 51")).toBe(true)
+    expect(inBoard("Variado 130")).toBe(false)
+    const pending = (alias: string) => body.specialistPending.find((s: { alias: string }) => s.alias === alias)
+    expect(pending("OTP 49")).toMatchObject({ championName: "Yasuo", games: 49, remaining: 1 })
+    expect(pending("Variado 130").games).toBeLessThan(50)
+    expect(body.players.find((p: { alias: string }) => p.alias === "Variado 130").games).toBe(130)
+  })
+
+  it("RF-126/RF-123: las partidas iniciadas durante suspensiones múltiples y superpuestas no cuentan", async () => {
+    await setNow(Date.parse(ds.event.end) + DAY)
+    const p = ds.participants.find((x) => x.alias === "Suspensión Múltiple")!
+    const periods = ds.sanctions.filter((x) => x.participantId === p.id && x.kind === "suspension").map((x) => [Date.parse(x.startsAt!), Date.parse(x.endsAt!)])
+    expect(periods).toHaveLength(3)
+    const all = ds.matches.filter((m) => m.participantId === p.id && m.gameDuration >= 300)
+    const during = all.filter((m) => periods.some(([a, b]) => m.gameStartTimestamp >= a && m.gameStartTimestamp < b))
+    expect(during.length).toBeGreaterThan(0)
+    expect(all.some((m) => m.gameStartTimestamp < periods[0][0])).toBe(true) // antes
+    expect(all.some((m) => m.gameStartTimestamp >= periods[2][1])).toBe(true) // después
+    const { GET } = await import("../../../app/api/challenges/route")
+    const body = await json(await GET())
+    const stats = body.players.find((x: { alias: string }) => x.alias === "Suspensión Múltiple")
+    expect(stats.games).toBe(all.length - during.length)
+    expect(stats.wins).toBe(all.filter((m) => m.win).length - during.filter((m) => m.win).length)
+    // El ranking general descuenta las mismas partidas.
+    const lb = await import("../../../app/api/leaderboard/route")
+    const rows = await json(await lb.GET())
+    const row = rows.find((r: { base: { alias: string } }) => r.base.alias === "Suspensión Múltiple")
+    expect(row.tournament.games).toBe(stats.games)
+    expect(JSON.stringify(body)).not.toContain("Simulación RF-123")
+  })
+
+  it("RF-118: la asignación central excluye al campeón general de las demás categorías (datos simulados)", async () => {
+    await setNow(Date.parse(ds.event.end) + DAY)
+    const { GET } = await import("../../../app/api/challenges/route")
+    const lb = await import("../../../app/api/leaderboard/route")
+    const data = await json(await GET())
+    const rows = await json(await lb.GET())
+    const { allocatePrizes, rankingEntries } = await import("@/lib/prizeAllocation")
+    const { isPrizeEligible, leaderboardAdminFlags } = await import("@/lib/eligibility")
+    const { getEventConfig } = await import("@/constants/events")
+    const { riotIdKey } = await import("@/lib/challenges")
+    type Row = { base: { alias: string; gameName: string; tagLine: string; competitionStatus?: string; prizeEligible?: boolean; twitch?: string }; data: { soloQ: { tier: string; rank: string; lp: number } | null }; tournament: { games: number; wins: number } }
+    const ranking = rankingEntries(rows as Row[], data.players, (r) => isPrizeEligible(leaderboardAdminFlags(r.base)), (r) => riotIdKey(r.base.gameName, r.base.tagLine))
+    const alloc = allocatePrizes({ ranking, challenges: data, cfg: getEventConfig(), nowMs: Date.now() })
+    const champion = alloc.categories.champion.winners[0]
+    expect(champion.alias).toBe("Aurora Boreal")
+    // Aurora lidera Especialista en estadísticas, pero el premio corresponde al siguiente elegible.
+    expect(data.specialist[0].alias).toBe("Aurora Boreal")
+    expect(alloc.categories.specialist.winners.map((w) => w.alias)).not.toContain("Aurora Boreal")
+    expect(alloc.categories.specialist.excluded.get(champion.key)).toBe("champion")
+  })
+
+  it("RF-126: escenarios de límites exactos del periodo [inicio, fin exclusivo)", async () => {
+    const { applyScenario } = await import("./scenarios")
+    const { getEventConfig, getEventPhase } = await import("@/constants/events")
+    const cfg = getEventConfig()
+    const phaseAt = (id: string) => {
+      expect(applyScenario(id)).toBe(true)
+      return getEventPhase(store.simNow(), cfg)
+    }
+    expect(phaseAt("periodStart")).toBe("active")
+    expect(phaseAt("periodLastMinute")).toBe("active")
+    expect(phaseAt("periodEnd")).toBe("finished")
+    expect(applyScenario("allocation")).toBe(true)
+    store.resetWorld(ds)
+  })
+
   it("la fecha simulada oculta partidas futuras y no ingeridas", async () => {
     const { GET } = await import("../../../app/api/challenges/route")
     await setNow(Date.parse(ds.event.start) - DAY)
@@ -128,9 +202,10 @@ describe("rutas reales sobre la simulación", () => {
     store.setCompetitionStatus(ds.participants[1].id, "disqualified")
     expect(ds.participants[0].active).toBe(true)
     const { GET } = await import("../../../app/api/participants/route")
-    expect((await json(await GET())).length).toBe(19)
+    // RF-126: 20 perfiles originales + 5 del ciclo 5.
+    expect((await json(await GET())).length).toBe(24)
     store.resetWorld(ds)
-    expect((await json(await GET())).length).toBe(20)
+    expect((await json(await GET())).length).toBe(25)
   })
 
   it("las escrituras reales, consultas desconocidas y el escenario de errores fallan cerrado", () => {

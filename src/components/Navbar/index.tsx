@@ -19,7 +19,7 @@ const ALL_NAV_LINKS = [
     enabled: FEATURES.tournamentsPage,
   },
   { href: "/ranking", label: "Ranking", icon: "🏆" },
-  { href: "/stats", label: "Desafíos", mobileLabel: "Stats", icon: "⚡" },
+  { href: "/stats", label: "Desafíos", mobileLabel: "Desafíos", icon: "⚡" },
 ]
 
 const NAV_LINKS = ALL_NAV_LINKS.filter((item) => item.enabled !== false)

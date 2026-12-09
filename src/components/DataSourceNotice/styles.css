@@ -1,0 +1,27 @@
+/* RF-113 — Indicadores discretos de origen de datos (solo DEMO; apagados en esta rama) */
+.sg-data-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--border);
+  background: rgba(13, 16, 24, 0.7);
+}
+
+.sg-data-notice-sim {
+  color: var(--gold);
+  border-color: rgba(240, 180, 41, 0.35);
+}
+
+.sg-data-notice-real {
+  color: var(--ivory);
+}
+
+.sg-data-notice-real span {
+  color: var(--coral);
+}

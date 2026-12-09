@@ -1,3 +1,10 @@
+/** RF-109 — Jugador de una partida tal como se publica: sin PUUID (incluye a jugadores ajenos al torneo). */
+export interface MatchTeamMember {
+  championName: string
+  teamId: number
+  name: string
+}
+
 export interface MatchSummary {
   matchId: string
   win: boolean
@@ -14,7 +21,7 @@ export interface MatchSummary {
   damagePerMinute: number | null
   keystoneId: number | null
   gameStartTimestamp: number
-  participants: { puuid: string; championName: string; teamId: number; name: string }[]
+  participants: MatchTeamMember[]
 }
 
 export interface PlayerAllTimeStats {

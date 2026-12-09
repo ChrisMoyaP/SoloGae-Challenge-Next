@@ -16,6 +16,15 @@ export interface SpecialistChampion {
   perfectGames: number
 }
 
+/** RF-116 — Campeón con más partidas que aún no llega al mínimo de Especialista. */
+export interface SpecialistPendingInfo {
+  championName: string
+  games: number
+  wins: number
+  /** Partidas que faltan con ese campeón para llegar al mínimo (50). */
+  remaining: number
+}
+
 export interface StreakInfo {
   length: number
   kills: number
@@ -57,7 +66,10 @@ export interface PlayerChallengeStats {
   currentStreak: number
   best: StreakInfo | null
   second: StreakInfo | null
+  /** RF-116 — Mejor campeón ELEGIBLE (≥ 50 partidas válidas con él); null si ninguno cumple. */
   specialist: SpecialistChampion | null
+  /** RF-116 — Si ningún campeón cumple el mínimo: el más cercano (más partidas). */
+  specialistPending: SpecialistPendingInfo | null
   /** Días con ≥ 3 partidas válidas (El Constante). */
   constantDays: number
   /** Partidas válidas en la última semana del torneo, hasta ahora (Perseverancia). */
@@ -102,15 +114,21 @@ export interface ChallengesResponse {
   generatedAt: string
   /** Mínimo de partidas válidas para Mejor KDA (101: "más de 100"). */
   kdaMinGames: number
+  /** RF-116 — Mínimo de partidas válidas con un mismo campeón para Especialista (50). */
+  specialistMinGames: number
   players: PlayerChallengeStats[]
   specialist: ChallengeStanding[]
   streak: ChallengeStanding[]
   kda: ChallengeStanding[]
   /** Con partidas, sin llegar al mínimo de Mejor KDA: pueden ver su rendimiento, no lideran. */
   kdaPending: KdaPendingEntry[]
+  /** RF-116 — Con partidas, sin ningún campeón con el mínimo de Especialista. */
+  specialistPending: (SpecialistPendingInfo & { key: string; alias: string })[]
   constant: ChallengeStanding[]
   /** Sorteo de El Constante registrado por la administración (null si no hay). */
   constantDraw: PrizeDrawRecord | null
+  /** RF-120/RF-122 — Resoluciones administrativas registradas de empates persistentes. */
+  resolutions: { champion: PrizeDrawRecord | null; perseverance: PrizeDrawRecord | null }
   /** Días del torneo (para porcentajes de constancia). */
   constantDays: { elapsed: number; remaining: number; total: number }
 }

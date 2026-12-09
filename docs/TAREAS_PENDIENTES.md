@@ -164,3 +164,58 @@ Restante = pozo − Campeón − Perseverancia − El Constante. Pozo = pagos co
 | 15 | RF-82 | Optimizar consultas del ranking | Alta | RF-76 | COMPLETADO |
 | 16 | RF-78 | Consistencia del esquema de base de datos | Media-Alta | RF-75 | COMPLETADO (migraciones propuestas, no aplicadas) |
 | 17 | — | Validación integral final del tercer ciclo | Alta | todos | COMPLETADO |
+
+---
+
+# Ciclo 4 — Páginas informativas, contacto, privacidad y presentación (RF-102 … RF-113)
+
+> Iniciado el 2026-12-08 en la rama `feature/legal-y-contacto` (base: commit `b3bc8e1`; único cambio previo sin commit: `.gitignore`).
+> Línea base real de esta rama: **no** contiene `DEMO_MODE` ni los cambios de RF-101 (viven en `feature/sologae-demo`).
+> Detalle: `docs/INFORME_EJECUCION.md` → "Ciclo 4". Pendientes administrativos/jurídicos: `docs/PENDIENTES_LEGALES.md`.
+
+| # | ID | Título | Prioridad | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | RF-102 | Simplificar el footer (aviso de Riot centralizado) | Alta | — | COMPLETADO |
+| 2 | RF-103 | Reestructurar el reglamento | Alta | — | COMPLETADO (decisiones administrativas pendientes) |
+| 3 | RF-105 | Reestructurar términos y condiciones | Alta | RF-102 | COMPLETADO (sujeto a revisión jurídica) |
+| 4 | RF-106 | Reestructurar política de privacidad | Alta | — | COMPLETADO (sujeto a revisión jurídica) |
+| 5 | RF-104 | Formulario de contacto + `POST /api/contact` | Alta | — | COMPLETADO (envío real deshabilitado hasta configurar Resend) |
+| 6 | RF-108 | Corregir enlaces de contacto | Alta | RF-104 | COMPLETADO |
+| 7 | RF-109 | Auditoría de exposición de datos en API públicas | Alta | — | COMPLETADO (PUUID retirado de 6 rutas) |
+| 8 | RF-110 | Unificar textos en español | Media-Alta | — | COMPLETADO |
+| 9 | RF-111 | Simplificar fechas y horarios | Media | — | COMPLETADO |
+| 10 | RF-112 | Simplificar explicación del pozo | Media | — | COMPLETADO |
+| 11 | RF-113 | Preparar diferenciación de datos simulados (DEMO) | Media-Alta | — | COMPLETADO (activación en DEMO: pendiente de integración) |
+| 12 | RF-107 | Coherencia y revisión visual integral | Media-Alta | todos | COMPLETADO |
+| 13 | — | Validación final | Alta | todos | COMPLETADO |
+
+---
+
+# Ciclo 5 — Reglamento definitivo, asignación de premios y Modo Cine (RF-114 … RF-132)
+
+> 2026-12-08, rama `feature/legal-y-contacto` (sin commit). Implementa las decisiones confirmadas por la
+> organización. Detalle: `docs/INFORME_EJECUCION.md` → "Ciclo 5". Orden de ejecución pedido:
+> RF-115 → RF-123 → RF-116 → RF-120 → RF-122 → RF-117/118 → RF-119/121 → RF-126 → RF-132 →
+> RF-114/124/125 → RF-127…RF-130 → RF-131.
+
+| # | ID | Título | Prioridad | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | RF-115 | Fechas oficiales (15-ene 00:00 → 16-feb 00:00 exclusivo, 32 días) | Alta | — | COMPLETADO (Vercel: configuración manual pendiente) |
+| 2 | RF-123 | Partidas durante suspensiones (filtro centralizado) | Alta | — | COMPLETADO (sin migración) |
+| 3 | RF-116 | Especialista: mínimo 50 partidas con el campeón | Alta | RF-123 | COMPLETADO |
+| 4 | RF-120 | Desempate del Campeón general + resolución administrativa | Alta | — | COMPLETADO |
+| 5 | RF-122 | El Constante y Perseverancia (exclusiones, desempates, sorteo sobre candidatos definitivos) | Alta | RF-118 | COMPLETADO |
+| 6 | RF-117 | Asignación centralizada de premios | Alta | RF-116, RF-120 | COMPLETADO |
+| 7 | RF-118 | Orden de asignación y exclusiones | Alta | RF-117 | COMPLETADO |
+| 8 | RF-119 | Redistribución de categorías sin ganador | Alta | RF-117 | COMPLETADO |
+| 9 | RF-121 | Premios compartidos | Alta | RF-119 | COMPLETADO |
+| 10 | RF-126 | Escenarios simulados | Media-Alta | RF-116…RF-123 | COMPLETADO |
+| 11 | RF-132 | Modo Cine en el módulo de Twitch | Media | — | COMPLETADO |
+| 12 | RF-114 | Reglamento definitivo | Alta | RF-115…RF-123 | COMPLETADO |
+| 13 | RF-124 | Inscripción, pagos y devoluciones | Alta | — | COMPLETADO |
+| 14 | RF-125 | Retirar avisos de "pendiente" ya resueltos | Media-Alta | RF-114 | COMPLETADO |
+| 15 | RF-127 | Términos y condiciones (6 secciones) | Media | — | COMPLETADO |
+| 16 | RF-128 | Política de privacidad breve | Media-Alta | — | COMPLETADO |
+| 17 | RF-129 | Estrategia futura de retención histórica (solo documentación) | Media | — | COMPLETADO |
+| 18 | RF-130 | Consolidar pendientes legales y situación de Riot | Media | — | COMPLETADO |
+| 19 | RF-131 | Validación final | Alta | todos | COMPLETADO |

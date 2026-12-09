@@ -7,7 +7,8 @@ import { mockPlayerHtml, mockThumbnailSvg } from "@/mock/server/media"
 import { applyScenario, MOCK_SCENARIOS } from "@/mock/server/scenarios"
 import {
   addSanction, clientState, recordDraw, resetWorld, setCompetitionStatus, setParticipantActive,
-  setPaymentConfirmed, setPrizeEligible, setSimNow, simNow, world, type PoolMode, type TwitchMode,
+  setPaymentConfirmed, setPrizeEligible, setSimNow, simNow, world, CONTACT_MOCK_MODES, type ContactMockMode,
+  type PoolMode, type TwitchMode,
 } from "@/mock/server/store"
 import type { ChallengeStanding } from "@/types/Challenges"
 import type { MockOverlay, MockSanction } from "../../../../mocks/types"
@@ -131,6 +132,11 @@ function patchState(body: Body): NextResponse | null {
       s.twitch.ended = []
     }
     if (typeof t.end === "string") s.twitch.ended = [...new Set([...s.twitch.ended, t.end.toLowerCase()])]
+  }
+  if (body.contact !== undefined) {
+    const c = body.contact as Body
+    if (!CONTACT_MOCK_MODES.includes(c.mode as ContactMockMode)) return bad("Modo de contacto inválido")
+    s.contact.mode = c.mode as ContactMockMode
   }
   if (body.pool !== undefined) {
     const p = body.pool as Body

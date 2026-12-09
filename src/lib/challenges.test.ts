@@ -15,7 +15,7 @@ import {
 } from "./challenges"
 import { validTournamentMatches } from "./matchRules"
 import type { TournamentMatch } from "./matchRules"
-import { chileTs, manyGames, match, resetMatchSeq, sequence, TEST_EVENT, toChallengeRows } from "../../tests/fixtures/scenario"
+import { champGames, chileTs, manyGames, match, resetMatchSeq, sequence, TEST_EVENT, toChallengeRows } from "../../tests/fixtures/scenario"
 
 const AFTER_END = chileTs("2026-12-02T12:00")
 const DURING = chileTs("2026-11-29T12:00")
@@ -59,25 +59,46 @@ describe("agregación por participante", () => {
   })
 })
 
-describe("Especialista (RF-66)", () => {
-  it("elige el mejor campeón por victorias → WR → KDA con ese campeón", () => {
+describe("Especialista (RF-66 / RF-116)", () => {
+  it("evalúa todos los campeones con ≥ 50 partidas y elige por victorias → WR → KDA (no el más jugado)", () => {
     const valid = validTournamentMatches([
-      ...sequence("WWWL", "2026-11-23T10:00", { champ: "Ahri" }), // 3V, 75 %
-      ...sequence("WWW", "2026-11-24T10:00", { champ: "Zed" }), // 3V, 100 %
-      ...sequence("WW", "2026-11-25T10:00", { champ: "Lux" }),
+      ...champGames(60, 40, "Ahri"), // 40 V, 66,7 %
+      ...champGames(50, 40, "Zed"), // 40 V, 80 % → mejor
+      ...champGames(49, 45, "Lux"), // más victorias, pero solo 49 partidas: no cumple
+      ...champGames(120, 30, "Jinx"), // el más jugado, menos victorias
     ])
     expect(bestSpecialistChampion(valid)?.championName).toBe("Zed")
   })
 
+  it("límites exactos: 49 partidas con el campeón no opta; 50 y 51 sí", () => {
+    const ps = players([
+      { alias: "P49", matches: champGames(49, 49, "Ahri") },
+      { alias: "P50", matches: champGames(50, 20, "Zed") },
+      { alias: "P51", matches: champGames(51, 21, "Lux") },
+    ])
+    expect(order(rankSpecialist(ps))).toEqual(["P51", "P50"])
+    expect(ps.find((p) => p.alias === "P49")?.specialistPending).toMatchObject({ championName: "Ahri", games: 49, wins: 49, remaining: 1 })
+    expect(ps.find((p) => p.alias === "P50")?.specialistPending).toBeNull()
+  })
+
+  it("más de 50 partidas en total pero menos de 50 con cada campeón: no opta", () => {
+    const ps = players([{ alias: "Variado", matches: [...champGames(45, 30, "Ahri"), ...champGames(40, 30, "Zed"), ...champGames(30, 20, "Lux")] }])
+    expect(ps[0].games).toBe(115)
+    expect(ps[0].specialist).toBeNull()
+    expect(ps[0].specialistPending).toMatchObject({ championName: "Ahri", remaining: 5 })
+    expect(rankSpecialist(ps)).toHaveLength(0)
+  })
+
   it("clasificación general con los mismos criterios, posiciones compartidas y diferencia en victorias", () => {
     const ps = players([
-      { alias: "MasVictorias", matches: sequence("WWWWLL", "2026-11-23T10:00", { champ: "Ahri" }) }, // 4V 66 %
-      { alias: "MejorWR", matches: sequence("WWW", "2026-11-23T10:00", { champ: "Zed" }) }, // 3V 100 %
-      { alias: "PeorWR", matches: sequence("WWWL", "2026-11-23T10:00", { champ: "Lux" }) }, // 3V 75 %
-      { alias: "MejorKDA", matches: sequence("WWL", "2026-11-23T10:00", { champ: "Jinx", k: 10, d: 1, a: 5 }) }, // 2V 66 % KDA 15
-      { alias: "PeorKDA", matches: sequence("WWL", "2026-11-23T10:00", { champ: "Jinx", k: 2, d: 2, a: 2 }) }, // 2V 66 % KDA 2
-      { alias: "EmpateTotalA", matches: sequence("WL", "2026-11-23T10:00", { champ: "Ezreal" }) },
-      { alias: "EmpateTotalB", matches: sequence("WL", "2026-11-23T10:00", { champ: "Ezreal" }) },
+      { alias: "MasVictorias", matches: champGames(60, 40, "Ahri") }, // 40 V
+      { alias: "MejorWR", matches: champGames(50, 39, "Zed") }, // 39 V, 78 %
+      { alias: "PeorWR", matches: champGames(60, 39, "Lux") }, // 39 V, 65 %
+      { alias: "MejorKDA", matches: champGames(60, 30, "Jinx", { k: 10, d: 1, a: 5 }) },
+      { alias: "PeorKDA", matches: champGames(60, 30, "Jinx", { k: 2, d: 2, a: 2 }) },
+      { alias: "EmpateTotalA", matches: champGames(50, 20, "Ezreal") },
+      { alias: "EmpateTotalB", matches: champGames(50, 20, "Ezreal") },
+      { alias: "Pocas", matches: champGames(49, 45, "Ahri") },
       { alias: "SinPartidas", matches: [] },
     ])
     const standings = rankSpecialist(ps)
@@ -88,12 +109,15 @@ describe("Especialista (RF-66)", () => {
     expect(standings.filter((s) => s.tied).map((s) => s.alias)).toEqual(["EmpateTotalA", "EmpateTotalB"])
   })
 
-  it("partidas recuperadas retroactivamente cambian el resultado al recalcular", () => {
-    const base = sequence("WWW", "2026-11-23T10:00", { champ: "Ahri" })
-    const rival = sequence("WWWW", "2026-11-23T10:00", { champ: "Zed" })
+  it("partidas recuperadas retroactivamente cambian el resultado al recalcular (incluido cruzar el mínimo)", () => {
+    const base = champGames(50, 30, "Ahri")
+    const rival = champGames(50, 31, "Zed")
     expect(order(rankSpecialist(players([{ alias: "A", matches: base }, { alias: "B", matches: rival }])))).toEqual(["B", "A"])
-    const recovered = sequence("WW", "2026-11-24T10:00", { champ: "Ahri" })
+    const recovered = champGames(2, 2, "Ahri", { fromDay: 7 })
     expect(order(rankSpecialist(players([{ alias: "A", matches: [...base, ...recovered] }, { alias: "B", matches: rival }])))).toEqual(["A", "B"])
+    const almost = champGames(49, 49, "Ahri")
+    expect(order(rankSpecialist(players([{ alias: "C", matches: almost }])))).toEqual([])
+    expect(order(rankSpecialist(players([{ alias: "C", matches: [...almost, ...champGames(1, 0, "Ahri", { fromDay: 7 })] }])))).toEqual(["C"])
   })
 })
 
@@ -247,15 +271,15 @@ describe("El Constante (RF-72)", () => {
     expect(ps.find((p) => p.alias === "Descalif")?.constantDays).toBe(3)
   })
 
-  it("un sorteo registrado solo se muestra si su ganador está entre los empatados actuales", () => {
+  it("RF-122: entrega los registros administrativos; su validez se decide en prizeAllocation", () => {
     const rows = [
       ...toChallengeRows({ alias: "A", gameName: "a" }, sequence("WWW", "2026-11-23T10:00")),
       ...toChallengeRows({ alias: "B", gameName: "b" }, sequence("WWW", "2026-11-24T10:00")),
-      ...toChallengeRows({ alias: "C", gameName: "c" }, sequence("W", "2026-11-24T10:00")),
     ]
-    const draw = (winnerKey: string) => ({ category: "constant", candidates: [], winnerKey, method: "m", verification: "v", drawnAt: "2026-12-02T00:00:00.000Z" })
-    expect(buildChallenges(rows, { cfg: TEST_EVENT, nowMs: AFTER_END, constantDraw: draw(riotIdKey("b", "TST")) }).constantDraw?.winnerKey).toBe("b#tst")
-    expect(buildChallenges(rows, { cfg: TEST_EVENT, nowMs: AFTER_END, constantDraw: draw(riotIdKey("c", "TST")) }).constantDraw).toBeNull()
+    const rec = (category: string, winnerKey: string) => ({ category, candidates: [], winnerKey, method: "m", verification: "v", drawnAt: "2026-12-02T00:00:00.000Z" })
+    const built = buildChallenges(rows, { cfg: TEST_EVENT, nowMs: AFTER_END, records: [rec("constant", "b#tst"), rec("champion", "a#tst")] })
+    expect(built.constantDraw?.winnerKey).toBe("b#tst")
+    expect(built.resolutions).toEqual({ champion: expect.objectContaining({ winnerKey: "a#tst" }), perseverance: null })
   })
 })
 
@@ -263,7 +287,10 @@ describe("respuesta completa", () => {
   it("expone las seis clasificaciones y el mínimo oficial de KDA", () => {
     const res = buildChallenges(toChallengeRows({ alias: "A", gameName: "a" }, sequence("WWL", "2026-11-24T10:00")), { cfg: TEST_EVENT, nowMs: DURING })
     expect(res.kdaMinGames).toBe(101)
-    expect(res.specialist).toHaveLength(1)
+    // RF-116: con 3 partidas nadie llega a las 50 con un campeón.
+    expect(res.specialistMinGames).toBe(50)
+    expect(res.specialist).toHaveLength(0)
+    expect(res.specialistPending[0]).toMatchObject({ alias: "A", games: 3, remaining: 47 })
     expect(res.streak).toHaveLength(1)
     expect(res.kda).toHaveLength(0)
     expect(res.kdaPending[0]).toMatchObject({ alias: "A", remaining: 98 })

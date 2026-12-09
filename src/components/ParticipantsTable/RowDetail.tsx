@@ -107,7 +107,7 @@ export default function RowDetail({ gameName, tagLine }: Props) {
           className={`row-detail-tab${tab === "stats" ? " active" : ""}`}
           onClick={() => setTab("stats")}
         >
-          Stats & Elo
+          Estadísticas y Elo
         </button>
       </div>
 

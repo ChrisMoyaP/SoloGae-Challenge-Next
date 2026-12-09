@@ -16,6 +16,8 @@ export default function InfoTooltip({ label, title, children }: { label: string;
   const buttonRef = useRef<HTMLButtonElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Evita que devolver el foco al botón tras Escape vuelva a abrir el tooltip (RF-112). */
+  const skipFocusOpen = useRef(false)
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null)
@@ -64,7 +66,9 @@ export default function InfoTooltip({ label, title, children }: { label: string;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         close()
+        skipFocusOpen.current = true
         buttonRef.current?.focus()
+        skipFocusOpen.current = false
       }
     }
     const onPointer = (e: PointerEvent) => {
@@ -97,7 +101,7 @@ export default function InfoTooltip({ label, title, children }: { label: string;
         aria-describedby={open ? id : undefined}
         onMouseEnter={() => { cancelClose(); setOpen(true) }}
         onMouseLeave={softClose}
-        onFocus={() => setOpen(true)}
+        onFocus={() => { if (!skipFocusOpen.current) setOpen(true) }}
         onBlur={() => { if (!pinned) setOpen(false) }}
         onClick={() => {
           cancelClose()

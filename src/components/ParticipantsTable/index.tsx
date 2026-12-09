@@ -323,7 +323,7 @@ const ParticipantsTable = ({
               </th>
               <th>Racha</th>
               <th>Twitch</th>
-              <th>Stats</th>
+              <th>Enlaces</th>
             </tr>
           </thead>
           {!loading && (
@@ -545,7 +545,7 @@ const ParticipantsTable = ({
                             className={`twitch-pill ${item.online ? "online" : "offline"}`}
                           >
                             <span className="twitch-dot" />
-                            {item.online ? "En vivo" : "Offline"}
+                            {item.online ? "En vivo" : "Desconectado"}
                           </a>
                         ) : (
                           <span style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
@@ -554,7 +554,7 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="Stats">
+                      <td data-label="Enlaces">
                         <div className="row-actions-cell">
                           <Link
                             href={playerHref}

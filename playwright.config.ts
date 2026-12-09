@@ -31,6 +31,11 @@ export const E2E_SERVER_ENV: Record<string, string> = {
   TWITCH_CLIENT_SECRET: "e2e-mock-client-secret",
   SNAPSHOT_SECRET: "e2e-mock-snapshot-secret",
   CRON_SECRET: "e2e-mock-cron-secret",
+  // RF-104: sin envío de correos en E2E aunque .env.local tuviera configuración real.
+  CONTACT_ENABLED: "false",
+  CONTACT_TO_EMAIL: "",
+  CONTACT_FROM_EMAIL: "",
+  RESEND_API_KEY: "",
   NEXT_PUBLIC_EVENT_NAME: "SoloGae E2E",
   NEXT_PUBLIC_EVENT_START: "2026-11-23T00:00:00-03:00",
   NEXT_PUBLIC_EVENT_END: "2026-12-01T00:00:00-03:00",

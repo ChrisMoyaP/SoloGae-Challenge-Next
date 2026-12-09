@@ -219,9 +219,30 @@ export function formatCalendarDayMonth(isoDate: string): string {
   return m && d ? `${d} ${MONTHS_ES[m - 1]}` : isoDate
 }
 
-/** "23 nov. 2026 – 30 nov. 2026 23:59:59" (fin = último instante incluido). */
+const MONTHS_LONG_ES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]
+
+/** RF-111 — "15 de enero de 2027" para una fecha calendario YYYY-MM-DD (sin conversión de zona). */
+export function formatCalendarLongDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number)
+  return y && m && d ? `${d} de ${MONTHS_LONG_ES[m - 1]} de ${y}` : isoDate
+}
+
+/** RF-111 — "15 de febrero de 2027, 23:59 h" en la zona del torneo (sin segundos). */
+export function formatEventLongDateTime(date: Date | number): string {
+  const p = getZonedParts(typeof date === "number" ? new Date(date) : date)
+  return `${p.day} de ${MONTHS_LONG_ES[p.month - 1]} de ${p.year}, ${pad2(p.hour)}:${pad2(p.minute)} h`
+}
+
+/**
+ * "23 nov. 2026 – 30 nov. 2026, 23:59 h" (fin = último instante incluido).
+ * RF-111: sin segundos (solo presentación; el intervalo [START, END) no cambia).
+ */
 export function formatEventRange(cfg: EventConfig): string {
-  return `${formatEventDate(cfg.start)} – ${formatEventDateTime(getEventLastInstant(cfg))}`
+  const last = getEventLastInstant(cfg)
+  return `${formatEventDate(cfg.start)} – ${formatEventDate(last)}, ${formatEventTime(last)} h`
 }
 
 /**

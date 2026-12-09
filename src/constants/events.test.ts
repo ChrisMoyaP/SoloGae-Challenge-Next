@@ -11,6 +11,8 @@ import {
   formatEventTime,
   formatEventDateTime,
   formatEventRange,
+  formatCalendarLongDate,
+  formatEventLongDateTime,
   getEventConfig,
   getEventLastInstant,
   getEventPhase,
@@ -135,7 +137,8 @@ describe("formato en America/Santiago", () => {
 
   it("muestra el término como 30 nov. 23:59:59 y no como 1 dic.", () => {
     expect(formatEventDateTime(getEventLastInstant(cfg))).toBe("30 nov. 2026 23:59:59")
-    expect(formatEventRange(cfg)).toBe("23 nov. 2026 – 30 nov. 2026 23:59:59")
+    // RF-111: el rango visible omite los segundos (el último instante incluido sigue siendo 23:59:59).
+    expect(formatEventRange(cfg)).toBe("23 nov. 2026 – 30 nov. 2026, 23:59 h")
   })
 
   it("no depende de la zona horaria del proceso (instante UTC de madrugada)", () => {
@@ -150,7 +153,7 @@ describe("formato en America/Santiago", () => {
     expect(getEventSnapshotDateRange(cfg)).toEqual({ from: "2026-11-23", to: "2026-11-30" })
     const jan = parseEventConfig({ name: "SoloGae 2", start: "2027-01-01T00:00:00-03:00", end: "2027-02-01T00:00:00-03:00" })
     expect(getEventSnapshotDateRange(jan)).toEqual({ from: "2027-01-01", to: "2027-01-31" })
-    expect(formatEventRange(jan)).toBe("1 ene. 2027 – 31 ene. 2027 23:59:59")
+    expect(formatEventRange(jan)).toBe("1 ene. 2027 – 31 ene. 2027, 23:59 h")
   })
 })
 
@@ -196,5 +199,19 @@ describe("RF-80 — ventana de 7 días de la predicción", () => {
   it("aritmética de calendario estable con cambio de mes y de año", () => {
     expect(addCalendarDays("2027-01-03", -6)).toBe("2026-12-28")
     expect(addCalendarDays("2024-03-01", -1)).toBe("2024-02-29")
+  })
+})
+
+describe("RF-111 — fechas legibles sin segundos", () => {
+  it("formatCalendarLongDate escribe el mes completo sin convertir zonas", () => {
+    expect(formatCalendarLongDate("2027-01-15")).toBe("15 de enero de 2027")
+    expect(formatCalendarLongDate("2027-02-15")).toBe("15 de febrero de 2027")
+    expect(formatCalendarLongDate("no-fecha")).toBe("no-fecha")
+  })
+
+  it("formatEventLongDateTime usa la hora de Chile y omite los segundos", () => {
+    // 2027-02-16T02:59:59Z = 15 feb 23:59:59 en Chile (UTC-3, horario de verano).
+    expect(formatEventLongDateTime(new Date("2027-02-16T02:59:59Z"))).toBe("15 de febrero de 2027, 23:59 h")
+    expect(formatEventLongDateTime(Date.UTC(2027, 0, 15, 3, 0, 0))).toBe("15 de enero de 2027, 00:00 h")
   })
 })

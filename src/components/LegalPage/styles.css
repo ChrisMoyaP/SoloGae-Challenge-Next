@@ -102,3 +102,87 @@
     padding: 1.6rem 1.35rem;
   }
 }
+
+/* ── RF-107: índice de navegación ── */
+.sg-legal-toc {
+  margin: 0 0 1.75rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(13, 16, 24, 0.55);
+}
+
+.sg-legal .sg-legal-toc-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sg-legal-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.3rem 1.25rem;
+}
+
+.sg-legal-toc li + li {
+  margin-top: 0;
+}
+
+.sg-legal-toc a {
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+
+.sg-legal-toc a:hover,
+.sg-legal-toc a:focus-visible {
+  text-decoration: underline;
+}
+
+/* Tablas en móvil: celdas más compactas */
+@media (max-width: 560px) {
+  .sg-legal-table {
+    font-size: 0.8rem;
+  }
+
+  .sg-legal-table th,
+  .sg-legal-table td {
+    padding: 0.45rem 0.5rem;
+  }
+}
+
+.sg-legal-formula {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  background: var(--bg3);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-size: 0.95rem;
+  color: var(--ivory);
+}
+
+.sg-legal-table th[scope="row"] {
+  width: 38%;
+  white-space: nowrap;
+}
+
+@media (min-width: 720px) {
+  .sg-legal ul.sg-legal-columns {
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .sg-legal ul.sg-legal-columns li {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 560px) {
+  .sg-legal-table th[scope="row"] {
+    white-space: normal;
+  }
+}

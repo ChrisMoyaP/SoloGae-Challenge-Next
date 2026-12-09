@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import FallbackImage from "@/components/FallbackImage"
 import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
 import {
@@ -14,22 +14,52 @@ import {
 import { buildPlayerUrl } from "@/utils/playerUrl"
 import SleepingTv from "./SleepingTv"
 import "./styles.css"
+import { RealStreamNotice } from "@/components/DataSourceNotice"
+import { DATA_SOURCE_NOTICES } from "@/constants/dataSource"
 
 export const STREAMS_EMPTY_TITLE = "No hay participantes en directo"
 export const STREAMS_EMPTY_TEXT = "Cuando un participante comience a transmitir, podrás ver su stream aquí."
 export const STREAMS_ERROR_TEXT = "No se pudo comprobar el estado de los streams."
+
+/** Icono "expandir" (Modo Cine). */
+function ExpandIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** Icono "contraer" (Modo Normal). */
+function ContractIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
 /**
  * RF-73 / RF-74 — Transmisiones en directo en el banner de Inicio.
  * Escritorio: reproductor (~60 %) · lista en directo (~15 %) · información (~25 %).
  * Un único reproductor oficial de Twitch (silenciado); cambiar de stream solo cambia el
  * canal del iframe, sin recargar la página.
+ *
+ * RF-132 — Modo Cine: el MISMO iframe pasa a ancho completo (16:9) y la lista y la información
+ * quedan debajo, en horizontal. Es solo un cambio de clases CSS sobre el mismo árbol: el
+ * reproductor no se vuelve a montar ni se hacen consultas adicionales a Twitch. Sin streams
+ * no hay botones, y si termina el último stream se vuelve al modo normal.
  */
 export default function HomeStreams() {
   const live = useTwitchLiveQuery()
   const [selected, setSelected] = useState<string | null>(null)
   const [host, setHost] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState<number | null>(null)
+  const [cinema, setCinema] = useState(false)
+  /** Mueve el foco al botón opuesto solo cuando el cambio lo hizo la persona (accesibilidad). */
+  const focusToggle = useRef(false)
+  const cinemaBtn = useRef<HTMLButtonElement>(null)
+  const normalBtn = useRef<HTMLButtonElement>(null)
 
   // Valores de navegador fijados al montar (evita diferencias entre servidor y cliente).
   useEffect(() => {
@@ -42,6 +72,21 @@ export default function HomeStreams() {
 
   const streams = useMemo(() => live.data?.streamers ?? [], [live.data])
   const current = resolveSelectedStream(streams, selected)
+  const hasCurrent = current !== null
+
+  // Sin streams (terminó el último): se vuelve al modo normal.
+  useEffect(() => {
+    if (!hasCurrent) setCinema(false)
+  }, [hasCurrent])
+  useEffect(() => {
+    if (!focusToggle.current) return
+    focusToggle.current = false
+    ;(cinema ? normalBtn : cinemaBtn).current?.focus()
+  }, [cinema])
+  const toggleCinema = (on: boolean) => {
+    focusToggle.current = true
+    setCinema(on)
+  }
   const failed = live.isError || live.data?.status === "error"
   const parents = useMemo(
     () => (host ? twitchParentDomains(host, process.env.NEXT_PUBLIC_TWITCH_PARENT_DOMAINS) : []),
@@ -81,7 +126,13 @@ export default function HomeStreams() {
   const duration = nowMs !== null ? formatLiveDuration(current.startedAt, nowMs) : null
 
   return (
-    <div className="hs" data-testid="home-streams" data-state="live" data-count={streams.length}>
+    <div
+      className={cinema ? "hs hs-cinema" : "hs"}
+      data-testid="home-streams"
+      data-state="live"
+      data-count={streams.length}
+      data-mode={cinema ? "cinema" : "normal"}
+    >
       <div className="hs-player">
         {parents.length > 0 && (
           <iframe
@@ -94,6 +145,7 @@ export default function HomeStreams() {
             data-channel={current.username}
           />
         )}
+        <RealStreamNotice show={DATA_SOURCE_NOTICES.realStreamWithSimulatedStats} className="hs-source-notice" />
       </div>
 
       <nav className="hs-list" aria-label="Participantes en directo">
@@ -158,6 +210,31 @@ export default function HomeStreams() {
         </div>
         {failed && <p className="hs-stale">{STREAMS_ERROR_TEXT} Se muestran los últimos datos disponibles.</p>}
       </aside>
+
+      {/* Los botones van después del reproductor para no alterar su posición en el árbol. */}
+      {cinema ? (
+        <button
+          ref={normalBtn}
+          type="button"
+          className="hs-mode-btn hs-mode-normal"
+          onClick={() => toggleCinema(false)}
+          aria-label="Volver al modo normal"
+          data-testid="hs-normal-mode"
+        >
+          <ContractIcon /> Modo Normal
+        </button>
+      ) : (
+        <button
+          ref={cinemaBtn}
+          type="button"
+          className="hs-mode-btn hs-mode-cinema"
+          onClick={() => toggleCinema(true)}
+          aria-label="Activar modo cine: reproductor a ancho completo"
+          data-testid="hs-cinema-mode"
+        >
+          <ExpandIcon /> Modo Cine
+        </button>
+      )}
     </div>
   )
 }
