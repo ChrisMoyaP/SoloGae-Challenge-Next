@@ -49,7 +49,11 @@ test.describe("REQ-RF-19 desafíos y premios", () => {
     await expect(page.locator('[data-category="streak"] .chl-board li')).not.toHaveCount(0)
     // Ciclo 2: las seis categorías están definidas (sin "por anunciar" ni "criterio por confirmar").
     await expect(page.locator('[data-category="specialist"] .chl-board li')).not.toHaveCount(0)
-    await expect(page.locator('[data-category="perseverance"]')).toContainText("$15.000")
+    // Ciclo 5 (RF-118/RF-119): con 5 participantes, quienes superan 100 partidas ya ganaron otra
+    // categoría; Perseverancia queda sin ganador y su monto se redistribuye a Racha, OTP y KDA.
+    await expect(page.locator('[data-category="perseverance"]')).toContainText("Sin ganador")
+    await expect(page.getByTestId("prize-redistribution")).toBeVisible()
+    await expect(page.getByTestId("prize-redistributed").first()).toContainText("redistribuido")
     await expect(page.locator('[data-category="constant"]')).toContainText("$15.000")
     await expect(page.getByText(/por anunciar|criterio por confirmar/i)).toHaveCount(0)
 
@@ -70,7 +74,7 @@ test.describe("REQ-RF-19 desafíos y premios", () => {
 
   test("estado sin información: pozo sin participantes", async ({ page, mockApi, evidence, errorLog }) => {
     mockApi("/api/leaderboard", [])
-    mockApi("/api/challenges", { generatedAt: "", kdaMinGames: 101, players: [], specialist: [], streak: [], kda: [], kdaPending: [], constant: [], constantDraw: null, constantDays: { elapsed: 0, remaining: 8, total: 8 } })
+    mockApi("/api/challenges", { generatedAt: "", kdaMinGames: 101, players: [], specialist: [], streak: [], kda: [], kdaPending: [], specialistMinGames: 50, specialistPending: [], constant: [], constantDraw: null, resolutions: { champion: null, perseverance: null }, constantDays: { elapsed: 0, remaining: 8, total: 8 } })
     await page.goto("/stats")
     await expect(page.getByText("Aún no hay participantes considerados para calcular el pozo.")).toBeVisible()
     await expect(page.locator('[data-category="streak"]')).toContainText("Aún no hay partidas válidas")

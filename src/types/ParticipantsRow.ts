@@ -1,4 +1,4 @@
-import type { RiotPlayer } from "./RiotPlayer"
+import type { PublicRiotPlayer } from "./RiotPlayer"
 
 export type ParticipantRow = {
   base: {
@@ -13,7 +13,8 @@ export type ParticipantRow = {
     /** Derecho a premios (RF-71/RF-92). Ausente antes de la migración → true. */
     prizeEligible?: boolean
   }
-  data: RiotPlayer
+  /** RF-109: sin PUUID. */
+  data: PublicRiotPlayer
   online: boolean
   lpToday: number | null
   role: string | null

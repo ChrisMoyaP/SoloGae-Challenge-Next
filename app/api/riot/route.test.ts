@@ -55,7 +55,8 @@ describe("GET /api/riot", () => {
     const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
     expect(response.status).toBe(200)
     const body = await response.json()
-    expect(body).toEqual({ puuid: "", riotId: "Nico#LAS", soloQ: null })
+    // RF-109: la respuesta pública ya no incluye el PUUID.
+    expect(body).toEqual({ riotId: "Nico#LAS", soloQ: null })
   })
 
   it("devuelve los datos de soloQ cuando el jugador existe y tiene entrada ranked", async () => {
@@ -78,8 +79,8 @@ describe("GET /api/riot", () => {
     const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
     expect(response.status).toBe(200)
     const body = await response.json()
+    // RF-109: la respuesta pública ya no incluye el PUUID.
     expect(body).toEqual({
-      puuid: "puuid-1",
       riotId: "Nico#LAS",
       soloQ: { tier: "PLATINUM", rank: "III", lp: 33, wins: 20, losses: 15 },
     })
@@ -108,6 +109,7 @@ describe("GET /api/riot", () => {
     const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
     expect(response.status).toBe(429)
     const body = await response.json()
-    expect(body.error).toMatch(/Rate limit/)
+    // RF-110: mensaje en español.
+    expect(body.error).toMatch(/Riot limitó temporalmente las consultas/)
   })
 })

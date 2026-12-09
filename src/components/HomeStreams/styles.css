@@ -214,3 +214,71 @@
   .hs-tv { width: 140px; }
   .hs-info-name { font-size: 1.25rem; }
 }
+
+/* RF-113 — aviso de transmisión real sobre el reproductor (solo DEMO; apagado en esta rama) */
+.hs-source-notice {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ═════════ RF-132 — Modo Cine ═════════ */
+.hs-mode-btn {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--ivory);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.hs-mode-btn:hover { border-color: var(--teal); }
+.hs-mode-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+/* Modo normal: arriba a la derecha del módulo (sobre la columna de información, no sobre el video). */
+.hs-mode-cinema { top: 0; right: 0; }
+/* Modo cine: abajo a la derecha del módulo. */
+.hs-mode-normal { bottom: 0; right: 0; }
+
+/* Deja espacio al botón para que no tape la información. */
+.hs:not(.hs-cinema) .hs-info { padding-top: 2.2rem; }
+
+.hs.hs-cinema {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  padding-bottom: 2.6rem; /* espacio para "Modo Normal" */
+}
+.hs-cinema .hs-player { grid-column: 1 / -1; }
+.hs-cinema .hs-list ul {
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-height: none;
+  padding-bottom: 0.25rem;
+}
+.hs-cinema .hs-list li { flex: 0 0 auto; max-width: 220px; }
+.hs-cinema .hs-info-actions { margin-top: 0.25rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-mode-btn { transition: none; }
+}
+
+/* Tableta y móvil: el reproductor ocupa la parte superior; el botón "Modo Cine" va en su propia
+   fila, arriba a la derecha, sin tapar el video. */
+@media (max-width: 1024px) {
+  .hs:not(.hs-cinema) .hs-info { padding-top: 0.4rem; }
+  .hs-mode-cinema { position: static; justify-self: end; grid-row: 1; grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .hs.hs-cinema { grid-template-columns: minmax(0, 1fr); }
+  .hs-cinema .hs-list li { max-width: 70%; }
+}

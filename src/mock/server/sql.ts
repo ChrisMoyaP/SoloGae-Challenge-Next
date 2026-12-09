@@ -162,12 +162,11 @@ const HANDLERS: Handler[] = [
 
   // ── Desafíos (RF-66/67/68/69).
   {
-    name: "sorteo-constante",
-    test: has("FROM prize_draws WHERE category = 'constant' AND event_key = ?"),
+    name: "registros-premios",
+    test: has("FROM prize_draws WHERE event_key = ? AND category IN ('constant', 'champion', 'perseverance')"),
     run: (w, v) =>
       w.draws
-        .filter((d) => d.category === "constant" && d.eventKey === str(v[0]))
-        .slice(0, 1)
+        .filter((d) => ["constant", "champion", "perseverance"].includes(d.category) && d.eventKey === str(v[0]))
         .map((d) => ({
           category: d.category, candidates: d.candidates, winner_game_name: d.winnerGameName,
           winner_tag_line: d.winnerTagLine, method: d.method, verification: d.verification, drawn_at: d.drawnAt,
@@ -180,7 +179,7 @@ const HANDLERS: Handler[] = [
       const inWindow = windowMatches(w, v[0], v[1])
       const rows: Row[] = []
       const base = (p: MockParticipant) => ({
-        alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, twitch_username: p.twitchUsername,
+        participant_id: p.id, alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, twitch_username: p.twitchUsername,
         region: p.region, competition_status: p.competitionStatus, prize_eligible: p.prizeEligible ? "true" : "false",
       })
       const withMatches = new Set(inWindow.map((x) => x.p.id))
@@ -211,6 +210,15 @@ const HANDLERS: Handler[] = [
         })),
   },
 
+  // ── Suspensiones (RF-123): solo periodos, nunca el motivo.
+  {
+    name: "suspensiones",
+    test: has("SELECT participant_id, starts_at, ends_at FROM participant_sanctions WHERE kind = 'suspension' AND starts_at IS NOT NULL"),
+    run: (w) =>
+      w.sanctions
+        .filter((s) => s.kind === "suspension" && s.startsAt)
+        .map((s) => ({ participant_id: s.participantId, starts_at: s.startsAt, ends_at: s.endsAt })),
+  },
   // ── Sincronización individual (RF-75): estados simulados reproducibles.
   {
     name: "sincronizacion-participante",

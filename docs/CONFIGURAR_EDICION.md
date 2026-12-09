@@ -19,20 +19,19 @@ Toda la información de la edición está centralizada. Ningún componente debe 
 
 Las variables `NEXT_PUBLIC_*` se incrustan en el build: cambiarlas en Vercel **requiere redeploy**.
 
-## 2. Datos confirmados de SoloGae 2
+## 2. Datos confirmados de SoloGae 2 (ciclo 5, RF-115)
 
 - Nombre: SoloGae 2
-- Inicio: 15 de enero de 2027 · Fin: 15 de febrero de 2027
-- Inscripción: $15.000 CLP · Recolección de pagos desde el 10 de enero de 2027
-
-**Pendiente de definición (no se inventó):**
-- Hora exacta de inicio y de cierre.
-- Si el 15 de febrero está **incluido** en el torneo. El fin es exclusivo, así que:
-  - Si se incluye el 15-feb completo: `NEXT_PUBLIC_EVENT_END=2027-02-16T00:00:00-03:00`.
-  - Si el torneo termina al empezar el 15-feb: `NEXT_PUBLIC_EVENT_END=2027-02-15T00:00:00-03:00`.
+- Inicio: **15 de enero de 2027, 00:00** (hora de Chile).
+- Último día incluido: **15 de febrero de 2027** (hasta las 23:59:59).
+- Fin exclusivo: **16 de febrero de 2027, 00:00**. Total: **32 días**.
+- Inscripción: $15.000 CLP · Recolección de pagos desde el 10 de enero de 2027.
 - En enero y febrero Chile continental está en horario de verano (UTC−3), por eso el offset es `-03:00`.
+- Constante de referencia en el código: `OFFICIAL_EVENT_PERIOD` (`src/constants/edition.ts`), con pruebas
+  en `src/constants/officialPeriod.test.ts`.
 
-Ejemplo **provisional** (confirmar la hora antes de usarlo):
+Valores **definitivos** para configurar en Vercel (acción manual de la organización; este ciclo no
+modificó Vercel, `.env.local` ni `.env.example`):
 
 ```env
 NEXT_PUBLIC_EVENT_NAME="SoloGae 2"
@@ -40,11 +39,11 @@ NEXT_PUBLIC_EVENT_START=2027-01-15T00:00:00-03:00
 NEXT_PUBLIC_EVENT_END=2027-02-16T00:00:00-03:00
 ```
 
-> El periodo de pruebas actual (noviembre de 2026) se mantiene. No se cambiaron `.env.local`, `.env.example` ni datos en Neon.
+> El periodo de pruebas actual (noviembre de 2026) se mantiene en los entornos de prueba.
 
 ## 3. Procedimiento para una nueva edición
 
-1. Definir nombre, fechas (con hora y si el último día se incluye) e inscripción.
+1. Definir nombre, fechas (con hora; recordar que el fin es exclusivo) e inscripción.
 2. Actualizar `src/constants/edition.ts` (número, `ENTRY_FEE_CLP`, `ANNOUNCED_DATES`).
 3. Revisar `src/constants/prizes.ts` (categorías, estados y reglas de asignación).
 4. Configurar en Vercel `NEXT_PUBLIC_EVENT_NAME`, `NEXT_PUBLIC_EVENT_START` y `NEXT_PUBLIC_EVENT_END` (y, si aplica, `NEXT_PUBLIC_PRIZE_*`).
@@ -52,12 +51,19 @@ NEXT_PUBLIC_EVENT_END=2027-02-16T00:00:00-03:00
 6. Redeploy. Las claves de caché incluyen el periodo, así que los datos de ediciones anteriores no se mezclan.
 7. Verificar: `pnpm validate` y revisar `/`, `/ranking` y `/stats`.
 
-## 4. Categorías de premios (ciclo 2)
+## 4. Categorías de premios
 
 Las seis categorías están definidas y activas (`src/constants/prizes.ts`): Campeón general (50 %),
 Perseverancia ($15.000), El Constante ($15.000) y Especialista, Mejor KDA y Mejor Racha (un tercio
-cada una del restante). Los criterios están en el reglamento (`/reglamento`) y su cálculo en
-`src/lib/challenges.ts` (funciones puras con pruebas).
+cada una del restante). Los criterios están en el reglamento (`/reglamento`). Las clasificaciones se
+calculan en `src/lib/challenges.ts`; los **ganadores y montos finales** (exclusiones, desempate del
+campeón, redistribución y premios compartidos) en una única función central,
+`src/lib/prizeAllocation.ts` (ciclo 5), que la interfaz usa mediante `usePrizeAllocation`.
+
+Resoluciones administrativas de empates persistentes (Campeón general y Perseverancia): se registran
+a mano, al cierre, con `recordAdministrativeResolution` (`scripts/admin/draw-record.mjs`) en la tabla
+`prize_draws`. El sorteo de El Constante sigue en `scripts/admin/constant-draw.mjs` y debe hacerse sobre
+los **candidatos definitivos** que muestra el sitio (después de las exclusiones).
 
 Para cambiar un criterio se requiere decisión de la administración: modificar la función pura,
 sus pruebas, el reglamento y el texto de la tarjeta en `src/components/Challenges`.

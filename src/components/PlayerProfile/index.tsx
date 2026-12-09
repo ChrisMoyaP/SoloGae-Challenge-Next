@@ -33,6 +33,8 @@ const PlayerChallengeProgress = dynamic(
 )
 import { usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
 import { formatEventDate, getEventConfig } from "@/constants/events"
+import { SimulatedStatsNotice } from "@/components/DataSourceNotice"
+import { DATA_SOURCE_NOTICES } from "@/constants/dataSource"
 
 const TrendChart = dynamic(() => import("./TrendChart"), {
   ssr: false,
@@ -336,6 +338,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
               </div>
 
               <div className="sg-prof-identity">
+                <SimulatedStatsNotice show={DATA_SOURCE_NOTICES.simulatedStats} />
                 <div className="sg-prof-name-row">
                   <h1 className="sg-prof-title">{data.alias || gameName}</h1>
                   <span className="sg-prof-tag">
@@ -854,9 +857,9 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                                 <div className="team-title blue">
                                   Equipo Azul
                                 </div>
-                                {blueTeam.map((p) => (
+                                {blueTeam.map((p, i) => (
                                   <div
-                                    key={p.puuid}
+                                    key={`${p.championName}-${i}`}
                                     className={`team-player ${p.championName === m.championName ? "is-me" : ""}`}
                                   >
                                     <FallbackImage
@@ -872,9 +875,9 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                                 <div className="team-title red">
                                   Equipo Rojo
                                 </div>
-                                {redTeam.map((p) => (
+                                {redTeam.map((p, i) => (
                                   <div
-                                    key={p.puuid}
+                                    key={`${p.championName}-${i}`}
                                     className={`team-player ${p.championName === m.championName ? "is-me" : ""}`}
                                   >
                                     <FallbackImage

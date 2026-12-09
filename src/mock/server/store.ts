@@ -16,6 +16,9 @@ import { isDemoMode } from "@/mock/guard"
  */
 export type TwitchMode = "live" | "error" | "loading"
 export type PoolMode = "records" | "estimated" | "custom"
+/** RF-104 — Resultado simulado del formulario de contacto (nunca se envían correos reales). */
+export type ContactMockMode = "success" | "provider_error" | "disabled" | "rate_limited"
+export const CONTACT_MOCK_MODES: readonly ContactMockMode[] = ["success", "provider_error", "disabled", "rate_limited"]
 
 export interface MockState {
   /** Instante simulado en el ancla (ms) y hora real del ancla. */
@@ -26,6 +29,7 @@ export interface MockState {
   apiErrors: boolean
   twitch: { mode: TwitchMode; count: number; ended: string[] }
   pool: { mode: PoolMode; custom: number }
+  contact: { mode: ContactMockMode }
   scenario: string
 }
 
@@ -80,6 +84,7 @@ export function defaultState(data: MockDataset): MockState {
     apiErrors: false,
     twitch: { mode: "live", count: data.streams.filter((s) => s.initiallyLive).length, ended: [] },
     pool: { mode: "records", custom: 16 },
+    contact: { mode: "success" },
     scenario: "Mitad del torneo (día 20, 21:30)",
   }
 }

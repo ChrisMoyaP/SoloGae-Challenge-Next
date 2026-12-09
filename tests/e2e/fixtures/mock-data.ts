@@ -34,7 +34,6 @@ export const MOCK_ALIASES = SEEDS.map((s) => s.alias)
 export const leaderboard: ParticipantRow[] = SEEDS.map((s, i) => ({
   base: { alias: s.alias, gameName: s.alias, tagLine: "E2E", twitch: i === 0 ? "mock_streamer" : "", region: s.region },
   data: {
-    puuid: `mock-puuid-${i}`,
     riotId: `${s.alias}#E2E`,
     soloQ: { tier: s.tier, rank: s.rank, lp: s.lp, wins: s.wins, losses: s.losses },
   },
@@ -241,4 +240,6 @@ export const DEFAULT_API_MOCKS: Record<string, unknown> = {
   "/api/player/history": playerHistory,
   "/api/player": playerProfile,
   "/api/tournament-stats": tournamentStats,
+  // RF-104: por defecto el formulario de contacto está deshabilitado (sin configuración), como en producción.
+  "/api/contact": { enabled: false },
 }

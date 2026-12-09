@@ -494,5 +494,130 @@
     "mainRole": "MIDDLE",
     "mainChampion": null,
     "scenario": "Sin partidas ni clasificación (sin clasificar en Riot)."
+  },
+  {
+    "id": "00000000-0000-4000-8500-00013ebf7aa7",
+    "gameName": "Otp49",
+    "tagLine": "SIM",
+    "alias": "OTP 49",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-x01-84cd7e4d30b64a4ca6d382da7732afcf9c89c876",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2027-01-06T03:00:00.000Z",
+    "startRank": {
+      "tier": "GOLD",
+      "rank": "II",
+      "lp": 40
+    },
+    "seasonRecord": {
+      "wins": 220,
+      "losses": 142
+    },
+    "mainRole": "MIDDLE",
+    "mainChampion": "Yasuo",
+    "scenario": "RF-116: 49 partidas con Yasuo (muchas victorias), pero no llega al mínimo de 50: no opta a Especialista (faltan 1)."
+  },
+  {
+    "id": "00000000-0000-4000-8500-000223c6b551",
+    "gameName": "Otp50",
+    "tagLine": "SIM",
+    "alias": "OTP 50",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-x02-95666c358b4e7be2e1f5c53ac85e51eca916f84b",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2027-01-07T03:00:00.000Z",
+    "startRank": {
+      "tier": "GOLD",
+      "rank": "III",
+      "lp": 20
+    },
+    "seasonRecord": {
+      "wins": 69,
+      "losses": 126
+    },
+    "mainRole": "TOP",
+    "mainChampion": "Yone",
+    "scenario": "RF-116: exactamente 50 partidas con Yone: primera cantidad que opta a Especialista."
+  },
+  {
+    "id": "00000000-0000-4000-8500-00032fd1da52",
+    "gameName": "Otp51",
+    "tagLine": "SIM",
+    "alias": "OTP 51",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA1",
+    "puuid": "sim-puuid-x03-3e1d5c0a7ee2fc593528a970db997861817af796",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2027-01-08T03:00:00.000Z",
+    "startRank": {
+      "tier": "SILVER",
+      "rank": "I",
+      "lp": 60
+    },
+    "seasonRecord": {
+      "wins": 109,
+      "losses": 61
+    },
+    "mainRole": "JUNGLE",
+    "mainChampion": "Sett",
+    "scenario": "RF-116: 51 partidas con Sett: opta a Especialista."
+  },
+  {
+    "id": "00000000-0000-4000-8500-0004ac38de38",
+    "gameName": "Variado130",
+    "tagLine": "SIM",
+    "alias": "Variado 130",
+    "twitchUsername": null,
+    "active": true,
+    "region": "BR1",
+    "puuid": "sim-puuid-x04-bc9aa45587508d41dd5930a0563caa391a1cf8b4",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2027-01-09T03:00:00.000Z",
+    "startRank": {
+      "tier": "SILVER",
+      "rank": "III",
+      "lp": 30
+    },
+    "seasonRecord": {
+      "wins": 174,
+      "losses": 101
+    },
+    "mainRole": "BOTTOM",
+    "mainChampion": null,
+    "scenario": "RF-116: 130 partidas válidas repartidas entre 4 campeones (< 50 con cada uno): no opta a Especialista."
+  },
+  {
+    "id": "00000000-0000-4000-8500-0005e21571c9",
+    "gameName": "SuspensionMultiple",
+    "tagLine": "SIM",
+    "alias": "Suspensión Múltiple",
+    "twitchUsername": null,
+    "active": true,
+    "region": "LA2",
+    "puuid": "sim-puuid-x05-71ab26f76e3d83296809ab8d08697193140656dc",
+    "competitionStatus": "active",
+    "prizeEligible": true,
+    "createdAt": "2027-01-10T03:00:00.000Z",
+    "startRank": {
+      "tier": "PLATINUM",
+      "rank": "II",
+      "lp": 30
+    },
+    "seasonRecord": {
+      "wins": 44,
+      "losses": 172
+    },
+    "mainRole": "UTILITY",
+    "mainChampion": "Leona",
+    "scenario": "RF-123: tres suspensiones (días 8–10 y 9–12 superpuestas, y días 22–23) con partidas antes, durante y después: las partidas suspendidas no cuentan."
   }
 ]

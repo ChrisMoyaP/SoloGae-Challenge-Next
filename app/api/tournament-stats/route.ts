@@ -62,12 +62,13 @@ export async function GET() {
     const withLive = await mapWithConcurrency(
       rows,
       4,
-      async ({ tournamentGames, tournamentWins, ...row }) => {
+      // RF-109: el PUUID se usa para consultar a Riot pero no se incluye en la respuesta.
+      async ({ tournamentGames, tournamentWins, puuid, ...row }) => {
         const wins = tournamentWins
         const losses = tournamentGames - tournamentWins
         const wr = calcWinrate(wins, losses)
         try {
-          const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, row.puuid, resolvePlatform(row.region))
+          const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, puuid, resolvePlatform(row.region))
           const soloQ = riotData.soloQ
 
           if (!soloQ) return { ...row, tier: null, rank: null, lp: 0, wins, losses, wr, rankValue: 0 }

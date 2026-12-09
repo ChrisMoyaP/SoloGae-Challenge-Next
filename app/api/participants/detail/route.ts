@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { calcKda } from "@/utils/kda"
+import { toTeamMembers } from "@/lib/publicDto"
 import { enforceRateLimit } from "@/lib/rateLimit"
 import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
   const tagLine  = searchParams.get("tagLine")  ?? ""
 
   if (!gameName || !tagLine) {
-    return NextResponse.json({ error: "Missing params" }, { status: 400 })
+    return NextResponse.json({ error: "Faltan parámetros" }, { status: 400 })
   }
 
   const cfg = getEventConfig()
@@ -111,9 +112,7 @@ export async function GET(req: NextRequest) {
       damagePerMinute:     m.damage_per_minute,
       keystoneId:          m.keystone_id,
       gameStartTimestamp:  Number(m.game_start_timestamp),
-      participants:        typeof m.participants_json === "string"
-        ? JSON.parse(m.participants_json)
-        : m.participants_json,
+      participants:        toTeamMembers(m.participants_json),
     }))
 
     const s = statsRows[0]

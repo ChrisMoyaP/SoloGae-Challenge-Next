@@ -17,10 +17,14 @@ describe("generador de datos ficticios", () => {
   })
 
   it("cumple los volúmenes pedidos", () => {
-    expect(ds.participants).toHaveLength(20)
+    // 20 perfiles originales + 5 del ciclo 5 (RF-126: Especialista 49/50/51, variado y suspensiones).
+    expect(ds.participants).toHaveLength(25)
     expect(new Set(ds.participants.map((p) => p.region)).size).toBeGreaterThanOrEqual(4)
     expect(ds.matches.length).toBeGreaterThan(3500)
-    expect(ds.snapshots.length).toBeLessThanOrEqual(640)
+    // ≤ 640 instantáneas para los 20 perfiles originales; los 5 del ciclo 5 agregan ≤ 32 cada uno.
+    const original = new Set(ds.participants.slice(0, 20).map((p) => p.id))
+    expect(ds.snapshots.filter((s) => original.has(s.participantId)).length).toBeLessThanOrEqual(640)
+    expect(ds.snapshots.length).toBeLessThanOrEqual(640 + 5 * 32)
     expect(new Set(ds.matches.map((m) => m.championName)).size).toBeGreaterThanOrEqual(60)
     expect(ds.event.days).toBe(32)
     expect(ds.streams.filter((s) => s.initiallyLive)).toHaveLength(3)

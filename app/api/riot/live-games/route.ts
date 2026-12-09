@@ -49,6 +49,7 @@ export async function GET() {
     const champMap = await getChampionMap()
     // Clave plataforma:gameId: los gameId no son únicos entre servidores distintos.
     const gamesById = new Map<string, LiveGame>()
+    const puuidsByGame = new Map<string, string[]>()
 
     await mapWithConcurrency(rows, 4, async (p) => {
       try {
@@ -59,8 +60,9 @@ export async function GET() {
 
         const gameKey = `${platform}:${game.gameId}`
         if (!gamesById.has(gameKey)) {
+          // RF-109: el PUUID solo se usa aquí, en el servidor, para identificar al participante.
+          puuidsByGame.set(gameKey, game.participants.map((sp) => sp.puuid))
           const players: LiveGamePlayer[] = game.participants.map((sp) => ({
-            puuid:         sp.puuid,
             riotId:        sp.riotId ?? null,
             championId:    sp.championId,
             championName:  champMap[sp.championId] ?? "Unknown",
@@ -84,7 +86,8 @@ export async function GET() {
         }
 
         const entry = gamesById.get(gameKey)!
-        const player = entry.players.find((pl) => pl.puuid === p.puuid)
+        const index = p.puuid ? (puuidsByGame.get(gameKey) ?? []).indexOf(p.puuid) : -1
+        const player = index >= 0 ? entry.players[index] : undefined
         if (player) {
           player.isTracked = true
           player.trackedAlias = p.alias

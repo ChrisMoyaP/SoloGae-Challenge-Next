@@ -33,6 +33,7 @@ interface PanelData {
     apiErrors: boolean
     twitch: { mode: string; count: number; ended: string[] }
     pool: { mode: string; custom: number }
+    contact: { mode: string }
     scenario: string
     confirmedPayments: number | null
     event: { start: string; end: string; days: number }
@@ -167,6 +168,12 @@ export default function MockPanel() {
     await queryClient.resetQueries({ queryKey: queryKeys.twitchLive })
   }
 
+  /** RF-104: resultado simulado del formulario de contacto (nunca envía correos). */
+  const contact = async (mode: string, message: string) => {
+    await send("state", { contact: { mode } }, false, message)
+    await queryClient.resetQueries({ queryKey: queryKeys.contactAvailability })
+  }
+
   const endSelectedStream = async () => {
     const channel = document.querySelector<HTMLIFrameElement>("iframe[data-channel]")?.dataset.channel
     if (!channel) {
@@ -271,6 +278,17 @@ export default function MockPanel() {
                   <button type="button" disabled={busy} aria-pressed={s.twitch.mode === "error"} onClick={() => twitch({ mode: "error" }, "Twitch responde con error.")}>Error de Twitch</button>
                   <button type="button" disabled={busy} aria-pressed={s.twitch.mode === "loading"} onClick={() => twitch({ mode: "loading" }, "Twitch tarda 8 s en responder.")}>Cargando</button>
                   <button type="button" disabled={busy} onClick={endSelectedStream}>Finalizar stream seleccionado</button>
+                </div>
+              </details>
+
+              <details>
+                <summary>Formulario de contacto</summary>
+                <p className="mockp-muted">Nunca se envían correos: el resultado se simula.</p>
+                <div className="mockp-row">
+                  <button type="button" disabled={busy} aria-pressed={s.contact.mode === "success"} onClick={() => contact("success", "Contacto: envío exitoso.")}>Envío exitoso</button>
+                  <button type="button" disabled={busy} aria-pressed={s.contact.mode === "provider_error"} onClick={() => contact("provider_error", "Contacto: error del proveedor.")}>Error del proveedor</button>
+                  <button type="button" disabled={busy} aria-pressed={s.contact.mode === "disabled"} onClick={() => contact("disabled", "Contacto: servicio deshabilitado.")}>Deshabilitado</button>
+                  <button type="button" disabled={busy} aria-pressed={s.contact.mode === "rate_limited"} onClick={() => contact("rate_limited", "Contacto: límite de solicitudes.")}>Límite de solicitudes</button>
                 </div>
               </details>
 

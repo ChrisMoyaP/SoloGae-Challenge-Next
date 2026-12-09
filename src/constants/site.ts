@@ -1,21 +1,22 @@
 /**
- * Información institucional del sitio (footer y páginas legales).
+ * Información institucional del sitio (footer y páginas informativas).
  *
- * El canal de contacto NO está definido todavía: se configura con variables
- * NEXT_PUBLIC_* (ver .env.example) y requiere un nuevo build para aplicarse.
- * Mientras no exista, las páginas muestran que el canal está pendiente de publicación.
+ * Ciclo 4 (RF-104/RF-108): el contacto es el formulario propio de /contacto. El envío se
+ * configura en el servidor (CONTACT_* y RESEND_API_KEY, ver docs/CONFIGURACION_CONTACTO.md).
  */
 
 export const SITE_NAME = "SoloGae"
 export const SITE_DESCRIPTION = "Competición independiente de League of Legends."
 
 /** Fecha de la última revisión de los textos legales (mostrar al usuario). */
-export const LEGAL_LAST_UPDATED = "5 de diciembre de 2026"
+export const LEGAL_LAST_UPDATED = "8 de diciembre de 2026"
 
 /**
  * Aviso legal exigido por Riot Games (Developer Portal → General Policies → Core
- * Policies → "Legal boilerplate"). La versión en inglés es la oficial y no debe
- * alterarse; la traducción al español es solo informativa.
+ * Policies → "Legal boilerplate", revisado el 2026-12-08; página con fecha 29-may-2025). La versión
+ * en inglés es la oficial y no debe alterarse; la traducción al español es solo informativa.
+ * Riot exige que el aviso esté "readily visible": por eso el original NO se oculta ni se pliega.
+ * Se muestra una sola vez, en el footer (componente RiotLegalNotice).
  */
 export const RIOT_LEGAL_NOTICE_EN =
   `${SITE_NAME} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`
@@ -30,6 +31,9 @@ export interface ContactChannel {
 }
 
 /**
+ * @deprecated Ciclo 4: el canal de contacto público es /contacto. Se conserva (con sus pruebas)
+ * solo por compatibilidad con la configuración anterior NEXT_PUBLIC_CONTACT_*; ya no se usa en la UI.
+ *
  * Valida el canal de contacto configurado. Solo acepta `https:` o `mailto:` para no
  * renderizar esquemas peligrosos (p. ej. `javascript:`) en un enlace público.
  */
@@ -61,11 +65,14 @@ export const CONTACT = parseContactChannel(
   process.env.NEXT_PUBLIC_CONTACT_LABEL,
 )
 
-/** Rutas públicas institucionales (solo accesibles desde el footer). */
+/** Rutas públicas institucionales (footer y enlaces cruzados entre páginas informativas). */
 export const LEGAL_ROUTES = {
   rules: "/reglamento",
   terms: "/terminos-y-condiciones",
   privacy: "/politica-de-privacidad",
-  /** Sección de contacto dentro de los términos (fallback si no hay canal configurado). */
-  contact: "/terminos-y-condiciones#contacto",
+  /** RF-108: formulario de contacto independiente (antes llevaba a /terminos-y-condiciones#contacto). */
+  contact: "/contacto",
 } as const
+
+/** Enlace al formulario con el motivo "Privacidad y datos personales" preseleccionado (RF-106). */
+export const PRIVACY_CONTACT_HREF = `${LEGAL_ROUTES.contact}?motivo=privacidad`

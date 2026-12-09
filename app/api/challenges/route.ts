@@ -3,6 +3,7 @@ import sql from "@/lib/db"
 import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig, type EventConfig } from "@/constants/events"
 import { buildChallenges, drawEventKey, riotIdKey, type ChallengeMatchRow } from "@/lib/challenges"
+import { loadSuspensionPeriods } from "@/lib/suspensionsServer"
 import type { ChallengesResponse, PrizeDrawRecord } from "@/types/Challenges"
 
 /**
@@ -24,18 +25,21 @@ interface DrawRow {
   drawn_at: string | Date
 }
 
-/** Sorteo registrado de El Constante. Si la tabla aún no existe (sin migración) → null. */
-async function loadConstantDraw(cfg: EventConfig): Promise<PrizeDrawRecord | null> {
+/**
+ * Registros administrativos del periodo (tabla prize_draws, sin migración nueva):
+ * - `constant`: sorteo verificable de El Constante (RF-72/RF-122).
+ * - `champion` / `perseverance`: resolución administrativa explícita de un empate que persiste
+ *   tras todos los desempates (RF-120/RF-122). Se registran con scripts/admin/draw-record.mjs.
+ * Si la tabla aún no existe (sin migración) → sin registros.
+ */
+async function loadPrizeRecords(cfg: EventConfig): Promise<PrizeDrawRecord[]> {
   try {
     const rows = (await sql`
       SELECT category, candidates, winner_game_name, winner_tag_line, method, verification, drawn_at
       FROM prize_draws
-      WHERE category = 'constant' AND event_key = ${drawEventKey(cfg)}
-      LIMIT 1
+      WHERE event_key = ${drawEventKey(cfg)} AND category IN ('constant', 'champion', 'perseverance')
     `) as DrawRow[]
-    const r = rows[0]
-    if (!r) return null
-    return {
+    return rows.map((r) => ({
       category: r.category,
       candidates: (Array.isArray(r.candidates) ? r.candidates : []).map((c) => ({
         key: riotIdKey(String(c.gameName ?? ""), String(c.tagLine ?? "")),
@@ -45,10 +49,10 @@ async function loadConstantDraw(cfg: EventConfig): Promise<PrizeDrawRecord | nul
       method: r.method,
       verification: r.verification,
       drawnAt: new Date(r.drawn_at).toISOString(),
-    }
+    }))
   } catch {
-    // 42P01 (tabla inexistente) u otro error: sin sorteo registrado. No bloquea los desafíos.
-    return null
+    // 42P01 (tabla inexistente) u otro error: sin registros. No bloquea los desafíos.
+    return []
   }
 }
 
@@ -61,6 +65,7 @@ export async function GET() {
     const body = await withServerCache(eventCacheKey("api:challenges", cfg), 120, async (): Promise<ChallengesResponse> => {
       const rows = (await sql`
         SELECT
+          p.id AS participant_id,
           p.alias,
           p.game_name,
           p.tag_line,
@@ -84,8 +89,11 @@ export async function GET() {
         WHERE p.active = true
         ORDER BY mp.game_start_timestamp ASC NULLS FIRST
       `) as ChallengeMatchRow[]
-      const constantDraw = await loadConstantDraw(cfg)
-      return { generatedAt: new Date().toISOString(), ...buildChallenges(rows, { cfg, nowMs: Date.now(), constantDraw }) }
+      const [records, suspensions] = await Promise.all([loadPrizeRecords(cfg), loadSuspensionPeriods()])
+      return {
+        generatedAt: new Date().toISOString(),
+        ...buildChallenges(rows, { cfg, nowMs: Date.now(), records, suspensions: suspensions.byParticipant }),
+      }
     })
 
     return NextResponse.json(body, {
