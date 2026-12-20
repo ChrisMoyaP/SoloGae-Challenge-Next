@@ -96,7 +96,10 @@ describe("Ciclo 9 — modo adaptativo (un cron cada 2 min)", () => {
   it("fuera de la ventana: ingesta solo cada 15 min; la ventana cruza la medianoche", () => {
     // 13:00 UTC = 10:00 local.
     expect(adaptiveTasks(at("2027-01-20T13:02:00Z"), env)).toEqual([])
-    expect(adaptiveTasks(at("2027-01-20T13:15:00Z"), env)).toEqual(["ingest"])
+    // Regla corregida (ciclo 9): con disparos pares, el período de 15 min se ejecuta en el primer disparo
+    // del período (:00, :16, :30, :46), no en :15/:45, que nunca se disparan.
+    expect(adaptiveTasks(at("2027-01-20T13:16:00Z"), env)).toEqual(["ingest"])
+    expect(adaptiveTasks(at("2027-01-20T13:46:00Z"), env)).toEqual(["ingest"])
     expect(adaptiveTasks(at("2027-01-20T13:30:00Z"), env)).toEqual(["snapshot", "ingest"])
     // 04:30 UTC = 01:30 local (dentro de 16-02).
     expect(adaptiveTasks(at("2027-01-21T04:32:00Z"), env)).toEqual(["ingest"])
@@ -104,6 +107,38 @@ describe("Ciclo 9 — modo adaptativo (un cron cada 2 min)", () => {
   it("valores inválidos → ventana 16-02 y reposo de 15 min", () => {
     expect(parseWindow("x")).toEqual([16, 2])
     expect(adaptiveTasks(at("2027-01-20T13:04:00Z"), { ...env, FAST_WINDOW: "x", IDLE_EVERY_MIN: "999" })).toEqual([])
+  })
+  it("un día completo: snapshots cada 30 min (48) sin depender de la ventana; ingesta 2 min en 16-02 y ~15 min fuera", () => {
+    const day0 = at("2027-01-20T03:00:00Z") // 00:00 de Chile
+    const runs: { h: number; m: number; tasks: string[] }[] = []
+    for (let t = day0; t < day0 + 24 * 3600_000; t += 120_000) {
+      const local = new Date(t - 3 * 3600_000)
+      runs.push({ h: local.getUTCHours(), m: local.getUTCMinutes(), tasks: adaptiveTasks(t, env) })
+    }
+    const snaps = runs.filter((r) => r.tasks.includes("snapshot"))
+    expect(snaps).toHaveLength(48)
+    expect(snaps.every((r) => r.m === 0 || r.m === 30)).toBe(true)
+    const fast = runs.filter((r) => r.h >= 16 || r.h < 2)
+    expect(fast.every((r) => r.tasks.includes("ingest"))).toBe(true) // 300 disparos
+    const idle = runs.filter((r) => r.h >= 2 && r.h < 16 && r.tasks.includes("ingest"))
+    expect(idle).toHaveLength(14 * 4) // 4 por hora
+    const gaps = idle.slice(1).map((r, i) => (r.h * 60 + r.m) - (idle[i].h * 60 + idle[i].m))
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(16)
+    // El snapshot siempre va antes que la ingesta en el mismo disparo.
+    expect(runs.filter((r) => r.tasks.length === 2).every((r) => r.tasks[0] === "snapshot")).toBe(true)
+  })
+  it("bypass de Vercel: cabecera solo si está configurado y sin reemplazar el Bearer", async () => {
+    const seen: Record<string, string>[] = []
+    const fetchImpl = (async (_u: string, init: RequestInit) => { seen.push(init.headers as Record<string, string>); return new Response("{}", { status: 200 }) }) as unknown as typeof fetch
+    const base = { SCHEDULER_SECRET: "s".repeat(40), TARGET_BASE_URL: "https://preprod.example.vercel.app" }
+    await runTask("ingest", { ...base, VERCEL_BYPASS_SECRET: "b".repeat(32) }, fetchImpl)
+    await runTask("ingest", base, fetchImpl)
+    expect(seen[0]["x-vercel-protection-bypass"]).toBe("b".repeat(32))
+    expect(seen[0].Authorization).toBe(`Bearer ${"s".repeat(40)}`)
+    expect(seen[1]["x-vercel-protection-bypass"]).toBeUndefined()
+    const blocked = (async () => new Response("<html>login</html>", { status: 401 })) as unknown as typeof fetch
+    const r = await runTask("ingest", base, blocked)
+    expect(r.outcome === "error" && r.reason).toMatch(/protección de Vercel/)
   })
   it("handleScheduled ejecuta las tareas en orden y sin cron legado asociado", async () => {
     const calls: string[] = []
