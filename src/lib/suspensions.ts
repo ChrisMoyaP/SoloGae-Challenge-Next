@@ -3,7 +3,7 @@
  *
  * Durante una suspensión el participante no puede competir: las partidas INICIADAS dentro de un
  * periodo [inicio, término) no cuentan para nada competitivo (partidas válidas, victorias, win
- * rate, KDA, partidas perfectas, rachas, Especialista, El Constante, Perseverancia, mínimos ni
+ * rate, KDA, partidas perfectas, rachas, Especialista, El Constante, mínimos ni
  * desempates). No se borran: siguen guardadas como información técnica.
  *
  * - Fuente: `participant_sanctions` (kind = 'suspension', starts_at / ends_at), nunca el estado

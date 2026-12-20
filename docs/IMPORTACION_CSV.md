@@ -126,9 +126,12 @@ El `importId` es el SHA-256 del contenido canónico de las filas válidas (y de 
 Cada fila válida se inserta por separado:
 
 ```sql
-INSERT INTO participants (game_name, tag_line, alias, twitch_username, active, region, puuid)
+INSERT INTO participants (game_name, tag_line, alias, stream_url, active, region, puuid)
 VALUES (...) ON CONFLICT (game_name, tag_line) DO NOTHING RETURNING id
 ```
+
+Ciclo 9: solo se guarda el enlace canónico `stream_url` (`https://www.twitch.tv/<usuario>`, Kick o YouTube).
+La columna histórica `twitch_username` ya no se escribe y se elimina según `docs/SALIDA_PRODUCCION.md` §4.3.
 
 - Si otra fila ya ocupa el Riot ID, se cuenta como **omitida** (`skipped`).
 - Si una fila falla, se registra en `errors` y las demás continúan.

@@ -247,7 +247,7 @@
     },
     "mainRole": "MIDDLE",
     "mainChampion": "Syndra",
-    "scenario": "Exactamente 99 partidas válidas: no opta a Mejor KDA ni Perseverancia. Duelos contra Umbral 100."
+    "scenario": "Exactamente 99 partidas válidas: no opta a Mejor KDA (mínimo 100). Duelos contra Umbral 100."
   },
   {
     "id": "00000000-0000-4000-8000-0011ad2dd7fd",
@@ -272,7 +272,7 @@
     },
     "mainRole": "TOP",
     "mainChampion": "Camille",
-    "scenario": "Exactamente 100 partidas válidas: aún no cumple 'más de 100'."
+    "scenario": "Exactamente 100 partidas válidas: desde el ciclo 6 ya opta a Mejor KDA (mínimo 100)."
   },
   {
     "id": "00000000-0000-4000-8000-0012f9ef0412",
@@ -297,7 +297,7 @@
     },
     "mainRole": "JUNGLE",
     "mainChampion": "Hecarim",
-    "scenario": "Exactamente 101 partidas válidas: primera cantidad que opta a Mejor KDA."
+    "scenario": "Exactamente 101 partidas válidas: opta a Mejor KDA."
   },
   {
     "id": "00000000-0000-4000-8000-0013c3786454",
@@ -347,7 +347,7 @@
     },
     "mainRole": "UTILITY",
     "mainChampion": "Leona",
-    "scenario": "Más de 300 partidas; penúltimo elegible → candidato a Perseverancia."
+    "scenario": "Más de 300 partidas; actividad alta en la parte baja del ranking."
   },
   {
     "id": "00000000-0000-4000-8000-00159e91fb44",
@@ -372,7 +372,7 @@
     },
     "mainRole": "MIDDLE",
     "mainChampion": "Annie",
-    "scenario": "Más de 100 partidas pero solo 4 en los últimos 7 días: no elegible para Perseverancia."
+    "scenario": "Más de 100 partidas pero solo 4 en los últimos 7 días (estadística de actividad)."
   },
   {
     "id": "00000000-0000-4000-8000-001664032cfb",
@@ -518,7 +518,7 @@
     },
     "mainRole": "MIDDLE",
     "mainChampion": "Yasuo",
-    "scenario": "RF-116: 49 partidas con Yasuo (muchas victorias), pero no llega al mínimo de 50: no opta a Especialista (faltan 1)."
+    "scenario": "49 partidas con Yasuo (muchas victorias): desde el ciclo 6 compite en Especialista (sin mínimo de partidas)."
   },
   {
     "id": "00000000-0000-4000-8500-000223c6b551",
@@ -543,7 +543,7 @@
     },
     "mainRole": "TOP",
     "mainChampion": "Yone",
-    "scenario": "RF-116: exactamente 50 partidas con Yone: primera cantidad que opta a Especialista."
+    "scenario": "Exactamente 50 partidas con Yone: compite en Especialista (sin mínimo)."
   },
   {
     "id": "00000000-0000-4000-8500-00032fd1da52",
@@ -568,7 +568,7 @@
     },
     "mainRole": "JUNGLE",
     "mainChampion": "Sett",
-    "scenario": "RF-116: 51 partidas con Sett: opta a Especialista."
+    "scenario": "51 partidas con Sett: compite en Especialista (sin mínimo)."
   },
   {
     "id": "00000000-0000-4000-8500-0004ac38de38",
@@ -593,7 +593,7 @@
     },
     "mainRole": "BOTTOM",
     "mainChampion": null,
-    "scenario": "RF-116: 130 partidas válidas repartidas entre 4 campeones (< 50 con cada uno): no opta a Especialista."
+    "scenario": "130 partidas válidas repartidas entre 4 campeones (< 50 con cada uno): compite con el campeón de más victorias."
   },
   {
     "id": "00000000-0000-4000-8500-0005e21571c9",

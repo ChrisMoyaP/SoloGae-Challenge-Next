@@ -7,7 +7,7 @@
 export type CompetitionStatus = "active" | "withdrawn" | "suspended" | "disqualified"
 
 /** Escenarios que alteran los datos de forma controlada (panel de simulación). */
-export type MockOverlay = "kdaTie" | "streakTie" | "constantTie" | "perseveranceFew" | "noData"
+export type MockOverlay = "kdaTie" | "streakTie" | "constantTie" | "noData"
 
 export interface MockRank {
   tier: string
@@ -21,6 +21,8 @@ export interface MockParticipant {
   tagLine: string
   alias: string
   twitchUsername: string | null
+  /** Ciclo 8: enlace canónico de streaming (Twitch, Kick o YouTube). */
+  streamUrl?: string | null
   active: boolean
   region: string
   puuid: string
@@ -93,17 +95,14 @@ export interface MockSnapshot {
 
 export interface MockStream {
   participantId: string
+  /** Canal en su plataforma (login de Twitch, slug de Kick o @handle de YouTube). */
   twitchUsername: string
+  /** Ciclo 8: plataforma de la transmisión ficticia (por defecto Twitch). */
+  platform?: "twitch" | "kick" | "youtube"
   title: string
   viewers: number
   startedMinutesAgo: number
   initiallyLive: boolean
-}
-
-export interface MockPayment {
-  participantId: string
-  status: "confirmed" | "pending"
-  confirmedAt: string | null
 }
 
 export interface MockSanction {
@@ -144,7 +143,6 @@ export interface MockDataset {
   matches: MockMatchRow[]
   snapshots: MockSnapshot[]
   streams: MockStream[]
-  payments: MockPayment[]
   sanctions: MockSanction[]
   draws: MockDraw[]
 }

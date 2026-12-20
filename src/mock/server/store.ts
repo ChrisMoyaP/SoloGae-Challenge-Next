@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import type {
-  CompetitionStatus, MockDataset, MockDraw, MockMatchRow, MockOverlay, MockParticipant, MockPayment,
+  CompetitionStatus, MockDataset, MockDraw, MockMatchRow, MockOverlay, MockParticipant,
   MockRank, MockSanction, MockSnapshot, MockStream,
 } from "../../../mocks/types"
 import { getEventConfig } from "@/constants/events"
 import { realNow } from "@/mock/clock"
 import { applyDemoOverrides, demoClockOffset } from "@/mock/demo"
 import { isDemoMode } from "@/mock/guard"
+import { emptyMemoryClosure, type MemoryClosureState } from "@/lib/closure/repository"
+import { emptyMemoryOps, type MemoryOpsState } from "@/lib/ops/repository"
 
 /**
  * RF-84/86/88 — Estado del modo simulación (solo memoria del proceso de `next dev`).
@@ -15,7 +17,12 @@ import { isDemoMode } from "@/mock/guard"
  * simuladas trabajan sobre copias y "Restablecer simulación" vuelve al estado original.
  */
 export type TwitchMode = "live" | "error" | "loading"
-export type PoolMode = "records" | "estimated" | "custom"
+/**
+ * Ciclo 7 — Falla simulada de Riot para los trabajos programados (ingesta/snapshot):
+ * error 5xx, límite 429 (con Retry-After) o clave rechazada 401/403. Solo afecta a la simulación.
+ */
+export type RiotFault = "none" | "server_error" | "rate_limit" | "key_expired"
+export const RIOT_FAULTS: readonly RiotFault[] = ["none", "server_error", "rate_limit", "key_expired"]
 /** RF-104 — Resultado simulado del formulario de contacto (nunca se envían correos reales). */
 export type ContactMockMode = "success" | "provider_error" | "disabled" | "rate_limited"
 export const CONTACT_MOCK_MODES: readonly ContactMockMode[] = ["success", "provider_error", "disabled", "rate_limited"]
@@ -27,18 +34,25 @@ export interface MockState {
   frozen: boolean
   overlays: MockOverlay[]
   apiErrors: boolean
-  twitch: { mode: TwitchMode; count: number; ended: string[] }
-  pool: { mode: PoolMode; custom: number }
+  /** `failPlatforms` (Ciclo 8): plataformas que fallan por separado (Twitch, Kick o YouTube). */
+  twitch: { mode: TwitchMode; count: number; ended: string[]; failPlatforms?: string[] }
   contact: { mode: ContactMockMode }
+  /** Ciclo 7: falla de Riot y tope de solicitudes por ejecución (ingesta parcial / deadline). */
+  jobs: { riotFault: RiotFault; requestBudget: number | null }
   scenario: string
 }
 
 export interface MockWorld {
   data: MockDataset
   participants: MockParticipant[]
-  payments: MockPayment[]
   sanctions: MockSanction[]
   draws: MockDraw[]
+  /** RF-C6-14 — Cierre del torneo simulado (capturas, aprobación y resultados congelados). */
+  closure: MemoryClosureState
+  /** Ciclo 7 — Trabajos programados, capturas, línea base y pozo simulados (memoria). */
+  ops: MemoryOpsState
+  /** Ciclo 7 — Partidas "guardadas" por la ingesta simulada (matchId|participantId). */
+  ingested: Set<string>
   state: MockState
   /** Índices derivados (se recalculan al cargar). */
   matchTimes: Map<MockMatchRow, { ingested: number; end: number }>
@@ -57,7 +71,26 @@ export function loadDataset(): MockDataset {
   // RF-101: en DEMO, Flyypy y sin streams ficticios. Si los JSON no se pueden leer, el error se
   // propaga (la ruta responde 500): nunca se recurre a otra fuente de datos.
   if (isDemoMode()) return applyDemoOverrides(readDataset())
-  return readDataset()
+  return withStreamPlatforms(readDataset())
+}
+
+const PLATFORM_CYCLE = ["twitch", "kick", "youtube"] as const
+
+/**
+ * Ciclo 8 — Transmisiones ficticias de las tres plataformas (Twitch, Kick, YouTube, alternadas). Cada
+ * participante con stream recibe su `streamUrl` canónico; los de Kick y YouTube no tienen Twitch.
+ */
+export function withStreamPlatforms(data: MockDataset): MockDataset {
+  data.streams.forEach((s, i) => {
+    const platform = s.platform ?? PLATFORM_CYCLE[i % PLATFORM_CYCLE.length]
+    s.platform = platform
+    const p = data.participants.find((x) => x.id === s.participantId)
+    if (!p) return
+    const ch = s.twitchUsername.toLowerCase()
+    p.streamUrl = platform === "twitch" ? `https://www.twitch.tv/${ch}` : platform === "kick" ? `https://kick.com/${ch}` : `https://www.youtube.com/@${ch}`
+    if (platform !== "twitch") p.twitchUsername = null
+  })
+  return data
 }
 
 function readDataset(): MockDataset {
@@ -67,7 +100,6 @@ function readDataset(): MockDataset {
     matches: readJson("matches.json"),
     snapshots: readJson("snapshots.json"),
     streams: readJson("streams.json"),
-    payments: readJson("payments.json"),
     sanctions: readJson("sanctions.json"),
     draws: readJson("draws.json"),
   }
@@ -83,8 +115,8 @@ export function defaultState(data: MockDataset): MockState {
     overlays: [],
     apiErrors: false,
     twitch: { mode: "live", count: data.streams.filter((s) => s.initiallyLive).length, ended: [] },
-    pool: { mode: "records", custom: 16 },
     contact: { mode: "success" },
+    jobs: { riotFault: "none", requestBudget: null },
     scenario: "Mitad del torneo (día 20, 21:30)",
   }
 }
@@ -97,9 +129,11 @@ function buildWorld(data: MockDataset): MockWorld {
   return {
     data,
     participants: clone(data.participants),
-    payments: clone(data.payments),
     sanctions: clone(data.sanctions),
     draws: clone(data.draws),
+    closure: emptyMemoryClosure(),
+    ops: emptyMemoryOps(),
+    ingested: new Set(),
     state: defaultState(data),
     matchTimes,
   }
@@ -217,13 +251,6 @@ export function activeStreams(w: MockWorld = world()): MockStream[] {
   return w.data.streams.slice(0, t.count).filter((s) => !t.ended.includes(s.twitchUsername))
 }
 
-export function effectiveConfirmedPayments(w: MockWorld = world()): number | null {
-  const pool = w.state.pool
-  if (pool.mode === "estimated") return null
-  if (pool.mode === "custom") return pool.custom
-  return w.payments.filter((p) => p.status === "confirmed").length
-}
-
 // ─────────────────────────────── Operaciones administrativas simuladas ───────────────────────────────
 
 export function findParticipant(id: string): MockParticipant {
@@ -244,17 +271,6 @@ export function setPrizeEligible(id: string, eligible: boolean) {
   findParticipant(id).prizeEligible = eligible
 }
 
-export function setPaymentConfirmed(id: string, confirmed: boolean) {
-  const w = world()
-  let p = w.payments.find((x) => x.participantId === id)
-  if (!p) {
-    p = { participantId: id, status: "pending", confirmedAt: null }
-    w.payments.push(p)
-  }
-  p.status = confirmed ? "confirmed" : "pending"
-  p.confirmedAt = confirmed ? new Date(simNow(w)).toISOString() : null
-}
-
 export function addSanction(id: string, kind: MockSanction["kind"], reason: string) {
   const w = world()
   findParticipant(id)
@@ -270,14 +286,14 @@ export function addSanction(id: string, kind: MockSanction["kind"], reason: stri
 
 /** Inserción del importador (ON CONFLICT DO NOTHING sobre Riot ID sin mayúsculas). */
 export function insertImportedParticipant(row: {
-  gameName: string; tagLine: string; alias: string; twitchUsername: string | null; active: boolean; region: string; puuid: string | null
+  gameName: string; tagLine: string; alias: string; twitchUsername: string | null; streamUrl?: string | null; active: boolean; region: string; puuid: string | null
 }): string | null {
   const w = world()
   const key = `${row.gameName.toLowerCase()}#${row.tagLine.toLowerCase()}`
   if (w.participants.some((p) => `${p.gameName.toLowerCase()}#${p.tagLine.toLowerCase()}` === key)) return null
   const id = `00000000-0000-4000-9000-${String(w.participants.length + 1).padStart(12, "0")}`
   w.participants.push({
-    id, gameName: row.gameName, tagLine: row.tagLine, alias: row.alias, twitchUsername: row.twitchUsername,
+    id, gameName: row.gameName, tagLine: row.tagLine, alias: row.alias, twitchUsername: row.twitchUsername, streamUrl: row.streamUrl ?? null,
     active: row.active, region: row.region, puuid: row.puuid ?? `sim-puuid-import-${id.slice(-6)}`,
     competitionStatus: "active", prizeEligible: true, createdAt: new Date(simNow(w)).toISOString(),
     startRank: null, seasonRecord: { wins: 0, losses: 0 }, mainRole: "MIDDLE", mainChampion: null,
@@ -299,7 +315,6 @@ export function clientState(w: MockWorld = world()) {
   return {
     ...w.state,
     simNowMs: simNow(w),
-    confirmedPayments: effectiveConfirmedPayments(w),
     event: { start: cfg.startIso, end: cfg.endIso, days: w.data.event.days },
   }
 }

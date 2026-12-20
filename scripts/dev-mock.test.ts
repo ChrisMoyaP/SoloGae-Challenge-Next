@@ -30,5 +30,12 @@ describe("dev:mock entorno", () => {
     expect(INERT_ENV.ADMIN_IMPORT_SECRET.length).toBeGreaterThanOrEqual(32)
     expect(INERT_ENV.ADMIN_IMPORT_SECRET).not.toBe(INERT_ENV.CRON_SECRET)
     expect(INERT_ENV.ADMIN_IMPORT_SECRET).not.toBe(INERT_ENV.SNAPSHOT_SECRET)
+    // Ciclo 7: secretos inertes válidos (>= 32 y distintos); sin correo de alertas en simulación.
+    const secrets = [INERT_ENV.SCHEDULER_SECRET, INERT_ENV.ADMIN_CLOSURE_SECRET, INERT_ENV.ADMIN_IMPORT_SECRET, INERT_ENV.SNAPSHOT_SECRET, INERT_ENV.CRON_SECRET]
+    expect(new Set(secrets).size).toBe(secrets.length)
+    expect(INERT_ENV.SCHEDULER_SECRET.length).toBeGreaterThanOrEqual(32)
+    expect(INERT_ENV.ADMIN_CLOSURE_SECRET.length).toBeGreaterThanOrEqual(32)
+    expect(INERT_ENV.RESEND_API_KEY).toBe("")
+    expect("NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS" in INERT_ENV).toBe(false)
   })
 })

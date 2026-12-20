@@ -81,7 +81,7 @@ test.describe("REQ-RF-89 modo simulación", () => {
     await open(page, "/")
     await expect(page.locator(".countdown-label")).toHaveText("TORNEO FINALIZADO")
     await open(page, "/stats")
-    await expect(page.getByTestId("perseverance-state")).toBeVisible()
+    await expect(page.getByTestId("result-runner_up")).toHaveAttribute("data-outcome", "final")
     await evidence("05-desafios-finalizado")
   })
 
@@ -105,17 +105,20 @@ test.describe("REQ-RF-89 modo simulación", () => {
     await evidence("08-sorteo-constante")
   })
 
-  test("Pozo: pagos confirmados del panel y participantes insuficientes", async ({ page, sim, evidence }) => {
+  // Ciclo 7 (RF-C7-05): el pozo ya no se fija con "pagos confirmados"; depende de los participantes
+  // confirmados (inscripción no retirada) hasta que se congela al inicio.
+  test("Pozo: participantes confirmados y congelamiento", async ({ page, sim, evidence }) => {
     await sim.scenario("middle")
-    await sim.state({ pool: { mode: "custom", custom: 20 } })
-    await open(page, "/stats")
+    await open(page, "/premios")
     const total = page.getByTestId("prize-pool-total")
     await expect(total).toBeVisible()
-    const withTwenty = await total.textContent()
-    await sim.state({ pool: { mode: "custom", custom: 10 } })
-    await open(page, "/stats")
-    await expect(total).not.toHaveText(withTwenty ?? "")
-    await evidence("09-pozo-diez-pagos")
+    const before = await total.textContent()
+    const state = await (await page.request.get("/api/mock/state")).json()
+    const victim = state.participants.find((p: { competitionStatus: string }) => p.competitionStatus === "active")
+    await sim.admin({ action: "status", participantId: victim.id, value: "withdrawn" })
+    await open(page, "/premios")
+    await expect(total).not.toHaveText(before ?? "")
+    await evidence("09-pozo-participantes-confirmados")
   })
 
   test("Estadísticas y perfil con historial, actividad y rachas", async ({ page, sim, evidence }) => {

@@ -34,7 +34,9 @@ export function usePrizeAllocation(): PrizeAllocationState {
       (r) => isPrizeEligible(leaderboardAdminFlags(r.base)),
       (r) => riotIdKey(r.base.gameName, r.base.tagLine),
     )
-    return allocatePrizes({ ranking, challenges: data, cfg: getEventConfig(), nowMs: Date.now() })
+    // RF-C6-14: tras el fin del torneo, resultados definitivos solo con el rango final capturado.
+    const closureApproved = data.closure?.status === "captured" || data.closure?.status === "approved"
+    return allocatePrizes({ ranking, challenges: data, cfg: getEventConfig(), nowMs: Date.now(), closureApproved })
   }, [rows, data])
   const amounts = useMemo(() => (allocation ? computeFinalAmounts(distribution, allocation) : null), [allocation, distribution])
   return { ...pool, allocation, amounts }

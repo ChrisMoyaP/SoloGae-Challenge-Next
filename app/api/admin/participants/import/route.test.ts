@@ -189,7 +189,9 @@ describe("POST /api/admin/participants/import", () => {
     expect(q).toContain("ON CONFLICT DO NOTHING")
     expect(q).toContain("RETURNING id")
     expect(q).not.toContain("Uno")
-    expect(inserts[0].slice(1)).toEqual(["Uno", "LAS", "Jugador Uno", "canal_uno", true, "LA2", null])
+    // Ciclo 9: solo stream_url (twitch_username se elimina; el usuario de Twitch se obtiene del enlace).
+    expect(q).not.toContain("twitch_username")
+    expect(inserts[0].slice(1)).toEqual(["Uno", "LAS", "Jugador Uno", "https://www.twitch.tv/canal_uno", true, "LA2", null])
     expect(inserts[1].slice(1)).toEqual(["Dos", "EUW", "Jugador Dos", null, false, "EUW1", null])
   })
 

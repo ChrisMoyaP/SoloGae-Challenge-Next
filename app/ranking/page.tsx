@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import dynamic from "next/dynamic"
 import BannerMotto from "@/components/BannerMotto"
+import ClosureNotice from "@/components/ClosureNotice"
 import ParticipantsTable from "@/components/ParticipantsTable"
 import PredictionPanel from "@/components/PredictionPanel"
 import { isRateLimited } from "@/lib/clientApi"
@@ -102,6 +103,8 @@ function RankingContent() {
           style={{ margin: 0 }}
         />
       </section>
+
+      <ClosureNotice className="sg-closure-notice" />
 
       {/* ── 4 KPI Cards ── */}
       <section className="sg-kpi-grid">

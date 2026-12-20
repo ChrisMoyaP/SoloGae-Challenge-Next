@@ -12,7 +12,7 @@ const dir = path.join(process.cwd(), "mocks", "data")
 const read = <T,>(f: string) => JSON.parse(readFileSync(path.join(dir, f), "utf8")) as T
 const dataset = (): MockDataset => ({
   event: read("event.json"), participants: read("participants.json"), matches: read("matches.json"), snapshots: read("snapshots.json"),
-  streams: read("streams.json"), payments: read("payments.json"), sanctions: read("sanctions.json"), draws: read("draws.json"),
+  streams: read("streams.json"), sanctions: read("sanctions.json"), draws: read("draws.json"),
 })
 
 afterEach(() => vi.unstubAllEnvs())

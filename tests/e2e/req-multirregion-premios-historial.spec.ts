@@ -36,25 +36,41 @@ test.describe("REQ-RF-03 ranking unificado multirregión", () => {
 
 test.describe("REQ-RF-19 desafíos y premios", () => {
   test("muestra la distribución del pozo y las categorías vigentes", async ({ page, evidence, errorLog }) => {
-    await page.goto("/stats")
+    await page.goto("/premios")
     await expect(page.getByRole("heading", { name: "Distribución de premios" })).toBeVisible()
     // 5 participantes activos × $15.000 = $75.000 (estimado)
     await expect(page.getByTestId("prize-pool-total")).toHaveText("$75.000")
-    await expect(page.getByText("Pozo estimado")).toBeVisible()
+    await expect(page.getByTestId("prize-pool-basis")).toHaveText("Pozo estimado")
 
+    // D3 (ciclo 6) reemplaza "sin montos": con 5 inscripciones ($75.000) se aplica la prioridad
+    // 50 % → Top 2 → El Constante → tercios: 37.500 / 30.000 / 7.500 (reducido) / $0.
+    await expect(page.getByText(/Pozo insuficiente \(5 inscripciones\)/)).toBeVisible()
+    await expect(page.locator('[data-category-row="constant"]').getByTestId("prize-reduced")).toContainText("Reducido por pozo insuficiente (de $15.000)")
+    await expect(page.locator('[data-category-row="kda"]').getByTestId("prize-reduced")).toHaveText("$0 por pozo insuficiente")
+    await expect(page.getByTestId("prize-redistribution")).toHaveCount(0)
+    // Condiciones de obtención, reparto y acumulación (trasladadas desde Desafíos).
+    await expect(page.locator("[data-condition]")).toHaveCount(6)
+    await expect(page.getByRole("heading", { name: "Acumulación de premios" })).toBeVisible()
+    await evidence("premios-pozo")
+
+    // Desafíos: clasificaciones con el monto de cada categoría, sin el bloque del pozo.
+    await page.goto("/stats")
+    await expect(page.getByRole("heading", { name: "Distribución de premios" })).toHaveCount(0)
+    await expect(page.getByTestId("prize-pool-total")).toHaveCount(0)
     const champion = page.locator('[data-category="champion"]')
-    await expect(champion).toContainText("$37.500")
+    await expect(champion.locator(".chl-card-amount")).toHaveText("$37.500")
     await expect(champion.locator(".chl-board li").first()).toContainText("MockAlfa")
+    // RF-C6-02: Top 2 = segundo habilitado del ranking general.
+    const runnerUp = page.locator('[data-category="runner_up"]')
+    await expect(runnerUp.locator(".chl-board li").first()).toContainText("MockBeta")
+    await expect(runnerUp.getByTestId("result-runner_up")).toContainText("Ganador: MockBeta")
     await expect(page.locator('[data-category="kda"] .chl-board li')).not.toHaveCount(0)
     await expect(page.locator('[data-category="streak"] .chl-board li')).not.toHaveCount(0)
-    // Ciclo 2: las seis categorías están definidas (sin "por anunciar" ni "criterio por confirmar").
+    // Las seis categorías vigentes del ciclo 6 (sin "por anunciar" ni "criterio por confirmar").
     await expect(page.locator('[data-category="specialist"] .chl-board li')).not.toHaveCount(0)
-    // Ciclo 5 (RF-118/RF-119): con 5 participantes, quienes superan 100 partidas ya ganaron otra
-    // categoría; Perseverancia queda sin ganador y su monto se redistribuye a Racha, OTP y KDA.
-    await expect(page.locator('[data-category="perseverance"]')).toContainText("Sin ganador")
-    await expect(page.getByTestId("prize-redistribution")).toBeVisible()
-    await expect(page.getByTestId("prize-redistributed").first()).toContainText("redistribuido")
-    await expect(page.locator('[data-category="constant"]')).toContainText("$15.000")
+    await expect(page.locator("[data-category]")).toHaveCount(6)
+    await expect(page.locator('[data-category="perseverance"]')).toHaveCount(0)
+    await expect(page.getByText("Perseverancia")).toHaveCount(0)
     await expect(page.getByText(/por anunciar|criterio por confirmar/i)).toHaveCount(0)
 
     // RF-12 / RF-14: sin premios retirados.
@@ -74,9 +90,11 @@ test.describe("REQ-RF-19 desafíos y premios", () => {
 
   test("estado sin información: pozo sin participantes", async ({ page, mockApi, evidence, errorLog }) => {
     mockApi("/api/leaderboard", [])
-    mockApi("/api/challenges", { generatedAt: "", kdaMinGames: 101, players: [], specialist: [], streak: [], kda: [], kdaPending: [], specialistMinGames: 50, specialistPending: [], constant: [], constantDraw: null, resolutions: { champion: null, perseverance: null }, constantDays: { elapsed: 0, remaining: 8, total: 8 } })
-    await page.goto("/stats")
+    mockApi("/api/challenges", { generatedAt: "", kdaMinGames: 100, players: [], specialist: [], streak: [], kda: [], kdaPending: [], constant: [], constantDraw: null, resolutions: { champion: null, runnerUp: null }, constantDays: { elapsed: 0, remaining: 8, total: 8 } })
+    await page.goto("/premios")
     await expect(page.getByText("Aún no hay participantes considerados para calcular el pozo.")).toBeVisible()
+    await evidence("premios-sin-datos")
+    await page.goto("/stats")
     await expect(page.locator('[data-category="streak"]')).toContainText("Aún no hay partidas válidas")
     await evidence("desafios-sin-datos")
     expect(errorLog.pageErrors).toEqual([])
@@ -125,7 +143,9 @@ test.describe("REQ-RF-58 histórico reconstruido y REQ-RF-59 gráficos por hora/
     await expect(page.getByText(/Solo hay un registro diario de rango/)).toBeVisible()
     const progress = page.getByRole("region", { name: "Progreso en desafíos" })
     await expect(progress).toBeVisible()
-    await expect(progress.locator("tbody tr")).toHaveCount(6) // ciclo 2: seis categorías
+    await expect(progress.locator("tbody tr")).toHaveCount(6) // ciclo 6: seis categorías (con Top 2, sin Perseverancia)
+    await expect(progress.locator("tbody tr").nth(1)).toContainText("Top 2")
+    await expect(progress).not.toContainText("Perseverancia")
     await expect(progress.locator("tbody tr").first()).toContainText("1° de 5")
     await progress.scrollIntoViewIfNeeded()
     await evidence("perfil-progreso-desafios")

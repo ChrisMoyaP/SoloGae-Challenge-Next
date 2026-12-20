@@ -5,8 +5,9 @@ import { ANNOUNCED_DATES, EDITION_NUMBER, ENTRY_FEE_CLP, formatClp, OFFICIAL_EVE
 import { EVENT_TIME_ZONE, formatCalendarLongDate } from "@/constants/events"
 import { PLATFORMS, PLATFORM_IDS } from "@/constants/regions"
 import { LEGAL_ROUTES } from "@/constants/site"
-import { CONSTANT_MIN_GAMES_PER_DAY, PERSEVERANCE_LAST_DAYS, PERSEVERANCE_MIN_LAST_WEEK_GAMES } from "@/lib/activity"
-import { KDA_MIN_VALID_GAMES, PERSEVERANCE_MIN_VALID_GAMES, SPECIALIST_MIN_CHAMPION_GAMES } from "@/lib/challenges"
+import { getPrizeCategory, type PrizeCategoryId } from "@/constants/prizes"
+import { CONSTANT_MIN_GAMES_PER_DAY } from "@/lib/activity"
+import { KDA_MIN_VALID_GAMES } from "@/lib/challenges"
 import { REMAKE_MAX_DURATION_SECONDS } from "@/lib/matchRules"
 
 export const metadata: Metadata = {
@@ -18,6 +19,13 @@ export const metadata: Metadata = {
 // Fechas, montos y umbrales salen de las constantes del torneo (no se duplican aquí).
 // Ciclo 5 (RF-114, RF-124, RF-125): reglamento definitivo con las decisiones confirmadas por la
 // organización; sin recuadros de "pendiente" para decisiones ya resueltas.
+// Ciclo 6 (RF-C6-01…13): sin Perseverancia; Top 2; Especialista sin mínimo; KDA ≥ 100; requisitos de
+// cuenta; DuoQ prohibido; cuenta única. Sin categoría de invitados: todo participante confirmado aporta su
+// inscripción al pozo (decisión de la organización, cierre del ciclo 6).
+// Revisión contra el PDF oficial del 10-dic-2026: cuenta nueva recomendada (no obligatoria), secciones 9–14
+// separadas como en el PDF y reglas omitidas recuperadas. El PDF descargable (public/documentos/
+// reglamento-sologae-2.pdf) se genera desde scripts/docs/reglamento-pdf.html y debe tener las mismas reglas:
+// si cambias este archivo, actualiza esa plantilla y ejecuta `node scripts/docs/build-reglamento-pdf.mjs`.
 
 const TOC: readonly LegalTocItem[] = [
   { id: "informacion-general", title: "1. Información general" },
@@ -28,14 +36,30 @@ const TOC: readonly LegalTocItem[] = [
   { id: "categorias", title: "6. Categorías de premios" },
   { id: "asignacion", title: "7. Asignación de premios" },
   { id: "conducta", title: "8. Conducta competitiva" },
-  { id: "sanciones", title: "9. Sanciones" },
-  { id: "abandonos", title: "10. Abandonos y descalificaciones" },
-  { id: "consultas", title: "11. Consultas" },
+  { id: "juego-limpio", title: "9. Verificación de identidad competitiva y juego limpio" },
+  { id: "sanciones", title: "10. Sanciones generales" },
+  { id: "duoq", title: "11. Prohibición de DuoQ" },
+  { id: "suspensiones", title: "12. Efecto de las suspensiones" },
+  { id: "abandonos", title: "13. Abandonos y descalificaciones" },
+  { id: "consultas", title: "14. Consultas" },
+  { id: "aceptacion", title: "15. Aceptación y situaciones excepcionales" },
+  { id: "descarga", title: "Descargar el reglamento (PDF)" },
 ]
+
+/** Documento PDF de referencia (copia estática en public/documentos). */
+const RULES_PDF = "/documentos/reglamento-sologae-2.pdf"
 
 const FEE = formatClp(ENTRY_FEE_CLP)
 const REMAKE_MINUTES = REMAKE_MAX_DURATION_SECONDS / 60
 const SERVERS = PLATFORM_IDS.map((id) => PLATFORMS[id].label).join(", ")
+
+/** Monto fijo de una categoría desde la fuente única de premios (src/constants/prizes.ts). */
+function fixedClp(id: PrizeCategoryId): string {
+  const a = getPrizeCategory(id).allocation
+  return formatClp(a.kind === "fixed" ? a.amount : 0)
+}
+const RUNNER_UP = fixedClp("runner_up")
+const CONSTANT = fixedClp("constant")
 
 export default function RulesPage() {
   return (
@@ -46,6 +70,10 @@ export default function RulesPage() {
       toc={TOC}
     >
       <LegalSection id="informacion-general" title="1. Información general">
+        <p>
+          SoloGae {EDITION_NUMBER} es una competencia amistosa de League of Legends que premia el rendimiento, la
+          constancia y el juego limpio dentro de un ambiente competitivo y respetuoso.
+        </p>
         <div className="sg-legal-table-wrap">
           <table className="sg-legal-table">
             <tbody>
@@ -71,24 +99,31 @@ export default function RulesPage() {
 
       <LegalSection id="requisitos" title="2. Cuentas y requisitos">
         <ul>
-          <li>Cada participante compite con <strong>una sola cuenta de competición propia</strong>.</li>
-          <li>Está prohibido compartir la cuenta: solo puede jugarla su titular.</li>
+          <li>
+            Cada participante compite con <strong>una sola cuenta de competición</strong>, propia y declarada en la
+            inscripción.
+          </li>
           <li>No hay Elo mínimo para participar.</li>
           <li>
-            <strong>Elo máximo:</strong> Maestro con 100 LP. Se evalúa sobre el historial de la{" "}
+            <strong>Elo máximo:</strong> Maestro con 100 LP, considerando especialmente el historial de la{" "}
             <strong>cuenta principal</strong> del participante.
           </li>
           <li>
-            Declarar la cuenta principal en la inscripción es <strong>obligatorio</strong>. La organización revisa cada
-            caso de forma individual; no hay validación automática.
+            Declarar la cuenta principal en la inscripción es <strong>obligatorio</strong>. La organización revisa
+            manualmente la elegibilidad de cada participante; no hay validación automática.
           </li>
           <li>
-            Se recomienda competir con una <strong>cuenta nueva</strong>. También se admite una cuenta secundaria o una
-            cuenta existente que, al momento de inscribirse, no supere Platino 1.
+            Se <strong>recomienda</strong> competir con una cuenta nueva, pero no es obligatorio. También se admite una
+            cuenta secundaria o existente cuyo rango, al momento de inscribirse, sea <strong>Platino 1 o inferior</strong>,
+            salvo aprobación expresa de la organización.
           </li>
           <li>
             La cuenta principal puede ser la cuenta de competición solo si la organización lo aprueba tras su evaluación
             individual.
+          </li>
+          <li>Está prohibido compartir la cuenta de competición: solo puede jugarla su titular.</li>
+          <li>
+            <strong>No se permite cambiar la cuenta de competición</strong> durante el torneo.
           </li>
           <li>Se puede competir desde cualquier servidor compatible ({SERVERS}); todos comparten un único ranking.</li>
           <li>Cada participante debe respetar los Términos de Servicio de Riot Games.</li>
@@ -98,7 +133,7 @@ export default function RulesPage() {
       <LegalSection id="inscripcion" title="3. Inscripción, pagos y devoluciones">
         <h3>Inscripción</h3>
         <ul>
-          <li>La inscripción se realiza mediante el formulario de Google que publica la organización.</li>
+          <li>La inscripción se realiza mediante el formulario oficial (Google Forms) que publica la organización.</li>
           <li>El formulario exige el Riot ID de la cuenta de competición y el de la cuenta principal.</li>
           <li>
             La inscripción y el pago deben completarse <strong>antes del inicio</strong> del torneo. No se aceptan
@@ -114,7 +149,7 @@ export default function RulesPage() {
           <li>
             Los datos de pago se entregan de forma privada a cada participante inscrito; no se publican en este sitio.
           </li>
-          <li>El pozo se confirma al inicio del torneo, con los pagos verificados por la organización.</li>
+          <li>El pozo se confirma al inicio del torneo, con los participantes confirmados por la organización.</li>
         </ul>
         <h3>Devoluciones</h3>
         <div className="sg-legal-table-wrap">
@@ -135,16 +170,16 @@ export default function RulesPage() {
       <LegalSection id="funcionamiento" title="4. Funcionamiento de la competición">
         <h3>Partidas válidas</h3>
         <ul>
-          <li>Solo cuentan las partidas de SoloQ clasificatoria (Ranked Solo/Duo).</li>
+          <li>Solo cuentan las partidas de SoloQ clasificatoria (cola Ranked Solo/Duo) jugadas con la cuenta inscrita.</li>
           <li>La partida debe comenzar dentro del periodo de la competición, según la hora de Chile.</li>
           <li>
             No cuentan los <strong>remakes</strong> (partidas que terminan antes de los {REMAKE_MINUTES} minutos) ni las
-            partidas repetidas.
+            partidas repetidas por un error técnico.
           </li>
           <li>El día de cada partida se determina por su hora de inicio en Chile.</li>
           <li>
             No cuentan para ninguna categoría ni total del torneo las partidas que comienzan durante una{" "}
-            <strong>suspensión</strong> (ver Sanciones).
+            <strong>suspensión</strong> (ver la sección 12).
           </li>
         </ul>
 
@@ -164,24 +199,50 @@ export default function RulesPage() {
           Los retrasos o errores técnicos de la plataforma no cambian las reglas: si un dato publicado no coincide con
           una partida válida, la organización lo revisa y corrige.
         </p>
+
+        <h3>Cierre del torneo</h3>
+        <ul>
+          <li>
+            El rango definitivo de cada participante (liga, división y LP) se registra{" "}
+            <strong>después de que termine su última partida iniciada dentro del periodo</strong>. Una partida que
+            comenzó antes del cierre cuenta completa, aunque termine después.
+          </li>
+          <li>
+            Después del cierre está <strong>prohibido iniciar nuevas partidas clasificatorias</strong> hasta que la
+            organización confirme la captura del rango definitivo.
+          </li>
+          <li>
+            Si no es posible determinar el rango correcto (por ejemplo, por partidas jugadas después del cierre), el caso
+            queda en revisión administrativa. La organización no inventa ni reconstruye LP sin evidencia suficiente.
+          </li>
+          <li>
+            Mientras la captura no esté completa, los resultados publicados son provisionales. Una vez aprobado el cierre,
+            el ranking, las estadísticas y los ganadores definitivos no cambian por partidas posteriores.
+          </li>
+        </ul>
       </LegalSection>
 
       <LegalSection id="pozo" title="5. Distribución del pozo">
         <p>
-          El pozo se forma con las inscripciones pagadas ({FEE} CLP por participante). Mientras no haya una cantidad
-          confirmada de pagos, el sitio muestra un <strong>pozo estimado</strong>; el <strong>pozo confirmado</strong>{" "}
-          considera solo los pagos verificados por la organización.
+          El pozo se forma con la inscripción de {FEE} CLP de cada participante confirmado y se confirma al inicio del
+          torneo. La mitad se reserva al campeón general, se descuentan los dos premios fijos y el saldo se divide en tres
+          partes iguales. Mientras la organización no confirme la cantidad de participantes, el sitio muestra un{" "}
+          <strong>pozo estimado</strong>; el <strong>pozo confirmado</strong> considera a todos los participantes
+          confirmados.
         </p>
         <div className="sg-legal-table-wrap">
           <table className="sg-legal-table">
             <thead>
-              <tr><th>Categoría</th><th>Premio</th></tr>
+              <tr><th>Categoría</th><th>Premio</th><th>Ejemplo: 20 participantes</th></tr>
             </thead>
             <tbody>
-              <tr><td>Campeón general</td><td>50 % del pozo</td></tr>
-              <tr><td>Perseverancia</td><td>{FEE} CLP</td></tr>
-              <tr><td>El Constante</td><td>{FEE} CLP</td></tr>
-              <tr><td>Mejor Racha, Especialista (OTP) y Mejor KDA</td><td>El monto restante, en partes iguales</td></tr>
+              <tr><td>Pozo total</td><td>100 %</td><td>$300.000</td></tr>
+              <tr><td>Campeón general (Top 1)</td><td>50 % del pozo</td><td>$150.000</td></tr>
+              <tr><td>Segundo lugar (Top 2)</td><td>{RUNNER_UP} CLP fijos</td><td>$30.000</td></tr>
+              <tr><td>El Constante</td><td>{CONSTANT} CLP fijos</td><td>$15.000</td></tr>
+              <tr><td>Mejor Racha</td><td>1/3 del saldo</td><td>$35.000</td></tr>
+              <tr><td>Especialista (OTP)</td><td>1/3 del saldo</td><td>$35.000</td></tr>
+              <tr><td>Mejor KDA</td><td>1/3 del saldo</td><td>$35.000</td></tr>
             </tbody>
           </table>
         </div>
@@ -190,23 +251,43 @@ export default function RulesPage() {
           sobrante por redondeo, se asigna en un orden fijo.
         </p>
 
+        <h3>Pozo insuficiente</h3>
+        <p>
+          Condición excepcional: si el pozo no alcanza para cubrir el 50 % del campeón y los premios fijos (menos de 6
+          participantes con la inscripción actual), el Campeón general conserva su 50 % y el saldo se asigna en este orden de
+          prioridad:
+        </p>
+        <ol>
+          <li>Top 2, hasta {RUNNER_UP} CLP.</li>
+          <li>El Constante, hasta {CONSTANT} CLP.</li>
+          <li>Lo que quede, en partes iguales entre Mejor Racha, Especialista (OTP) y Mejor KDA.</li>
+        </ol>
+        <p>
+          En ese caso una categoría puede recibir un premio reducido o de $0, y el sitio lo indica junto al monto. Nunca
+          hay montos negativos y la suma de los premios es siempre igual al pozo. Ejemplo con 5 participantes (pozo de $75.000):
+          Campeón general $37.500; Top 2 $30.000; El Constante $7.500; Mejor Racha, Especialista y Mejor KDA $0.
+        </p>
+
         <h3>Categorías sin ganador</h3>
         <ul>
           <li>
             Si al cierre una categoría queda definitivamente sin ganador, su monto se reparte en partes iguales entre
             Mejor Racha, Especialista (OTP) y Mejor KDA, considerando solo las que tienen ganador.
           </li>
-          <li>Si ninguna de esas tres tiene ganador, el monto se suma al Campeón general.</li>
-          <li>Si no hay ningún ganador, el pozo queda pendiente de resolución de la organización.</li>
+          <li>El Campeón general conserva su 50 % del pozo: no recibe montos redistribuidos.</li>
+          <li>
+            Si ninguna de esas tres tiene ganador, el monto queda pendiente de resolución de la organización. El sitio
+            distingue los montos asignados a ganadores de los montos pendientes de resolución.
+          </li>
           <li>
             No se redistribuye durante el torneo ni mientras haya un empate o una resolución pendiente. Los montos se
             calculan en pesos enteros y la suma siempre es igual al pozo.
           </li>
         </ul>
         <p>
-          Ejemplo con 20 pagos (pozo de $300.000): normalmente, Campeón general $150.000; Mejor Racha, Especialista y
-          Mejor KDA $40.000 cada uno; Perseverancia y El Constante $15.000 cada uno. Si Perseverancia queda sin ganador,
-          sus $15.000 se reparten: Mejor Racha, Especialista y Mejor KDA reciben $45.000 cada uno.
+          Ejemplo con 20 participantes (pozo de $300.000): Campeón general $150.000; Top 2 $30.000; El Constante $15.000;
+          Mejor Racha, Especialista y Mejor KDA $35.000 cada uno. Si El Constante quedara sin ganador, sus $15.000 se
+          repartirían: Mejor Racha, Especialista y Mejor KDA recibirían $40.000 cada uno.
         </p>
 
         <h3>Premios compartidos</h3>
@@ -232,6 +313,17 @@ export default function RulesPage() {
           </li>
         </ul>
 
+        <h3>Top 2</h3>
+        <p>
+          Premio de {RUNNER_UP} CLP para quien ocupe el segundo lugar elegible del ranking general al finalizar el
+          torneo, después del campeón general.
+        </p>
+        <ul>
+          <li>Se aplican los mismos desempates del campeón general.</li>
+          <li>Puede ganar además Mejor Racha, Especialista (OTP) y Mejor KDA, pero no El Constante.</li>
+          <li>Si un participante no tiene derecho a premios, el premio pasa al siguiente participante elegible del ranking.</li>
+        </ul>
+
         <h3>Mejor Racha</h3>
         <p>Gana quien consiga la mayor cantidad de victorias consecutivas.</p>
         <ul>
@@ -247,10 +339,7 @@ export default function RulesPage() {
           todos los campeones jugados.
         </p>
         <ul>
-          <li>
-            Requisito: al menos <strong>{SPECIALIST_MIN_CHAMPION_GAMES} partidas válidas con ese mismo campeón</strong>.
-            Jugar muchas partidas repartidas entre varios campeones no basta.
-          </li>
+          <li>No hay mínimo de partidas con el campeón: cuenta la mayor cantidad de victorias con un mismo campeón.</li>
           <li>Desempate: 1) mayor porcentaje de victorias con ese campeón; 2) mayor KDA acumulado con ese campeón.</li>
           <li>Si el empate persiste, el premio se comparte.</li>
         </ul>
@@ -268,33 +357,10 @@ export default function RulesPage() {
           </li>
         </ul>
 
-        <h3>Perseverancia</h3>
-        <p>
-          Premio de {FEE} CLP para el <strong>penúltimo participante elegible</strong> del ranking final. No es
-          necesariamente el penúltimo lugar absoluto: se considera solo a quienes cumplen todos los requisitos.
-        </p>
-        <ul>
-          <li>Al menos {PERSEVERANCE_MIN_VALID_GAMES} partidas válidas.</li>
-          <li>
-            Al menos {PERSEVERANCE_MIN_LAST_WEEK_GAMES} partidas válidas durante los últimos {PERSEVERANCE_LAST_DAYS} días
-            oficiales del torneo.
-          </li>
-          <li>No haber abandonado formalmente.</li>
-          <li>No estar descalificado.</li>
-          <li>Mantener el derecho a premios.</li>
-          <li>No haber ganado otro premio.</li>
-        </ul>
-        <p>
-          Si un empate impide identificar al penúltimo, se desempata por más partidas válidas en la última semana y luego
-          por más partidas válidas en total. Si persiste, queda pendiente de resolución de la organización. Si al cierre
-          hay menos de dos participantes elegibles, la categoría no tiene ganador.
-        </p>
-        <p>La elegibilidad es provisional hasta que finaliza la competición.</p>
-
         <h3>El Constante</h3>
         <p>
-          Premio de {FEE} CLP para quien juegue más días distintos con al menos {CONSTANT_MIN_GAMES_PER_DAY} partidas
-          válidas.
+          Premio de {CONSTANT} CLP, con un único ganador, para quien juegue más días distintos con al menos{" "}
+          {CONSTANT_MIN_GAMES_PER_DAY} partidas válidas.
         </p>
         <ul>
           <li>Cada día suma como máximo un punto; jugar más de {CONSTANT_MIN_GAMES_PER_DAY} partidas no suma más.</li>
@@ -309,20 +375,21 @@ export default function RulesPage() {
       </LegalSection>
 
       <LegalSection id="asignacion" title="7. Asignación de premios">
-        <p>Los premios se asignan al cierre, en este orden:</p>
+        <p>Las clasificaciones son provisionales durante el torneo. Los premios se asignan al cierre con estas reglas de acumulación:</p>
         <ol>
           <li>
-            <strong>Campeón general.</strong> Quien lo gana no opta a ninguna otra categoría.
+            <strong>Campeón general (Top 1).</strong> Quien lo gana no opta a ninguna otra categoría.
+          </li>
+          <li>
+            <strong>Top 2.</strong> Puede ganar además Mejor Racha, Especialista (OTP) y Mejor KDA, pero no El Constante.
           </li>
           <li>
             <strong>Mejor Racha, Especialista (OTP) y Mejor KDA.</strong> Se pueden ganar varias a la vez, incluso las
-            tres. El campeón general queda excluido.
+            tres, y también junto con El Constante. El campeón general queda excluido.
           </li>
           <li>
-            <strong>El Constante.</strong> Excluye al campeón general y a quienes ganaron Racha, Especialista o KDA.
-          </li>
-          <li>
-            <strong>Perseverancia.</strong> Excluye a todos los ganadores anteriores.
+            <strong>El Constante.</strong> Tiene un único ganador. Excluye al Top 1 y al Top 2; quien gana Racha,
+            Especialista o KDA también puede ganarlo.
           </li>
         </ol>
         <ul>
@@ -332,8 +399,8 @@ export default function RulesPage() {
             participante elegible.
           </li>
           <li>
-            Mientras un empate pendiente de resolución pueda cambiar el resultado de una etapa posterior, esa etapa
-            tampoco es definitiva.
+            Los resultados afectados por empates o revisiones pendientes no son definitivos hasta su resolución. Mientras
+            un empate pendiente pueda cambiar el resultado de una etapa posterior, esa etapa tampoco es definitiva.
           </li>
         </ul>
       </LegalSection>
@@ -355,6 +422,7 @@ export default function RulesPage() {
           </li>
           <li>Manipulación de resultados.</li>
           <li>Coordinar derrotas o victorias con otras personas.</li>
+          <li>Jugar DuoQ con la cuenta inscrita durante el torneo (ver la sección 11).</li>
           <li>Trolear deliberadamente.</li>
           <li>Abandonar partidas deliberadamente.</li>
           <li>Sabotear intencionalmente el rendimiento del equipo.</li>
@@ -367,10 +435,37 @@ export default function RulesPage() {
           hostigamiento. Cada situación se evalúa según su contexto y las evidencias disponibles.
         </p>
         <p>Una mala partida, un KDA negativo o una racha de derrotas no son, por sí solos, una infracción.</p>
+
       </LegalSection>
 
-      <LegalSection id="sanciones" title="9. Sanciones">
-        <p>La organización evalúa cada caso. Para el flameo se aplica un sistema progresivo:</p>
+      {/* Ciclo 8: prevención del eloboosting. Gestión manual en Discord; sin sanciones nuevas ni registros automáticos. */}
+      <LegalSection id="juego-limpio" title="9. Verificación de identidad competitiva y juego limpio">
+        <p>
+          SoloGae es un torneo basado en la confianza, la honestidad y el respeto entre sus participantes. Cada jugador deberá disputar personalmente sus partidas en la cuenta registrada, quedando prohibido permitir que terceros jueguen en su nombre.
+        </p>
+        <p>
+          Con el objetivo de prevenir el eloboosting, evitar malos entendidos y garantizar una buena experiencia competitiva, los participantes deberán cumplir con alguna de las siguientes modalidades, en orden de preferencia:
+        </p>
+        <ol>
+          <li>
+            <strong>Transmisión pública:</strong> transmitir sus partidas a través del canal de Twitch, Kick o YouTube registrado en el torneo.
+          </li>
+          <li>
+            <strong>Transmisión mediante Discord:</strong> si no puede transmitir públicamente, podrá conectarse al servidor de Discord que proporcionará la organización y compartir allí sus partidas.
+          </li>
+          <li>
+            <strong>Registro de actividad:</strong> si su equipo no permite jugar y transmitir simultáneamente, deberá realizar un check-in antes de comenzar su sesión de juego y un check-out al finalizarla, utilizando el canal de Discord habilitado para este propósito.
+          </li>
+        </ol>
+        <p>El check-in y el check-out se realizan por sesión de juego, no por cada partida. La organización proporcionará posteriormente el servidor y los canales de Discord.</p>
+        <p>Estas medidas buscan fomentar la transparencia y prevenir irregularidades, entendiendo las distintas posibilidades técnicas de cada participante.</p>
+        <p>
+          Confiamos en la buena fe de todos los jugadores y esperamos que nadie aproveche estas facilidades para obtener ventajas indebidas. Nuestro objetivo es disfrutar de una competencia sana, justa y entretenida.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="sanciones" title="10. Sanciones generales">
+        <p>La organización evalúa cada caso. Para el flameo se aplica un sistema progresivo; el DuoQ tiene una sanción fija:</p>
         <div className="sg-legal-table-wrap">
           <table className="sg-legal-table">
             <thead>
@@ -380,12 +475,48 @@ export default function RulesPage() {
               <tr><td>Primera infracción de flameo</td><td>Advertencia</td></tr>
               <tr><td>Reincidencia</td><td>Suspensión de un día</td></tr>
               <tr><td>Nuevas reincidencias</td><td>Suspensiones progresivamente mayores</td></tr>
+              <tr><td>DuoQ intencional confirmado</td><td>Suspensión de un día (los LP no se descuentan)</td></tr>
               <tr><td>Infracciones graves</td><td>Posible pérdida del derecho a premios o descalificación</td></tr>
             </tbody>
           </table>
         </div>
-        <p>No se aplican sanciones automáticas basadas solo en estadísticas.</p>
-        <h3>Efecto de las suspensiones</h3>
+        <p>No se aplican sanciones automáticas basadas únicamente en estadísticas o en coincidencias de partidas.</p>
+      </LegalSection>
+
+      <LegalSection id="duoq" title="11. Prohibición de DuoQ durante el torneo">
+        <p>La cuenta inscrita debe competir de forma individual durante todo el periodo oficial del torneo.</p>
+        <ul>
+          <li>
+            Está prohibido ingresar a la cola clasificatoria formando <strong>dúo</strong> con cualquier otro jugador
+            usando la cuenta inscrita, participe o no en SoloGae {EDITION_NUMBER}.
+          </li>
+          <li>
+            El sistema puede detectar cuando dos participantes aparecen en una misma partida. Aparecer en una, dos o
+            hasta tres partidas seguidas <strong>no constituye sanción automática</strong>: la coincidencia puede ser
+            casual.
+          </li>
+          <li>
+            Si se detectan coincidencias reiteradas o sospechosas, la organización puede realizar una revisión manual,
+            incluidos VODs de streams u otras evidencias disponibles, para determinar si existió DuoQ real o una
+            casualidad.
+          </li>
+          <li>
+            Si la revisión confirma DuoQ con la cuenta inscrita durante el torneo, se aplica una{" "}
+            <strong>suspensión de un día</strong>. Si la coincidencia fue casual, no hay sanción.
+          </li>
+          <li>
+            Los LP obtenidos y las partidas disputadas se mantienen: no se restan LP ni se invalidan partidas por esta
+            causa, aunque exista sanción.
+          </li>
+          <li>
+            Jugar DuoQ con otra cuenta, o fuera del periodo del torneo, está permitido: la prohibición solo afecta a la
+            cuenta inscrita durante la competición.
+          </li>
+          <li>El sitio no marca partidas como válidas o inválidas por DuoQ: la revisión y la sanción son manuales.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection id="suspensiones" title="12. Efecto de las suspensiones">
         <ul>
           <li>
             Las partidas que comienzan durante una suspensión no cuentan para ninguna categoría, total ni requisito del
@@ -397,7 +528,7 @@ export default function RulesPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="abandonos" title="10. Abandonos y descalificaciones">
+      <LegalSection id="abandonos" title="13. Abandonos y descalificaciones">
         <ul>
           <li>
             Quien abandona formalmente, es descalificado o pierde el derecho a premios no puede ganar las categorías con
@@ -408,10 +539,36 @@ export default function RulesPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="consultas" title="11. Consultas">
+      <LegalSection id="consultas" title="14. Consultas">
         <p>
           Si tienes dudas sobre el reglamento, escríbenos mediante el{" "}
-          <Link href={`${LEGAL_ROUTES.contact}?motivo=reglamento`}>formulario de contacto</Link>.
+          <Link href={`${LEGAL_ROUTES.contact}?motivo=reglamento`}>formulario de contacto</Link>, el medio oficial
+          definido por la organización.
+        </p>
+        <p>
+          Para denuncias o revisiones, se recomienda adjuntar evidencia completa: identificación de la partida, fecha,
+          contexto y, cuando exista, capturas o VODs.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="aceptacion" title="15. Aceptación y situaciones excepcionales">
+        <ul>
+          <li>La inscripción implica aceptar íntegramente este reglamento.</li>
+          <li>
+            La organización puede resolver situaciones no previstas, errores de sincronización, empates persistentes o
+            incidencias técnicas con criterios transparentes y verificables, sin alterar de forma retroactiva la
+            competición en perjuicio de los participantes.
+          </li>
+          <li>SoloGae es una competición independiente y no cuenta con el respaldo de Riot Games.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection id="descarga" title="Descargar el reglamento (PDF)">
+        <p>
+          <a href={RULES_PDF} download className="sg-legal-download" data-testid="rules-pdf">
+            Descargar el reglamento en PDF
+          </a>{" "}
+          (actualizado el 19 de diciembre de 2026, 7 páginas). El documento contiene las mismas reglas de esta página.
         </p>
       </LegalSection>
     </LegalPage>

@@ -1,11 +1,9 @@
 "use client"
 
-import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
 import BrandShield from "@/components/BrandShield"
-import RightPanel from "@/components/RightPanel"
 import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
 import "./styles.css"
 
@@ -20,6 +18,8 @@ const ALL_NAV_LINKS = [
   },
   { href: "/ranking", label: "Ranking", icon: "🏆" },
   { href: "/stats", label: "Desafíos", mobileLabel: "Desafíos", icon: "⚡" },
+  { href: "/premios", label: "Premios", icon: "💰" },
+  { href: "/reglamento", label: "Reglamento", icon: "📜" },
 ]
 
 const NAV_LINKS = ALL_NAV_LINKS.filter((item) => item.enabled !== false)
@@ -29,11 +29,6 @@ export default function Navbar() {
   const router = useRouter()
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
-  const [streamsOpen, setStreamsOpen] = useState(false)
-  // RF-73: misma consulta compartida que el panel de streams e Inicio (sin solicitudes duplicadas).
-  const live = useTwitchLiveQuery().data
-  // RF-101: un canal sin verificar (DEMO) no cuenta como "en directo".
-  const liveCount = live?.status === "unverified" ? 0 : (live?.streamers.length ?? 0)
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -58,7 +53,7 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
+          {/* Desktop Navigation (Ciclo 8: sin «Comunidad»; los directos están en Inicio y Multistream) */}
           <nav className="sg-nav-links" aria-label="Navegación principal">
             {NAV_LINKS.map((item) => {
               const isActive =
@@ -75,16 +70,6 @@ export default function Navbar() {
                 </Link>
               )
             })}
-            <button
-              type="button"
-              className={`sg-nav-link sg-nav-btn-link${streamsOpen ? " active" : ""}`}
-              onClick={() => setStreamsOpen((v) => !v)}
-            >
-              Comunidad
-              {liveCount > 0 && (
-                <span className="sg-nav-live-pill">{liveCount}</span>
-              )}
-            </button>
           </nav>
 
           {/* Right actions */}
@@ -127,37 +112,6 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Drawer de Streams / Comunidad */}
-      {streamsOpen && (
-        <div
-          className="sg-streams-drawer-backdrop"
-          onClick={() => setStreamsOpen(false)}
-        >
-          <div
-            className="sg-streams-drawer"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sg-streams-drawer-header">
-              <div>
-                <h3 className="sg-streams-drawer-title">Streams de la comunidad</h3>
-                <p className="sg-streams-drawer-sub">
-                  Participantes transmitiendo en Twitch
-                </p>
-              </div>
-              <button
-                type="button"
-                className="sg-icon-btn"
-                onClick={() => setStreamsOpen(false)}
-                aria-label="Cerrar panel de streams"
-              >
-                ✕
-              </button>
-            </div>
-            <RightPanel />
-          </div>
-        </div>
-      )}
-
       {/* Mobile bottom navigation */}
       <nav className="sg-mobile-tabbar" aria-label="Navegación móvil">
         {NAV_LINKS.map((item) => {
@@ -176,14 +130,6 @@ export default function Navbar() {
             </Link>
           )
         })}
-        <button
-          type="button"
-          className={`sg-mobile-tab${streamsOpen ? " active" : ""}`}
-          onClick={() => setStreamsOpen((v) => !v)}
-        >
-          <span className="sg-mobile-tab-icon">📺</span>
-          <span>Streams {liveCount > 0 ? `(${liveCount})` : ""}</span>
-        </button>
       </nav>
     </>
   )

@@ -13,12 +13,12 @@ const PREVIEW: ImportPreviewResponse = {
   rows: [
     {
       line: 2, riotId: "Uno#LAS", gameName: "Uno", tagLine: "LAS", alias: "Jugador Uno", region: "LA2",
-      regionInput: "LAS", twitchUsername: null, cuentaPrincipal: "si", active: true, puuid: null,
+      regionInput: "LAS", streamUrl: null, streamPlatform: null, twitchUsername: null, cuentaPrincipal: "si", active: true, puuid: null,
       status: "valid", errors: [],
     },
     {
       line: 3, riotId: "Dos#LAS", gameName: "Dos", tagLine: "LAS", alias: "Dos", region: null,
-      regionInput: "MARTE", twitchUsername: null, cuentaPrincipal: null, active: true, puuid: null,
+      regionInput: "MARTE", streamUrl: null, streamPlatform: null, twitchUsername: null, cuentaPrincipal: null, active: true, puuid: null,
       status: "invalid", errors: [{ field: "region", message: "Región «MARTE» no válida." }],
     },
   ],

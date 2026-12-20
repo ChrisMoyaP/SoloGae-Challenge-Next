@@ -53,3 +53,44 @@ export function getAdminImportSecret(): string | undefined {
   }
   return value
 }
+
+/**
+ * RF-C6-14 — Secreto EXCLUSIVO del cierre del torneo (captura, resolución y aprobación).
+ * Mismas reglas que el de importación: solo servidor, al menos 32 caracteres y distinto de los
+ * demás secretos. Si falta o es débil, el cierre web queda BLOQUEADO (401).
+ */
+export function getAdminClosureSecret(): string | undefined {
+  const value = process.env.ADMIN_CLOSURE_SECRET
+  if (!value) return undefined
+  if (value.length < ADMIN_IMPORT_SECRET_MIN_LENGTH) {
+    console.error("[adminAuth] ADMIN_CLOSURE_SECRET es demasiado corto: el cierre web queda bloqueado.")
+    return undefined
+  }
+  const others = [process.env.SNAPSHOT_SECRET, process.env.CRON_SECRET, process.env.ADMIN_IMPORT_SECRET]
+  if (others.some((o) => o && o === value)) {
+    console.error("[adminAuth] ADMIN_CLOSURE_SECRET no puede reutilizar otro secreto: bloqueado.")
+    return undefined
+  }
+  return value
+}
+
+/**
+ * RF-C7-02 — Secreto EXCLUSIVO del planificador (Cloudflare Worker sologae-scheduler → /api/jobs/*).
+ * Mismas reglas que el de cierre: solo servidor, al menos 32 caracteres y distinto de todos los
+ * demás secretos (SNAPSHOT_SECRET, CRON_SECRET, ADMIN_IMPORT_SECRET, ADMIN_CLOSURE_SECRET). Si falta
+ * o es débil queda deshabilitado (falla cerrado). No reemplaza a CRON_SECRET (cron de Vercel).
+ */
+export function getSchedulerSecret(): string | undefined {
+  const value = process.env.SCHEDULER_SECRET
+  if (!value) return undefined
+  if (value.length < ADMIN_IMPORT_SECRET_MIN_LENGTH) {
+    console.error("[adminAuth] SCHEDULER_SECRET es demasiado corto: el planificador queda bloqueado.")
+    return undefined
+  }
+  const others = [process.env.SNAPSHOT_SECRET, process.env.CRON_SECRET, process.env.ADMIN_IMPORT_SECRET, process.env.ADMIN_CLOSURE_SECRET]
+  if (others.some((o) => o && o === value)) {
+    console.error("[adminAuth] SCHEDULER_SECRET no puede reutilizar otro secreto: bloqueado.")
+    return undefined
+  }
+  return value
+}

@@ -5,6 +5,8 @@ import { render, screen, cleanup } from "@testing-library/react"
 vi.mock("@/hooks/useSharedQueries", () => ({
   useLeaderboardQuery: () => ({ data: [] }),
   usePredictionQuery: () => ({ data: [] }),
+  // RF-C6-15: el pozo usa el cierre informado por /api/challenges (sin datos: pozo estimado).
+  useChallengesQuery: () => ({ data: undefined }),
 }))
 
 import HomePage from "./page"

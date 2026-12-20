@@ -12,7 +12,7 @@ Toda la información de la edición está centralizada. Ningún componente debe 
 | Zona horaria de referencia | `EVENT_TIME_ZONE = "America/Santiago"` en `src/constants/events.ts` | Código |
 | Número de edición, inscripción, fechas anunciadas | `src/constants/edition.ts` | Código |
 | Categorías de premios | `src/constants/prizes.ts` | Código |
-| Pagos confirmados (pozo confirmado) | `NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS` (opcional) | Variable de entorno + nuevo build |
+| Pozo | Participantes confirmados × inscripción, congelado al inicio (ciclo 7) | `scripts/admin/pool.mjs freeze` (sin variable ni build) |
 | Reglas de las categorías (mínimos, desempates) | `src/lib/challenges.ts`, `src/lib/activity.ts`, `src/lib/matchRules.ts` | Código (reglas confirmadas; `NEXT_PUBLIC_PRIZE_KDA_MIN_GAMES` ya no se usa) |
 | Transmisiones en Inicio | `FEATURES.homeStreams` en `src/constants/features.ts` | Código |
 | Dominios `parent` extra del reproductor de Twitch | `NEXT_PUBLIC_TWITCH_PARENT_DOMAINS` (opcional, lista separada por comas; no es secreto) | Variable de entorno + nuevo build |

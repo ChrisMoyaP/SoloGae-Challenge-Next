@@ -6,6 +6,7 @@ import HomeStreams, { STREAMS_EMPTY_TEXT, STREAMS_EMPTY_TITLE, STREAMS_ERROR_TEX
 import type { LiveStream, TwitchLiveResponse } from "@/types/TwitchLive"
 
 const stream = (n: number, viewers: number): LiveStream => ({
+  key: `twitch:canal_ficticio_${n}`, platform: "twitch", channelUrl: `https://www.twitch.tv/canal_ficticio_${n}`, videoId: null,
   username: `canal_ficticio_${n}`, alias: `Ficticio ${n}`, gameName: `ficticio${n}`, tagLine: "TST",
   thumbnailUrl: `https://static-cdn.jtvnw.net/t${n}.jpg`, title: `Título ficticio ${n}`, viewers,
   startedAt: new Date(Date.now() - 65 * 60_000).toISOString(), avatarUrl: null,

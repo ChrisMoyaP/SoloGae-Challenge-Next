@@ -31,32 +31,26 @@ test.describe("REQ-RF-111 Fechas y horarios", () => {
 })
 
 test.describe("REQ-RF-112 Explicación del pozo", () => {
-  test("tooltip accesible (hover/foco/toque) y cierre con Escape", async ({ page, evidence, errorLog }) => {
-    await page.goto("/stats")
+  // Navegación (dic-2026): la explicación del pozo pasó del tooltip de Desafíos a un bloque visible en
+  // /premios (regla reemplazada). Mismo contenido; el comportamiento del tooltip lo cubre PrizePoolRules.test.tsx.
+  test("Premios muestra las reglas de reparto del pozo, visibles y sin duplicarse en Desafíos", async ({ page, evidence, errorLog }) => {
+    await page.goto("/premios")
     const pool = page.locator(".chl-pool")
     await expect(pool.getByTestId("prize-pool-total")).not.toHaveText("…")
-    // El texto largo ya no está fijo bajo la tabla.
     await expect(pool.locator(".chl-footnote")).toHaveCount(0)
     await expect(pool.getByText("Pozo estimado").first()).toBeVisible()
 
-    const btn = pool.getByRole("button", { name: "Cómo se reparte el pozo" })
-    if (test.info().project.name === "mobile") await btn.tap()
-    else await btn.hover()
-    const tip = page.getByRole("tooltip")
-    await expect(tip).toContainText("50 % del pozo.")
-    await expect(tip).toContainText("Perseverancia y El Constante: $15.000 cada uno.")
-    await expect(tip).toContainText("partes iguales entre Especialista, Mejor KDA y Mejor Racha")
-    await expect(tip).toContainText("orden fijo")
-    await evidence("pozo-tooltip")
-    await page.keyboard.press("Escape")
-    await expect(tip).toHaveCount(0)
+    const rules = page.getByRole("region", { name: "Reparto y redistribución del pozo" })
+    await expect(rules).toContainText("50 % del pozo.")
+    // Ciclo 6 (RF-C6-07): Top 2 y El Constante fijos; el saldo, en tercios.
+    await expect(rules).toContainText("Top 2: $30.000. El Constante: $15.000.")
+    await expect(rules).toContainText("partes iguales entre Mejor Racha, Especialista y Mejor KDA")
+    await expect(rules).not.toContainText("Perseverancia")
+    await expect(rules).toContainText("orden fijo")
+    await evidence("pozo-reglas")
 
-    // Teclado: al recibir el foco se abre el tooltip.
-    await btn.evaluate((el) => (el as HTMLElement).blur())
-    await btn.focus()
-    await expect(page.getByRole("tooltip")).toBeVisible()
-    await page.keyboard.press("Escape")
-    await expect(page.getByRole("tooltip")).toHaveCount(0)
+    await page.goto("/stats")
+    await expect(page.getByText("Cómo se reparte el pozo")).toHaveCount(0)
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })

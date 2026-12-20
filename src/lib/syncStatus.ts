@@ -74,3 +74,38 @@ export async function loadParticipantSync(participantId: string): Promise<{ last
     return null
   }
 }
+
+// ─────────────────────────────── RF-C7-07 (columnas aditivas) ───────────────────────────────
+
+/** true si el error indica una columna inexistente (migración del ciclo 7 sin aplicar). */
+function isMissingColumn(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: string }).code === "42703"
+}
+
+function logBestEffort(what: string, err: unknown) {
+  if (isMissingTable(err) || isMissingColumn(err)) return
+  console.warn(`[sync-status] No se pudo registrar ${what}`, err instanceof Error ? err.name : "desconocido")
+}
+
+/**
+ * RF-C7-07 — Partidas pendientes por participante tras una ingesta (0 = al día). Mejor esfuerzo:
+ * solo actualiza filas existentes y nunca lanza (sin la migración del ciclo 7 no hace nada).
+ */
+export async function recordPendingMatches(rows: { participantId: string; pending: number }[]): Promise<boolean> {
+  if (rows.length === 0) return true
+  try {
+    await sql`
+      UPDATE participant_sync_status s
+      SET pending_matches = v.pending, updated_at = now()
+      FROM unnest(${rows.map((r) => r.participantId)}::uuid[], ${rows.map((r) => r.pending)}::int[]) AS v(id, pending)
+      WHERE s.participant_id = v.id
+    `
+    return true
+  } catch (err) {
+    logBestEffort("las partidas pendientes", err)
+    return false
+  }
+}
+
+/** Códigos del último snapshot de un participante (nunca mensajes de Riot). */
+export type SnapshotSyncError = "unranked" | "riot_failed" | "puuid_unresolved" | "save_failed"

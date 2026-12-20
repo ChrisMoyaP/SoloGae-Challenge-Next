@@ -137,6 +137,30 @@ async function verifyRows(
   return { rows: applyRiotVerification(rows, outcomes, existingPuuids), interrupted: aborted }
 }
 
+/**
+ * Ciclo 8/9: guarda solo el enlace genérico `stream_url` (la columna histórica `twitch_username` se
+ * elimina en el ciclo 9; las lecturas obtienen el usuario de Twitch desde el enlace). Sin la migración
+ * 2027-02-c8-stream-url.sql (columna inexistente, 42703) inserta como antes, en `twitch_username`.
+ */
+async function insertParticipant(row: ImportRow): Promise<unknown> {
+  try {
+    return await sql`
+      INSERT INTO participants (game_name, tag_line, alias, stream_url, active, region, puuid)
+      VALUES (${row.gameName}, ${row.tagLine}, ${row.alias}, ${row.streamUrl}, ${row.active}, ${row.region}, ${row.puuid})
+      ON CONFLICT DO NOTHING
+      RETURNING id
+    `
+  } catch (error) {
+    if ((error as { code?: string })?.code !== "42703") throw error
+    return await sql`
+      INSERT INTO participants (game_name, tag_line, alias, twitch_username, active, region, puuid)
+      VALUES (${row.gameName}, ${row.tagLine}, ${row.alias}, ${row.twitchUsername}, ${row.active}, ${row.region}, ${row.puuid})
+      ON CONFLICT DO NOTHING
+      RETURNING id
+    `
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!isBearerAuthorized(req, [getAdminImportSecret()])) {
     return jsonError("No autorizado.", 401)
@@ -228,12 +252,7 @@ export async function POST(req: NextRequest) {
       INSERT_CONCURRENCY,
       async (row): Promise<"imported" | "skipped" | ImportCommitError> => {
         try {
-          const inserted = (await sql`
-            INSERT INTO participants (game_name, tag_line, alias, twitch_username, active, region, puuid)
-            VALUES (${row.gameName}, ${row.tagLine}, ${row.alias}, ${row.twitchUsername}, ${row.active}, ${row.region}, ${row.puuid})
-            ON CONFLICT DO NOTHING
-            RETURNING id
-          `) as { id: string }[]
+          const inserted = (await insertParticipant(row)) as { id: string }[]
           return inserted.length > 0 ? "imported" : "skipped"
         } catch (error) {
           console.error(`[admin/import] Error al insertar la línea ${row.line}:`, error instanceof Error ? error.name : "desconocido")

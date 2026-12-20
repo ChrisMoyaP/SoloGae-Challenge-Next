@@ -13,7 +13,7 @@ const POSITION_COLOR = ["var(--gold)", "#cbd5e1", "#d97706"]
 export default function PredictionPanel({ entries }: Props) {
   if (!entries.length) {
     return (
-      <div className="sg-card">
+      <div className="sg-card sg-prediction" id="prediccion">
         <p style={{ color: "var(--text-muted)", textAlign: "center", fontSize: 14 }}>
           No hay datos para calcular la predicción.
         </p>
@@ -22,7 +22,7 @@ export default function PredictionPanel({ entries }: Props) {
   }
 
   return (
-    <div className="sg-card">
+    <div className="sg-card sg-prediction" id="prediccion">
       <div className="sg-section-header">
         <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
           Predicción de ganador

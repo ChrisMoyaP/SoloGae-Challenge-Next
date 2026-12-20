@@ -1127,3 +1127,15 @@ pagos ni sorteos reales, sin llamadas reales a Twitch o Riot en las pruebas.
 - Una URL de Twitch con otro `parent` no se puede probar sin desplegar: queda en la checklist de `docs/MODO_DEMO.md` (punto 4).
 - El despliegue, el commit y el push no se realizaron.
 - Sin migraciones; no se modificaron `.env*`; no se probó contra bases reales.
+
+# Ciclo 7 — Automatización y estabilidad operativa · APROBADO (20-dic-2026)
+
+- Aprobado por la organización: congelamiento del pozo validado manualmente; lease, recuperación y línea base validados con pruebas automatizadas. Configuración y validación productiva: Ciclo 9.
+
+
+- Rama `feature/speedrun`, sin commit. Requerimientos RF-C7-01…11 implementados (Worker `sologae-scheduler`,
+  `/api/jobs/{ingest,snapshot,status}`, lease atómico, capturas por franja, línea base, pozo congelado, cliente de
+  Riot configurable, alertas por Resend, scripts administrativos, migraciones `2027-01-c7-*.sql`).
+- Informe completo (archivos, validación con números, pruebas modificadas, decisiones y riesgos): `docs/CYCLE_7_REPORT.md`.
+- Validación manual: `docs/CYCLE_7_VALIDACION_MANUAL.md`. Activación: `docs/CLOUDFLARE_SCHEDULER.md` §10.
+- Pendiente: `pnpm test:db` (sin `E2E_DATABASE_URL`), Riot real y las acciones manuales de la organización.

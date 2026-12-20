@@ -12,9 +12,11 @@ import type { TournamentMatch } from "./matchRules"
 
 /** El Constante: un día cuenta (1 punto) con al menos 3 partidas válidas. */
 export const CONSTANT_MIN_GAMES_PER_DAY = 3
-/** Perseverancia: ventana final del torneo y mínimo de partidas en ella. */
-export const PERSEVERANCE_LAST_DAYS = 7
-export const PERSEVERANCE_MIN_LAST_WEEK_GAMES = 5
+/**
+ * Ventana final del torneo (últimos 7 días). La usaba Perseverancia (eliminada en el ciclo 6,
+ * RF-C6-01); se conserva como estadística de actividad reutilizable.
+ */
+export const LAST_WEEK_DAYS = 7
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function eventDayKey(ts: number): string {
@@ -125,7 +127,7 @@ export function buildActivityCalendar(
 /** Ventana de los últimos 7 días del torneo: [fin − 7 días, fin). */
 export function lastWeekWindow(cfg: EventConfig): { fromMs: number; toMs: number } {
   const toMs = cfg.end.getTime()
-  return { fromMs: Math.max(cfg.start.getTime(), toMs - PERSEVERANCE_LAST_DAYS * DAY_MS), toMs }
+  return { fromMs: Math.max(cfg.start.getTime(), toMs - LAST_WEEK_DAYS * DAY_MS), toMs }
 }
 
 /** Partidas válidas jugadas dentro de la última semana del torneo (hasta `nowMs`). */

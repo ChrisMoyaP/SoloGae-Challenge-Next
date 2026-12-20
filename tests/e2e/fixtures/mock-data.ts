@@ -138,6 +138,8 @@ const challengeRows: ChallengeMatchRow[] = CHALLENGE_DEFS.flatMap((def) => {
 export const challenges: ChallengesResponse = {
   generatedAt: "2026-12-01T15:00:00.000Z",
   ...buildChallenges(challengeRows, { cfg: TEST_EVENT, nowMs: Date.parse("2026-12-01T12:00:00-03:00") }),
+  // RF-C6-14: el periodo de pruebas ya terminó; el cierre figura aprobado para ver resultados definitivos.
+  closure: { status: "approved", approvedAt: "2026-12-01T15:00:00.000Z", pool: null },
 }
 
 // ── Historial de MockAlfa (RF-58): 5 días, día 3 sin partidas, sincronización tardía ──
@@ -208,6 +210,10 @@ export function liveStreamsMock(n: number): TwitchLiveResponse {
   const streamers: LiveStream[] = Array.from({ length: n }, (_, i) => {
     const s = SEEDS[i % SEEDS.length]
     return {
+      key: `twitch:mock_canal_${i + 1}`,
+      platform: "twitch",
+      channelUrl: `https://www.twitch.tv/mock_canal_${i + 1}`,
+      videoId: null,
       username: `mock_canal_${i + 1}`,
       alias: i < SEEDS.length ? s.alias : `${s.alias} ${i + 1}`,
       gameName: s.alias,

@@ -16,6 +16,8 @@ function respond(rows: Row[], draws: Row[] | Error = [], suspensions: Row[] | Er
     const q = strings.join("?")
     if (q.includes("FROM prize_draws")) return draws instanceof Error ? Promise.reject(draws) : Promise.resolve(draws)
     if (q.includes("FROM participant_sanctions")) return suspensions instanceof Error ? Promise.reject(suspensions) : Promise.resolve(suspensions)
+    // RF-C6-14: sin cierre registrado (la ruta consulta su estado después del fin del torneo).
+    if (q.includes("FROM tournament_closures")) return Promise.resolve([])
     return Promise.resolve(rows)
   })
 }
@@ -49,18 +51,21 @@ describe("GET /api/challenges", () => {
     const body = await res.json()
     expect(body.players).toHaveLength(2)
     expect(body.streak).toHaveLength(1)
-    // RF-116: con 1 partida no llega a las 50 con el campeón; se informa cuántas faltan.
-    expect(body.specialist).toHaveLength(0)
-    expect(body.specialistPending[0]).toMatchObject({ alias: "Ana", championName: "Ahri", games: 1, remaining: 49 })
+    // RF-C6-03: sin mínimo de partidas con el campeón: con 1 victoria ya compite en Especialista.
+    expect(body.specialist).toHaveLength(1)
+    expect(body.specialist[0]).toMatchObject({ alias: "Ana", value: 1, position: 1 })
+    expect(body).not.toHaveProperty("specialistPending")
     expect(body.streak[0]).toMatchObject({ alias: "Ana", value: 1, position: 1, region: "EUW1" })
-    expect(body.kda).toHaveLength(0) // requiere más de 100 partidas
-    expect(body.kdaPending[0]).toMatchObject({ alias: "Ana", games: 1, remaining: 100, perfectGames: 1 })
-    expect(body.kdaMinGames).toBe(101)
-    const [strings, ...values] = sqlMock.mock.calls[0] as [TemplateStringsArray, ...unknown[]]
+    expect(body.kda).toHaveLength(0) // requiere al menos 100 partidas
+    expect(body.kdaPending[0]).toMatchObject({ alias: "Ana", games: 1, remaining: 99, perfectGames: 1 })
+    expect(body.kdaMinGames).toBe(100)
+    // La consulta de partidas (puede no ser la primera: también se consulta el estado del cierre).
+    const [strings, ...values] = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join("?").includes("LEFT JOIN match_participants")) as [TemplateStringsArray, ...unknown[]]
     expect(strings.join("?")).toContain("game_start_timestamp >=")
     expect(strings.join("?")).toContain("WHERE p.active = true")
     expect(values).toEqual([START, END])
     expect(fetchSpy).not.toHaveBeenCalled()
+    expect(body.closure).toEqual({ status: "open", approvedAt: null, pool: null })
   })
 
   it("excluye de las clasificaciones con premio a retirados, descalificados y sin derecho a premios (auditoría #1)", async () => {
@@ -72,7 +77,7 @@ describe("GET /api/challenges", () => {
     ])
     const { GET } = await import("./route")
     const body = await (await GET()).json()
-    for (const list of [body.specialistPending, body.streak, body.constant]) {
+    for (const list of [body.specialist, body.streak, body.constant]) {
       expect(list.map((s: { alias: string }) => s.alias)).toEqual(["Activa"])
     }
     expect(body.players).toHaveLength(4) // siguen viendo su rendimiento

@@ -1,9 +1,11 @@
 import type { MockMatchRow, MockParticipant, MockSnapshot } from "../../../mocks/types"
 import { calcRankValue } from "@/utils/calcRankValue"
 import {
-  insertImportedParticipant, visibleMatches, visibleSnapshots, world, type MockWorld,
+  insertImportedParticipant, simNow, visibleMatches, visibleSnapshots, world, type MockWorld,
 } from "./store"
 import { mockSyncFor } from "./syncStates"
+import { leagueEntries } from "./fetchInterceptor"
+import { isDemoMode } from "@/mock/guard"
 
 /**
  * RF-84 — Sustituto de `sql` (Neon) para el modo simulación.
@@ -120,6 +122,69 @@ interface Handler {
 const has = (...parts: string[]) => (q: string) => parts.every((p) => q.includes(p))
 
 const HANDLERS: Handler[] = [
+  // ── Ciclo 9: estado guardado por los trabajos (rango/LP y "en partida"). En la simulación el rango sale
+  //    del mundo ficticio (mismo valor que antes servía league-v4 simulado) y nadie figura en partida.
+  {
+    name: "live-status-lectura",
+    test: has("LEFT JOIN participant_live_status ls ON ls.participant_id = p.id"),
+    run: (w) => activeParticipants(w).map((p) => {
+      const solo = leagueEntries(p)[0]
+      return {
+        id: p.id, game_name: p.gameName, tag_line: p.tagLine, puuid: p.puuid,
+        tier: solo?.tier ?? null, rank: solo?.rank ?? null, lp: solo?.leaguePoints ?? null, wins: solo?.wins ?? null, losses: solo?.losses ?? null,
+        rank_checked_at: new Date(simNow()).toISOString(), in_game: false, game: null, live_checked_at: null,
+        snap_tier: null, snap_rank: null, snap_lp: null,
+      }
+    }),
+  },
+  {
+    // La ingesta simulada conserva el modo anterior (sin detección en vivo): la tabla "no existe".
+    name: "live-status-ingesta",
+    test: has("FROM participant_live_status"),
+    run: () => { throw Object.assign(new MockSqlError("participant_live_status no existe en la simulación"), { code: "42P01" }) },
+  },
+  // ── Ciclo 7: ingesta simulada (pnpm dev:mock, panel → Trabajos programados) con la lógica real de
+  //    runIngestion. Las partidas "guardadas" van a memoria (w.ingested) y no alteran los datos
+  //    mostrados. En DEMO siguen bloqueadas (solo lectura).
+  {
+    name: "ingesta-participantes",
+    test: has("SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region, m.last_ts FROM participants p LEFT JOIN LATERAL"),
+    run: (w) => {
+      const last = new Map<string, number>()
+      for (const m of visibleMatches(w)) last.set(m.participantId, Math.max(last.get(m.participantId) ?? 0, m.gameStartTimestamp))
+      return activeParticipants(w)
+        .map((p, i) => ({ p, i, ts: last.get(p.id) ?? null }))
+        .sort((a, b) => (a.ts === null ? -1 : b.ts === null ? 1 : a.ts - b.ts) || a.i - b.i)
+        .map(({ p, ts }) => ({ id: p.id, alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, puuid: p.puuid, region: p.region, last_ts: ts }))
+    },
+  },
+  {
+    name: "ingesta-existentes",
+    test: (q) => q === "SELECT match_id FROM match_participants WHERE participant_id = ?",
+    run: (w, v) => {
+      const pid = str(v[0])
+      const ids = new Set(visibleMatches(w).filter((m) => m.participantId === pid).map((m) => m.matchId))
+      for (const key of w.ingested) if (key.endsWith(`|${pid}`)) ids.add(key.slice(0, key.length - pid.length - 1))
+      return [...ids].map((match_id) => ({ match_id }))
+    },
+  },
+  {
+    name: "ingesta-insert",
+    test: (q) => !isDemoMode() && q.startsWith("INSERT INTO match_participants"),
+    run: (w, v) => {
+      const key = `${str(v[0])}|${str(v[1])}`
+      const visible = visibleMatches(w).some((m) => m.matchId === str(v[0]) && m.participantId === str(v[1]))
+      if (visible || w.ingested.has(key)) return []
+      w.ingested.add(key)
+      return [{ match_id: str(v[0]) }]
+    },
+  },
+  {
+    name: "ingesta-sincronizacion",
+    test: (q) => !isDemoMode() && (q.startsWith("INSERT INTO participant_sync_status") || q.startsWith("UPDATE participant_sync_status s SET pending_matches")),
+    run: () => [],
+  },
+
   // ── Escrituras y procesos reales: bloqueados en simulación.
   {
     name: "bloqueo-escritura",
@@ -148,6 +213,20 @@ const HANDLERS: Handler[] = [
     run: () => [{ present: 1 }],
   },
   {
+    name: "import-insert-stream",
+    test: has("INSERT INTO participants (game_name, tag_line, alias, stream_url, active, region, puuid)"),
+    run: (_w, v) => {
+      const streamUrl = v[3] == null ? null : str(v[3])
+      const twitch = streamUrl?.match(/^https:\/\/www\.twitch\.tv\/([a-z0-9_]+)$/)?.[1] ?? null
+      const id = insertImportedParticipant({
+        gameName: str(v[0]), tagLine: str(v[1]), alias: str(v[2]),
+        twitchUsername: twitch, streamUrl,
+        active: Boolean(v[4]), region: str(v[5]), puuid: v[6] == null ? null : str(v[6]),
+      })
+      return id ? [{ id }] : []
+    },
+  },
+  {
     name: "import-insert",
     test: has("INSERT INTO participants (game_name, tag_line, alias, twitch_username, active, region, puuid)"),
     run: (_w, v) => {
@@ -163,10 +242,10 @@ const HANDLERS: Handler[] = [
   // ── Desafíos (RF-66/67/68/69).
   {
     name: "registros-premios",
-    test: has("FROM prize_draws WHERE event_key = ? AND category IN ('constant', 'champion', 'perseverance')"),
+    test: has("FROM prize_draws WHERE event_key = ? AND category IN ('constant', 'champion', 'runner_up')"),
     run: (w, v) =>
       w.draws
-        .filter((d) => ["constant", "champion", "perseverance"].includes(d.category) && d.eventKey === str(v[0]))
+        .filter((d) => ["constant", "champion", "runner_up"].includes(d.category) && d.eventKey === str(v[0]))
         .map((d) => ({
           category: d.category, candidates: d.candidates, winner_game_name: d.winnerGameName,
           winner_tag_line: d.winnerTagLine, method: d.method, verification: d.verification, drawn_at: d.drawnAt,
@@ -233,12 +312,12 @@ const HANDLERS: Handler[] = [
   // ── Participantes.
   {
     name: "leaderboard-participantes",
-    test: has(`COALESCE(twitch_username, '') AS twitch, puuid, to_jsonb(participants) ->> 'region' AS region, to_jsonb(participants) ->> 'competition_status' AS competition_status, to_jsonb(participants) ->> 'prize_eligible' AS prize_eligible FROM participants WHERE active = true`),
+    test: has(`COALESCE(to_jsonb(participants) ->> 'twitch_username', substring(to_jsonb(participants) ->> 'stream_url' from '^https://www\\.twitch\\.tv/([a-z0-9_]+)$'), '') AS twitch, puuid, to_jsonb(participants) ->> 'region' AS region, to_jsonb(participants) ->> 'competition_status' AS competition_status, to_jsonb(participants) ->> 'prize_eligible' AS prize_eligible FROM participants WHERE active = true`),
     run: (w) => activeParticipants(w).map((p) => ({ id: p.id, gameName: p.gameName, tagLine: p.tagLine, alias: p.alias, twitch: p.twitchUsername ?? "", puuid: p.puuid, region: p.region, competition_status: p.competitionStatus, prize_eligible: p.prizeEligible ? "true" : "false" })),
   },
   {
     name: "participantes",
-    test: has(`COALESCE(twitch_username, '') AS twitch FROM participants WHERE active = true ORDER BY created_at ASC`),
+    test: has(`COALESCE(to_jsonb(participants) ->> 'twitch_username', substring(to_jsonb(participants) ->> 'stream_url' from '^https://www\\.twitch\\.tv/([a-z0-9_]+)$'), '') AS twitch FROM participants WHERE active = true ORDER BY created_at ASC`),
     run: (w) => activeParticipants(w).map((p) => ({ gameName: p.gameName, tagLine: p.tagLine, alias: p.alias, twitch: p.twitchUsername ?? "" })),
   },
   {
@@ -247,17 +326,19 @@ const HANDLERS: Handler[] = [
     run: (w) => activeParticipants(w).map((p) => ({ alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, puuid: p.puuid, region: p.region })),
   },
   {
-    name: "twitch-participantes",
-    test: has("SELECT alias, game_name, tag_line, twitch_username FROM participants WHERE active = true AND twitch_username IS NOT NULL"),
+    name: "streams-participantes",
+    test: has("SELECT alias, game_name, tag_line, to_jsonb(participants) ->> 'twitch_username' AS twitch_username, to_jsonb(participants) ->> 'stream_url' AS stream_url, to_jsonb(participants) ->> 'competition_status' AS competition_status FROM participants WHERE active = true"),
     run: (w) =>
-      activeParticipants(w)
-        .filter((p) => p.twitchUsername && p.twitchUsername !== "RETIRADO")
-        .map((p) => ({ alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, twitch_username: p.twitchUsername })),
+      activeParticipants(w).map((p) => ({
+        alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, twitch_username: p.twitchUsername,
+        stream_url: p.streamUrl ?? null, competition_status: p.competitionStatus,
+      })),
   },
+
   {
     name: "participante-lookup",
-    test: has("SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid FROM participants p WHERE LOWER(game_name) = LOWER(?)"),
-    run: (w, v) => w.participants.filter((p) => riotIdMatch(p, v[0], v[1])).slice(0, 1).map((p) => ({ alias: p.alias, twitch_username: p.twitchUsername, region: p.region, puuid: p.puuid })),
+    test: has("SELECT p.alias, to_jsonb(p) ->> 'twitch_username' AS twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid, to_jsonb(p) ->> 'stream_url' AS stream_url FROM participants p WHERE LOWER(game_name) = LOWER(?)"),
+    run: (w, v) => w.participants.filter((p) => riotIdMatch(p, v[0], v[1])).slice(0, 1).map((p) => ({ alias: p.alias, twitch_username: p.twitchUsername, region: p.region, puuid: p.puuid, stream_url: p.streamUrl ?? null })),
   },
   {
     name: "historial-id",

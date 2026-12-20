@@ -14,6 +14,8 @@ export interface PlayerProfileData {
   region?: string
   alias: string | null
   twitchUsername: string | null
+  /** Ciclo 8: enlace de streaming genérico (Twitch, Kick o YouTube). */
+  streamUrl?: string | null
   matches?: {
     matchId: string
     win: boolean

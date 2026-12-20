@@ -11,7 +11,6 @@ import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ROWS,
   normalizeHeader,
-  normalizeTwitchInput,
   parseActiveInput,
   parseCsv,
   resolveHeader,
@@ -132,14 +131,24 @@ describe("utilidades", () => {
     expect(validateTagLine("LA-S")).toMatch(/alfanum/)
   })
 
-  it("normalizeTwitchInput acepta @, URL y vacío", () => {
-    expect(normalizeTwitchInput("")).toEqual({ username: null, error: null })
-    expect(normalizeTwitchInput("@canal_uno").username).toBe("canal_uno")
-    expect(normalizeTwitchInput("https://www.twitch.tv/canal_uno/videos?x=1").username).toBe("canal_uno")
-    expect(normalizeTwitchInput("twitch.tv/CanalUno").username).toBe("CanalUno")
-    expect(normalizeTwitchInput("abc").error).toMatch(/Twitch/)
-    expect(normalizeTwitchInput("con espacio").error).toMatch(/Twitch/)
-    expect(normalizeTwitchInput("a".repeat(26)).error).toMatch(/Twitch/)
+  // Ciclo 8: la columna de Twitch pasa a ser un enlace de streaming (Twitch, Kick o YouTube).
+  it("columna de streaming: @, usuario, URL y vacío (Twitch); Kick y YouTube por enlace", () => {
+    const rows = analyze([HEADER,
+      "Uno#LAS,Uno,LAS,@canal_uno,,", "Dos#LAS,Dos,LAS,twitch.tv/CanalDos?x=1,,", "Tres#LAS,Tres,LAS,https://kick.com/Canal-Tres,,",
+      "Cuatro#LAS,Cuatro,LAS,https://www.youtube.com/@Canal.Cuatro/live,,", "Cinco#LAS,Cinco,LAS,,,",
+      "Seis#LAS,Seis,LAS,abc,,", "Siete#LAS,Siete,LAS,https://www.twitch.tv/canal_uno/videos,,", "Ocho#LAS,Ocho,LAS,https://example.com/canal,,",
+      "Nueve#LAS,Nueve,LAS,https://www.youtube.com/watch?v=abcdefghijk,,",
+    ].join("\n")).rows
+    expect(rows.slice(0, 5).map((r) => [r.streamPlatform, r.streamUrl, r.twitchUsername])).toEqual([
+      ["twitch", "https://www.twitch.tv/canal_uno", "canal_uno"],
+      ["twitch", "https://www.twitch.tv/canaldos", "canaldos"],
+      ["kick", "https://kick.com/canal-tres", null],
+      ["youtube", "https://www.youtube.com/@canal.cuatro", null],
+      [null, null, null],
+    ])
+    for (const r of rows.slice(5)) expect(r.errors.map((e) => e.field)).toEqual(["stream"])
+    expect(rows[5].errors[0].message).toMatch(/Twitch/)
+    expect(rows[8].errors[0].message).toMatch(/video/)
   })
 
   it("parseActiveInput: activo por defecto, valores en español e inglés", () => {
@@ -158,7 +167,7 @@ describe("resolveHeader", () => {
   it("acepta alias de columnas", () => {
     const r = resolveHeader(["Riot ID", "Nombre", "Servidor", "Twitch", "Activo"])
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.mapping.columns).toEqual({ riot_id: 0, alias: 1, region: 2, twitch: 3, estado: 4 })
+    if (r.ok) expect(r.mapping.columns).toEqual({ riot_id: 0, alias: 1, region: 2, stream: 3, estado: 4 })
   })
 
   it("acepta game_name + tag_line en vez de riot_id", () => {
@@ -205,6 +214,8 @@ describe("analyzeParticipantCsv", () => {
       riotId: "EjemploUno#LAS1",
       region: "LA2",
       twitchUsername: "canal_ejemplo_uno",
+      streamUrl: "https://www.twitch.tv/canal_ejemplo_uno",
+      streamPlatform: "twitch",
       cuentaPrincipal: "si",
       active: true,
       puuid: null,
@@ -262,7 +273,7 @@ describe("analyzeParticipantCsv", () => {
     expect(r.rows.map((x) => x.line)).toEqual([2, 3, 4, 5, 6])
     expect(r.rows.every((x) => x.status === "invalid")).toBe(true)
     expect(r.rows[0].errors[0]).toMatchObject({ field: "riot_id", message: expect.stringMatching(/Nombre#TAG/) })
-    expect(r.rows[1].errors.map((e) => e.field)).toEqual(["alias", "twitch", "estado"])
+    expect(r.rows[1].errors.map((e) => e.field)).toEqual(["alias", "stream", "estado"])
     expect(r.rows[2].errors.map((e) => e.field)).toEqual(["riot_id", "alias"])
     expect(r.rows[2].riotId).toBe("")
     expect(r.rows[3].errors[0].message).toMatch(/entre 3 y 16/)

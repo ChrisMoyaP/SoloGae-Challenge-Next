@@ -43,7 +43,7 @@ function findByPuuid(puuid: string) {
   return world().participants.find((p) => p.puuid === puuid)
 }
 
-function leagueEntries(p: MockParticipant) {
+export function leagueEntries(p: MockParticipant) {
   const rank = liveRank(p)
   if (!rank) return []
   let wins = p.seasonRecord.wins
@@ -154,6 +154,25 @@ function riotResponse(url: URL): Response {
   return json({ status: { message: "Ruta de Riot no simulada", status_code: 404 } }, 404)
 }
 
+/**
+ * Ciclo 7 — Falla simulada de Riot (panel → Trabajos programados). Afecta a todas las consultas a
+ * Riot simuladas mientras esté activa:
+ *  - server_error: 503 en cada solicitud (el cliente reintenta con backoff y luego desiste).
+ *  - rate_limit: una de cada tres solicitudes responde 429 con Retry-After: 1.
+ *  - key_expired: 401 (clave inválida o expirada): los trabajos abortan sin reintentar.
+ */
+let faultCounter = 0
+export function riotFaultResponse(fault: string): Response | null {
+  if (fault === "server_error") return json({ status: { message: "Service unavailable (simulado)", status_code: 503 } }, 503)
+  if (fault === "key_expired") return json({ status: { message: "Unknown apikey (simulado)", status_code: 401 } }, 401)
+  if (fault === "rate_limit" && faultCounter++ % 3 === 0) {
+    return new Response(JSON.stringify({ status: { message: "Rate limit exceeded (simulado)", status_code: 429 } }), {
+      status: 429, headers: { "content-type": "application/json", "Retry-After": "1" },
+    })
+  }
+  return null
+}
+
 // ─────────────────────────────── Twitch ───────────────────────────────
 
 async function twitchResponse(url: URL): Promise<Response> {
@@ -162,11 +181,12 @@ async function twitchResponse(url: URL): Promise<Response> {
   const mode = w.state.twitch.mode
   if (mode === "error") return json({ error: "Service Unavailable", status: 503 }, 503)
   if (mode === "loading") await sleep(8_000)
+  if (w.state.twitch.failPlatforms?.includes("twitch")) return json({ error: "Service Unavailable", status: 503 }, 503)
   const logins = url.searchParams.getAll(url.pathname.endsWith("/users") ? "login" : "user_login").map((l) => l.toLowerCase())
   if (url.pathname.endsWith("/streams")) {
     const now = simNow(w)
     const data = activeStreams(w)
-      .filter((s) => logins.includes(s.twitchUsername.toLowerCase()))
+      .filter((s) => (s.platform ?? "twitch") === "twitch" && logins.includes(s.twitchUsername.toLowerCase()))
       .map((s) => ({
         id: `sim-${s.twitchUsername}`, user_login: s.twitchUsername, user_name: s.twitchUsername, game_name: "League of Legends",
         type: "live", title: s.title, viewer_count: s.viewers,
@@ -181,6 +201,71 @@ async function twitchResponse(url: URL): Promise<Response> {
     return json({ data: logins.map((login) => ({ id: `sim-${login}`, login, display_name: login })) })
   }
   return json({ data: [] })
+}
+
+// ─────────────────────── Kick y YouTube (Ciclo 8) ───────────────────────
+
+const KICK_HOSTS = new Set(["id.kick.com", "api.kick.com"])
+const YOUTUBE_HOST = "www.googleapis.com"
+
+function platformStreams(w: ReturnType<typeof world>, platform: "kick" | "youtube") {
+  return activeStreams(w).filter((s) => s.platform === platform)
+}
+
+async function kickResponse(url: URL): Promise<Response> {
+  const w = world()
+  if (url.hostname === "id.kick.com") return json({ access_token: "sim-kick-token-inerte", expires_in: 3600, token_type: "Bearer" })
+  if (w.state.twitch.mode === "error" || w.state.twitch.failPlatforms?.includes("kick")) return json({ message: "Service Unavailable" }, 503)
+  if (w.state.twitch.mode === "loading") await sleep(8_000)
+  if (url.pathname === "/public/v1/channels") {
+    const slugs = url.searchParams.getAll("slug").map((x) => x.toLowerCase())
+    const live = platformStreams(w, "kick")
+    const now = simNow(w)
+    const data = slugs.map((slug, i) => {
+      const s = live.find((x) => x.twitchUsername.toLowerCase() === slug)
+      return {
+        slug, broadcaster_user_id: 9000 + i, stream_title: s?.title ?? "",
+        stream: s
+          ? { is_live: true, viewer_count: s.viewers, start_time: new Date(now - s.startedMinutesAgo * 60_000).toISOString(), thumbnail: "" }
+          : { is_live: false, viewer_count: 0 },
+      }
+    })
+    return json({ data, message: "OK" })
+  }
+  // Sin avatares remotos en la simulación.
+  if (url.pathname === "/public/v1/users") return json({ data: [], message: "OK" })
+  return json({ data: [] })
+}
+
+async function youtubeResponse(url: URL): Promise<Response> {
+  const w = world()
+  if (w.state.twitch.mode === "error" || w.state.twitch.failPlatforms?.includes("youtube")) return json({ error: { code: 503, message: "Backend Error" } }, 503)
+  if (w.state.twitch.mode === "loading") await sleep(8_000)
+  const live = platformStreams(w, "youtube")
+  const path = url.pathname.replace("/youtube/v3/", "")
+  if (path === "channels") {
+    const handle = (url.searchParams.get("forHandle") ?? url.searchParams.get("id") ?? "").replace(/^@/, "").toLowerCase()
+    return json({ items: handle ? [{ id: `UCsim${handle}`, contentDetails: { relatedPlaylists: { uploads: `UUsim-${handle}` } }, snippet: { thumbnails: {} } }] : [] })
+  }
+  if (path === "playlistItems") {
+    const handle = (url.searchParams.get("playlistId") ?? "").replace(/^UUsim-/, "")
+    const isLive = live.some((s) => s.twitchUsername.toLowerCase() === handle)
+    return json({ items: [{ contentDetails: { videoId: isLive ? `simlive-${handle}` : `simold-${handle}` } }] })
+  }
+  if (path === "videos") {
+    const now = simNow(w)
+    const items = (url.searchParams.get("id") ?? "").split(",").filter(Boolean).map((id) => {
+      const handle = id.replace(/^sim(live|old)-/, "")
+      const s = id.startsWith("simlive-") ? live.find((x) => x.twitchUsername.toLowerCase() === handle) : undefined
+      return {
+        id,
+        snippet: { title: s?.title ?? "Video anterior", liveBroadcastContent: s ? "live" : "none", thumbnails: {} },
+        liveStreamingDetails: s ? { concurrentViewers: String(s.viewers), actualStartTime: new Date(now - s.startedMinutesAgo * 60_000).toISOString() } : undefined,
+      }
+    })
+    return json({ items })
+  }
+  return json({ items: [] })
 }
 
 // ─────────────────────────────── Instalación ───────────────────────────────
@@ -221,8 +306,18 @@ export async function mockFetchResponse(input: RequestInfo | URL): Promise<Respo
     if (demoTwitchAllowed(url)) return "passthrough"
     throw new TypeError("Consulta de Twitch no permitida en el modo DEMO.")
   }
+  const isKick = KICK_HOSTS.has(host)
+  const isYouTube = host === YOUTUBE_HOST && url.pathname.startsWith("/youtube/v3/")
+  if ((isKick || isYouTube) && !isDemoMode()) {
+    if (world().state.apiErrors) return json({ message: "Error simulado" }, 503)
+    return isKick ? kickResponse(url) : youtubeResponse(url)
+  }
   if (isRiot || isTwitch) {
     if (world().state.apiErrors) return json({ status: { message: "Error simulado", status_code: 503 } }, 503)
+    if (isRiot && !isDemoMode()) {
+      const fault = riotFaultResponse(world().state.jobs?.riotFault ?? "none")
+      if (fault) return fault
+    }
     return isRiot ? riotResponse(url) : twitchResponse(url)
   }
   if (!blockedHosts.has(host)) {
@@ -233,17 +328,52 @@ export async function mockFetchResponse(input: RequestInfo | URL): Promise<Respo
 }
 
 interface FetchHolder {
-  __sologaeMockFetch?: boolean
+  __sologaeMockFetch?: { guarded: FetchFn }
 }
 
+/** Marca de un `fetch` que Next.js envuelve (patch-fetch guarda el original en `_nextOriginalFetch`). */
+type MaybeNextFetch = FetchFn & { _nextOriginalFetch?: unknown }
+
+/**
+ * Instala el `fetch` simulado de forma permanente.
+ *
+ * Causa del fallo anterior: en `next dev`, cada recompilación del servidor ejecuta `resetFetch()`
+ * (next/dist/server/lib/router-server.js), que vuelve a asignar `globalThis.fetch` al `fetch` original
+ * de Node. El interceptor quedaba marcado como instalado y no se reponía: las llamadas salían a Riot,
+ * Twitch, etc. con las credenciales inertes de la simulación.
+ *
+ * Ahora `globalThis.fetch` es una propiedad con getter/setter: cualquier valor que se asigne (el
+ * `fetch` original al recompilar, o el envoltorio de caché de Next) queda SIEMPRE detrás del filtro
+ * simulado. El filtro responde con datos ficticios o bloquea el host; solo deja pasar lo permitido
+ * (p. ej. el canal de la DEMO). Nunca hay alternativa real si la simulación falla: el error se propaga.
+ */
 export function installMockFetch() {
   const g = globalThis as typeof globalThis & FetchHolder
-  if (g.__sologaeMockFetch) return
-  g.__sologaeMockFetch = true
-  const original: FetchFn = g.fetch.bind(g)
-  const patched: FetchFn = async (input, init) => {
+  const installed = g.__sologaeMockFetch
+  const desc = Object.getOwnPropertyDescriptor(g, "fetch")
+  if (installed && desc?.get) return
+
+  // Destino de lo permitido ("passthrough"): el último fetch asignado que no nos envuelve.
+  let base: FetchFn = (installed ? undefined : (g.fetch as FetchFn)) ?? (desc?.value as FetchFn)
+  const guarded: FetchFn = installed?.guarded ?? (async (input, init) => {
     const result = await mockFetchResponse(input)
-    return result === "passthrough" ? original(input, init) : result
-  }
-  g.fetch = patched
+    return result === "passthrough" ? base(input, init) : result
+  })
+  // Lo que ve el código: el filtro, o el envoltorio de caché de Next construido sobre el filtro.
+  let exposed: FetchFn = guarded
+
+  Object.defineProperty(g, "fetch", {
+    configurable: true,
+    enumerable: true,
+    get: () => exposed,
+    set: (value: MaybeNextFetch) => {
+      if (value === guarded || value?._nextOriginalFetch === guarded) {
+        exposed = value // Next envolvió nuestro filtro: el filtro sigue en la cadena.
+      } else if (typeof value === "function") {
+        base = value // fetch original (recompilación) u otro envoltorio: queda detrás del filtro.
+        exposed = guarded
+      }
+    },
+  })
+  g.__sologaeMockFetch = { guarded }
 }

@@ -1,10 +1,11 @@
+import type { StreamPlatform } from "@/lib/streams/streamUrl"
 import type { PlatformId } from "@/constants/regions"
 
 /** RF-04: estado de cada fila de un CSV de participantes tras validarla. */
 export type ImportRowStatus = "valid" | "duplicate_in_file" | "already_exists" | "invalid"
 
 /** Campo de la fila al que se refiere un error (o "row" si afecta a toda la fila). */
-export type ImportField = "riot_id" | "alias" | "region" | "twitch" | "estado" | "row"
+export type ImportField = "riot_id" | "alias" | "region" | "stream" | "estado" | "row"
 
 export interface ImportFieldError {
   field: ImportField
@@ -23,6 +24,10 @@ export interface ImportRow {
   region: PlatformId | null
   /** Valor original de la columna región (para mostrarlo si es inválido). */
   regionInput: string
+  /** Ciclo 8: enlace canónico del canal (Twitch, Kick o YouTube); null si no transmite. */
+  streamUrl: string | null
+  streamPlatform: StreamPlatform | null
+  /** Usuario de Twitch (solo si el enlace es de Twitch): columna histórica, se elimina en el ciclo 9. */
   twitchUsername: string | null
   /** Columna informativa: no se guarda en la base de datos. */
   cuentaPrincipal: string | null

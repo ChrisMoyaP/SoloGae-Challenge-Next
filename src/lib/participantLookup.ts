@@ -3,6 +3,8 @@ import sql from "@/lib/db"
 export interface RegisteredParticipant {
   alias: string
   twitch_username: string | null
+  /** Ciclo 8: enlace de streaming (Twitch, Kick o YouTube). null si la columna aún no existe. */
+  stream_url?: string | null
   /** Plataforma Riot (RF-02). null si la columna aún no existe o no está definida. */
   region: string | null
   /** PUUID almacenado (RF-79): si existe, no se vuelve a consultar Riot por Riot ID. */
@@ -21,7 +23,7 @@ export async function findParticipantByRiotId(
   tagLine: string,
 ): Promise<RegisteredParticipant | null> {
   const rows = (await sql`
-    SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid
+    SELECT p.alias, to_jsonb(p) ->> 'twitch_username' AS twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid, to_jsonb(p) ->> 'stream_url' AS stream_url
     FROM participants p
     WHERE LOWER(game_name) = LOWER(${gameName}) AND LOWER(tag_line) = LOWER(${tagLine})
     LIMIT 1

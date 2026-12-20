@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { withServerCache } from "@/lib/serverCache"
-import { chunk, normalizeTwitchLogin, orderStreams } from "@/lib/twitch/liveStreams"
-import type { LiveStream, TwitchLiveResponse } from "@/types/TwitchLive"
+import { chunk, orderStreams } from "@/lib/twitch/liveStreams"
+import type { LiveStream, PlatformCheckStatus, StreamPlatform, TwitchLiveResponse } from "@/types/TwitchLive"
+import { resolveParticipantStream, streamKey } from "@/lib/streams/streamUrl"
+import { StreamPlatformNotConfiguredError, fetchKickLive } from "@/lib/streams/kick"
+import { fetchYouTubeLive, youtubeLiveTtlSeconds } from "@/lib/streams/youtube"
 import { isDemoMode } from "@/mock/guard"
 import { demoUnverifiedStream } from "@/mock/demo"
 import { realNow } from "@/mock/clock"
@@ -19,7 +22,11 @@ function toSiteClock(iso: string | undefined): string | null {
 }
 
 /**
- * Transmisiones en directo de los participantes (RF-73).
+ * Transmisiones en directo de los participantes (RF-73; Ciclo 8: Twitch, Kick y YouTube).
+ * - El canal sale de `stream_url` (o del `twitch_username` heredado); la plataforma, del enlace.
+ * - Retirados (`competition_status = 'withdrawn'`) excluidos; el marcador 'RETIRADO' no es un canal.
+ * - Cada plataforma se consulta por separado y en lotes, con su propia caché: el fallo de una no
+ *   oculta las transmisiones de las otras (estado por plataforma en `platforms`).
  * - Una consulta por lote de hasta 100 canales (Helix), no una por participante.
  * - Caché de servidor de 60 s compartida por todos los visitantes (el cliente consulta cada ~90 s).
  * - Distingue "nadie en directo" (status "ok", lista vacía) de "no se pudo comprobar"
@@ -34,7 +41,7 @@ const AVATAR_TTL_SECONDS = 6 * 60 * 60
 let cachedToken = ""
 let tokenExpiry = 0
 
-class TwitchNotConfiguredError extends Error {}
+class TwitchNotConfiguredError extends StreamPlatformNotConfiguredError {}
 class TwitchUnauthorizedError extends Error {}
 
 async function getTwitchToken(): Promise<string> {
@@ -80,8 +87,11 @@ interface ParticipantRow {
   alias: string
   game_name: string | null
   tag_line: string | null
-  twitch_username: string
+  twitch_username: string | null
+  stream_url?: string | null
 }
+
+const KICK_TTL_SECONDS = 60
 
 interface HelixStream {
   user_login: string
@@ -128,61 +138,148 @@ async function fetchAvatars(logins: string[]): Promise<Map<string, string>> {
   }
 }
 
-async function loadLive(): Promise<LiveStream[]> {
+/**
+ * Participantes visibles y no retirados. `to_jsonb(...) ->> 'col'` devuelve NULL si la columna aún no
+ * existe (migraciones pendientes), igual que en el resto del proyecto.
+ */
+async function loadParticipants(): Promise<ParticipantRow[]> {
   const rows = (await sql`
-    SELECT alias, game_name, tag_line, twitch_username
+    SELECT alias, game_name, tag_line, to_jsonb(participants) ->> 'twitch_username' AS twitch_username, to_jsonb(participants) ->> 'stream_url' AS stream_url, to_jsonb(participants) ->> 'competition_status' AS competition_status
     FROM participants
     WHERE active = true
-      AND twitch_username IS NOT NULL
-      AND twitch_username <> ''
-      AND twitch_username <> 'RETIRADO'
-  `) as unknown as ParticipantRow[]
+  `) as unknown as (ParticipantRow & { competition_status: string | null })[]
+  return rows.filter((r) => r.competition_status !== "withdrawn")
+}
 
-  const byLogin = new Map<string, ParticipantRow>()
-  for (const r of rows) {
-    const login = normalizeTwitchLogin(r.twitch_username)
-    if (login && !byLogin.has(login)) byLogin.set(login, r)
+type ByChannel = Map<string, ParticipantRow>
+
+function baseStream(platform: StreamPlatform, channel: string, p: ParticipantRow, channelUrl: string) {
+  return {
+    key: streamKey(platform, channel),
+    platform,
+    username: channel,
+    channelUrl,
+    alias: p.alias,
+    gameName: p.game_name,
+    tagLine: p.tag_line,
   }
+}
+
+async function twitchStreams(byLogin: ByChannel): Promise<LiveStream[]> {
   if (byLogin.size === 0) return []
-
-  const live = (await fetchLiveStreams([...byLogin.keys()])).filter((s) => byLogin.has(s.user_login.toLowerCase()))
-  const avatars = await fetchAvatars(live.map((s) => s.user_login.toLowerCase()))
-
-  return orderStreams(
-    live.map((s): LiveStream => {
+  return withServerCache(`api:twitch:live:v3:${[...byLogin.keys()].sort().join(",")}`, LIVE_TTL_SECONDS, async () => {
+    const live = (await fetchLiveStreams([...byLogin.keys()])).filter((s) => byLogin.has(s.user_login.toLowerCase()))
+    const avatars = await fetchAvatars(live.map((s) => s.user_login.toLowerCase()))
+    return live.map((s): LiveStream => {
       const login = s.user_login.toLowerCase()
-      const p = byLogin.get(login)!
       return {
-        username: login,
-        alias: p.alias,
-        gameName: p.game_name,
-        tagLine: p.tag_line,
+        ...baseStream("twitch", login, byLogin.get(login)!, `https://www.twitch.tv/${login}`),
+        videoId: null,
         thumbnailUrl: s.thumbnail_url.replace("{width}", "440").replace("{height}", "248"),
         title: (s.title ?? "").slice(0, 140),
         viewers: Number.isFinite(s.viewer_count) ? Number(s.viewer_count) : 0,
         startedAt: toSiteClock(s.started_at),
         avatarUrl: avatars.get(login) ?? null,
       }
+    })
+  })
+}
+
+async function kickStreams(bySlug: ByChannel): Promise<LiveStream[]> {
+  if (bySlug.size === 0) return []
+  return withServerCache(`api:kick:live:${[...bySlug.keys()].sort().join(",")}`, KICK_TTL_SECONDS, async () =>
+    (await fetchKickLive([...bySlug.keys()])).map((k): LiveStream => ({
+      ...baseStream("kick", k.slug, bySlug.get(k.slug)!, `https://kick.com/${k.slug}`),
+      videoId: null,
+      thumbnailUrl: k.thumbnailUrl,
+      title: k.title,
+      viewers: k.viewers,
+      startedAt: toSiteClock(k.startedAt ?? undefined),
+      avatarUrl: k.avatarUrl,
+    })),
+  )
+}
+
+async function youtubeStreams(byChannel: ByChannel): Promise<LiveStream[]> {
+  if (byChannel.size === 0) return []
+  return withServerCache(`api:youtube:live:${[...byChannel.keys()].sort().join(",")}`, youtubeLiveTtlSeconds(byChannel.size), async () =>
+    (await fetchYouTubeLive([...byChannel.keys()])).map((y): LiveStream => {
+      const url = y.channel.startsWith("@") ? `https://www.youtube.com/${y.channel}` : `https://www.youtube.com/channel/${y.channel}`
+      return {
+        ...baseStream("youtube", y.channel, byChannel.get(y.channel)!, url),
+        videoId: y.videoId,
+        thumbnailUrl: y.thumbnailUrl,
+        title: y.title,
+        viewers: y.viewers,
+        startedAt: toSiteClock(y.startedAt ?? undefined),
+        avatarUrl: y.avatarUrl,
+      }
     }),
   )
+}
+
+const FETCHERS: Record<StreamPlatform, (m: ByChannel) => Promise<LiveStream[]>> = {
+  twitch: twitchStreams,
+  kick: kickStreams,
+  youtube: youtubeStreams,
+}
+
+interface LiveResult {
+  streamers: LiveStream[]
+  platforms: Partial<Record<StreamPlatform, PlatformCheckStatus>>
+}
+
+async function loadLive(): Promise<LiveResult> {
+  const groups: Record<StreamPlatform, ByChannel> = { twitch: new Map(), kick: new Map(), youtube: new Map() }
+  for (const r of await loadParticipants()) {
+    const ch = resolveParticipantStream(r.stream_url, r.twitch_username)
+    if (ch && !groups[ch.platform].has(ch.channel)) groups[ch.platform].set(ch.channel, r)
+  }
+  const used = (Object.keys(groups) as StreamPlatform[]).filter((p) => groups[p].size > 0)
+  const settled = await Promise.allSettled(used.map((p) => FETCHERS[p](groups[p])))
+  const platforms: LiveResult["platforms"] = {}
+  const streamers: LiveStream[] = []
+  settled.forEach((r, i) => {
+    const p = used[i]
+    if (r.status === "fulfilled") {
+      platforms[p] = "ok"
+      streamers.push(...r.value)
+    } else {
+      const unconfigured = r.reason instanceof StreamPlatformNotConfiguredError
+      platforms[p] = unconfigured ? "unconfigured" : "error"
+      // Solo el tipo de error: nunca tokens, claves ni URLs.
+      if (!unconfigured) console.error(`[streams-live] No se pudo comprobar ${p}:`, r.reason instanceof Error ? r.reason.name : "Error")
+    }
+  })
+  return { streamers: orderStreams(streamers), platforms }
+}
+
+/** Estado global (compatible con RF-73): error/unconfigured solo si ninguna plataforma respondió. */
+function overallStatus(platforms: LiveResult["platforms"]): "ok" | "error" | "unconfigured" {
+  const values = Object.values(platforms)
+  if (values.length === 0 || values.includes("ok")) return "ok"
+  return values.includes("error") ? "error" : "unconfigured"
 }
 
 export async function GET() {
   const headers = { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" }
   try {
-    const streamers = await withServerCache("api:twitch:live:v2", LIVE_TTL_SECONDS, loadLive)
-    const body: TwitchLiveResponse = { status: "ok", checkedAt: Date.now(), streamers }
-    return NextResponse.json(body, { headers })
+    const { streamers, platforms } = await loadLive()
+    const status = overallStatus(platforms)
+    if (status !== "ok" && isDemoMode()) {
+      // RF-101: en DEMO se muestra igual el reproductor oficial de flyypy, sin afirmar que transmite.
+      const body: TwitchLiveResponse = { status: "unverified", checkedAt: Date.now(), streamers: [demoUnverifiedStream()], platforms }
+      return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
+    }
+    const body: TwitchLiveResponse = { status, checkedAt: Date.now(), streamers, platforms }
+    return NextResponse.json(body, { headers: status === "ok" && !Object.values(platforms).includes("error") ? headers : { "Cache-Control": "no-store" } })
   } catch (err) {
-    const unconfigured = err instanceof TwitchNotConfiguredError
-    // Solo el tipo de error: nunca tokens, credenciales ni cadenas de conexión.
-    if (!unconfigured) console.error("[twitch-live] No se pudo comprobar el estado de los streams:", err instanceof Error ? err.name : "Error")
-    // RF-101: en DEMO se muestra igual el reproductor oficial de flyypy, sin afirmar que transmite.
+    console.error("[streams-live] No se pudo leer los participantes:", err instanceof Error ? err.name : "Error")
     if (isDemoMode()) {
       const body: TwitchLiveResponse = { status: "unverified", checkedAt: Date.now(), streamers: [demoUnverifiedStream()] }
       return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
     }
-    const body: TwitchLiveResponse = { status: unconfigured ? "unconfigured" : "error", checkedAt: Date.now(), streamers: [] }
+    const body: TwitchLiveResponse = { status: "error", checkedAt: Date.now(), streamers: [] }
     return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
   }
 }

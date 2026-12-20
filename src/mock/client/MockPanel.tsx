@@ -20,7 +20,6 @@ interface PanelParticipant {
   active: boolean
   competitionStatus: string
   prizeEligible: boolean
-  paid: boolean
   twitch: string | null
   scenario: string
 }
@@ -31,11 +30,10 @@ interface PanelData {
     frozen: boolean
     overlays: string[]
     apiErrors: boolean
-    twitch: { mode: string; count: number; ended: string[] }
-    pool: { mode: string; custom: number }
+    twitch: { mode: string; count: number; ended: string[]; failPlatforms?: string[] }
     contact: { mode: string }
+    jobs: { riotFault: string; requestBudget: number | null }
     scenario: string
-    confirmedPayments: number | null
     event: { start: string; end: string; days: number }
   }
   scenarios: { id: string; label: string; description: string }[]
@@ -43,6 +41,34 @@ interface PanelData {
   sanctions: { id: string; participantId: string; kind: string; reason: string }[]
   draws: { winnerGameName: string; winnerTagLine: string; verification: string; candidates: { gameName: string }[] }[]
   streams: string[]
+  closure: {
+    status: "open" | "capturing" | "captured" | "approved"
+    approvedAt: string | null
+    counts: Record<string, number>
+    pending: { alias: string; status: string; reason: string | null }[]
+  }
+  ops: {
+    jobs: { job: string; lease: { held: boolean }; lastRun: { status: string; errorCode: string | null; source: string } | null; consecutiveFailures: number; recent: { status: string; errorCode: string | null }[] }[]
+    captures: { total: number; lastSlot: string | null; lastSlotCount: number } | null
+    pool: { status: "frozen" | "calculated"; participants: number; total: number; frozenAt: string | null } | null
+    alerts: { key: string; state: string; occurrences: number }[]
+  }
+  baseline: {
+    approved: boolean
+    counts: Record<string, number>
+    participants: { alias: string; gameName: string; status: string; reason: string | null; locked: boolean }[]
+  }
+}
+
+const JOB_LABEL: Record<string, string> = { ingest: "Ingesta", snapshot: "Snapshot" }
+const RUN_LABEL: Record<string, string> = { success: "éxito", failed: "fallida", incomplete: "incompleta", running: "en curso" }
+const FAULT_LABEL: Record<string, string> = { none: "Sin fallas", server_error: "Errores 5xx", rate_limit: "Límite 429", key_expired: "Clave expirada 401" }
+
+const CLOSURE_LABEL: Record<PanelData["closure"]["status"], string> = {
+  open: "Sin iniciar",
+  capturing: "Captura en curso",
+  captured: "Rango capturado (pendiente de aprobación)",
+  approved: "Aprobado (resultados congelados)",
 }
 
 const MINIMIZED_KEY = "sologae:mock:minimized"
@@ -103,7 +129,6 @@ export default function MockPanel() {
   const [sanctionKind, setSanctionKind] = useState("warning")
   const [sanctionReason, setSanctionReason] = useState("")
   const [seed, setSeed] = useState("")
-  const [customPool, setCustomPool] = useState(16)
 
   const load = useCallback(async () => {
     try {
@@ -112,7 +137,6 @@ export default function MockPanel() {
       const json = (await res.json()) as PanelData
       setData(json)
       setDateInput(toChileInput(json.state.simNowMs))
-      setCustomPool(json.state.pool.custom)
       setSelectedId((id) => id || json.participants[0]?.id || "")
       setError(null)
     } catch (e) {
@@ -279,6 +303,16 @@ export default function MockPanel() {
                   <button type="button" disabled={busy} aria-pressed={s.twitch.mode === "loading"} onClick={() => twitch({ mode: "loading" }, "Twitch tarda 8 s en responder.")}>Cargando</button>
                   <button type="button" disabled={busy} onClick={endSelectedStream}>Finalizar stream seleccionado</button>
                 </div>
+                <p className="mockp-muted">Ciclo 8: las transmisiones ficticias alternan Twitch, Kick y YouTube. «Error de Twitch» hace fallar las tres; aquí falla solo una.</p>
+                <div className="mockp-row">
+                  <span className="mockp-label">Falla solo:</span>
+                  {(["twitch", "kick", "youtube"] as const).map((p) => (
+                    <button key={p} type="button" disabled={busy} aria-pressed={s.twitch.failPlatforms?.includes(p) ?? false} onClick={() => twitch({ failPlatforms: [p], mode: "live" }, `Solo ${p} responde con error.`)}>
+                      {p === "twitch" ? "Twitch" : p === "kick" ? "Kick" : "YouTube"}
+                    </button>
+                  ))}
+                  <button type="button" disabled={busy} aria-pressed={!s.twitch.failPlatforms?.length} onClick={() => twitch({ failPlatforms: [] }, "Todas las plataformas responden.")}>Ninguna</button>
+                </div>
               </details>
 
               <details>
@@ -292,21 +326,72 @@ export default function MockPanel() {
                 </div>
               </details>
 
-              <details>
+              <details data-testid="mock-pool">
                 <summary>Pozo de premios</summary>
-                <p className="mockp-muted">Pagos confirmados efectivos: <strong>{s.confirmedPayments ?? "sin confirmar (estimado)"}</strong></p>
+                <p className="mockp-muted" data-testid="mock-pool-status">
+                  {data.ops.pool
+                    ? data.ops.pool.status === "frozen"
+                      ? `Pozo congelado: ${data.ops.pool.participants} participantes confirmados · $${data.ops.pool.total.toLocaleString("es-CL")}`
+                      : `Pozo sin congelar: ${data.ops.pool.participants} participantes confirmados (no retirados) · $${data.ops.pool.total.toLocaleString("es-CL")}`
+                    : "Pozo no disponible"}
+                </p>
                 <div className="mockp-row">
-                  <button type="button" disabled={busy} aria-pressed={s.pool.mode === "records"} onClick={() => send("state", { pool: { mode: "records" } })}>Según pagos registrados</button>
-                  <button type="button" disabled={busy} aria-pressed={s.pool.mode === "estimated"} onClick={() => send("state", { pool: { mode: "estimated" } })}>Pozo estimado</button>
+                  <button type="button" disabled={busy || data.ops.pool?.status === "frozen"} onClick={() => send("ops", { action: "freezePool" })}>Congelar pozo</button>
+                </div>
+                <p className="mockp-muted">Sin congelar, el pozo cambia si cambias el estado de un participante (Retirado). Congelado al inicio, ya no cambia por retiros, suspensiones ni descalificaciones.</p>
+              </details>
+
+              <details data-testid="mock-ops">
+                <summary>Trabajos programados</summary>
+                {data.ops.jobs.map((j) => (
+                  <p key={j.job} className="mockp-muted" data-testid={`mock-job-${j.job}`}>
+                    {JOB_LABEL[j.job] ?? j.job}: {j.lastRun ? `${RUN_LABEL[j.lastRun.status] ?? j.lastRun.status}${j.lastRun.errorCode ? ` (${j.lastRun.errorCode})` : ""}` : "sin ejecuciones"}
+                    {j.lease.held ? " · lease ocupado" : ""}
+                    {j.consecutiveFailures > 0 ? ` · ${j.consecutiveFailures} sin éxito seguidas` : ""}
+                  </p>
+                ))}
+                <div className="mockp-row">
+                  <button type="button" disabled={busy} onClick={() => send("ops", { action: "run", job: "ingest" })}>Ejecutar ingesta</button>
+                  <button type="button" disabled={busy} onClick={() => send("ops", { action: "run", job: "snapshot" })}>Ejecutar snapshot</button>
                 </div>
                 <div className="mockp-row">
-                  <label>
-                    Pagos
-                    <input type="number" min={0} max={500} value={customPool} onChange={(e) => setCustomPool(Number(e.target.value))} />
-                  </label>
-                  <button type="button" disabled={busy} onClick={() => send("state", { pool: { mode: "custom", custom: customPool } })}>Fijar pagos confirmados</button>
-                  <button type="button" disabled={busy} onClick={() => send("state", { pool: { mode: "custom", custom: 2 } })}>Participantes insuficientes</button>
+                  <span className="mockp-label">Riot:</span>
+                  {Object.entries(FAULT_LABEL).map(([v, l]) => (
+                    <button key={v} type="button" disabled={busy} aria-pressed={s.jobs.riotFault === v} onClick={() => send("ops", { action: "fault", value: v }, false, `Riot simulado: ${l}.`)}>{l}</button>
+                  ))}
                 </div>
+                <div className="mockp-row">
+                  <button type="button" disabled={busy} aria-pressed={s.jobs.requestBudget !== null} onClick={() => send("ops", { action: "budget", value: s.jobs.requestBudget === null ? 12 : null }, false, s.jobs.requestBudget === null ? "Deadline simulado: 12 solicitudes por ejecución." : "Sin tope de solicitudes.")}>
+                    {s.jobs.requestBudget === null ? "Simular deadline (ejecución parcial)" : "Quitar deadline simulado"}
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => send("ops", { action: "holdLease", job: "ingest" }, false, "Otra ejecución de la ingesta tiene el lease.")}>Ejecución simultánea</button>
+                  <button type="button" disabled={busy} onClick={() => send("ops", { action: "expireLease", job: "ingest" }, false, "Lease de la ingesta expirado (ejecución interrumpida).")}>Expirar lease (interrupción)</button>
+                </div>
+                {data.ops.captures && (
+                  <p className="mockp-muted" data-testid="mock-captures">Capturas por franja: {data.ops.captures.total} · última franja {data.ops.captures.lastSlot ? formatChile(Date.parse(data.ops.captures.lastSlot)) : "—"} ({data.ops.captures.lastSlotCount})</p>
+                )}
+                {data.ops.alerts.filter((a) => a.state === "firing").map((a) => (
+                  <p key={a.key} className="mockp-warn" data-testid="mock-alert">Alerta activa: {a.key} ({a.occurrences})</p>
+                ))}
+                <div className="mockp-row">
+                  <button type="button" disabled={busy} onClick={() => send("ops", { action: "reset" })}>Reiniciar operación</button>
+                </div>
+              </details>
+
+              <details data-testid="mock-baseline">
+                <summary>Línea base</summary>
+                <p className="mockp-muted" data-testid="mock-baseline-status">
+                  {data.baseline.approved ? "Aprobada y bloqueada" : "Sin aprobar"} · capturadas {data.baseline.counts.captured ?? 0}, en revisión {data.baseline.counts.needs_review ?? 0},
+                  {" "}con error {data.baseline.counts.error ?? 0}, pendientes {(data.baseline.counts.pending ?? 0) + (data.baseline.counts.missing ?? 0)}
+                </p>
+                {data.baseline.participants.filter((p) => p.status === "needs_review").slice(0, 4).map((p) => (
+                  <p key={p.gameName} className="mockp-muted">{p.alias}: en revisión — {p.reason}</p>
+                ))}
+                <div className="mockp-row">
+                  <button type="button" disabled={busy || !selectedId} onClick={() => send("ops", { action: "baselineResolve", participantId: selectedId, evidence: "Revisión simulada del historial de partidas (sin datos reales)." })}>Resolver participante seleccionado</button>
+                  <button type="button" disabled={busy} onClick={() => send("ops", { action: "baselineApprove" })}>Aprobar línea base</button>
+                </div>
+                <p className="mockp-muted">La captura automática ocurre al ejecutar el snapshot desde el inicio. El participante se elige en «Administración simulada».</p>
               </details>
 
               <details>
@@ -332,10 +417,6 @@ export default function MockPanel() {
                       <label className="mockp-check">
                         <input type="checkbox" checked={selected.prizeEligible} disabled={busy} onChange={(e) => send("admin", { action: "prizeEligible", participantId: selected.id, value: e.target.checked })} />
                         Opta a premios
-                      </label>
-                      <label className="mockp-check">
-                        <input type="checkbox" checked={selected.paid} disabled={busy} onChange={(e) => send("admin", { action: "payment", participantId: selected.id, value: e.target.checked })} />
-                        Pago confirmado
                       </label>
                     </div>
                     <div className="mockp-row">
@@ -378,6 +459,24 @@ export default function MockPanel() {
                   </p>
                 ))}
                 <p className="mockp-muted">Importador CSV: en /admin/importar-participantes usa la clave <code>simulacion-local-clave-de-prueba-inerte</code>; los Riot ID con etiqueta SIM existen.</p>
+              </details>
+
+              <details data-testid="mock-closure">
+                <summary>Cierre del torneo</summary>
+                <p className="mockp-muted" data-testid="mock-closure-status">
+                  Estado: {CLOSURE_LABEL[data.closure.status]}
+                  {data.closure.status !== "open" && ` · capturados ${(data.closure.counts.captured ?? 0) + (data.closure.counts.manual ?? 0)}, pendientes ${data.closure.pending.length}`}
+                </p>
+                <div className="mockp-row">
+                  <button type="button" disabled={busy} onClick={() => send("closure", { action: "capture" })}>Capturar (1.ª lectura)</button>
+                  <button type="button" disabled={busy} onClick={() => send("closure", { action: "confirm" })}>Confirmar (+11 min)</button>
+                  <button type="button" disabled={busy} onClick={() => send("closure", { action: "approve" })}>Aprobar cierre</button>
+                  <button type="button" disabled={busy} onClick={() => send("closure", { action: "reset" })}>Reiniciar cierre</button>
+                </div>
+                {data.closure.pending.slice(0, 5).map((p) => (
+                  <p key={p.alias} className="mockp-muted">{p.alias}: {p.status}{p.reason ? ` — ${p.reason}` : ""}</p>
+                ))}
+                <p className="mockp-muted">Misma lógica que /api/admin/closure, en memoria: la captura lee el Riot simulado y requiere dos lecturas iguales.</p>
               </details>
 
               <div className="mockp-footer">

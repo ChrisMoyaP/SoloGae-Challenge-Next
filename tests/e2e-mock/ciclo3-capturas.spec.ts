@@ -55,7 +55,7 @@ test.describe("Tercer ciclo · capturas por resolución", () => {
       await shot("RF-94", "mejor-racha", card("streak"))
       await shot("RF-94", "mejor-kda", card("kda"))
       await shot("RF-94", "el-constante", card("constant"))
-      await shot("RF-95", "perseverancia-antes-ultima-semana", card("perseverance"))
+      await shot("RF-C6-02", "top-2-en-curso", card("runner_up"))
 
       if (PHASE === "despues") {
         // Tooltip de reglas abierto (teclado en escritorio, toque en móvil).
@@ -65,7 +65,7 @@ test.describe("Tercer ciclo · capturas por resolución", () => {
         if (res.mobile) await info.click()
         else await info.focus()
         await expect(page.getByRole("tooltip")).toBeVisible()
-        await expect(page.getByRole("tooltip")).toContainText("Más de 100 partidas válidas")
+        await expect(page.getByRole("tooltip")).toContainText("Al menos 100 partidas válidas")
         const dir = path.join("evidencias", "capturas", "RF-91", res.name)
         mkdirSync(dir, { recursive: true })
         await page.screenshot({ path: path.join(dir, `${PHASE}-tooltip-mejor-kda.png`) })
@@ -73,15 +73,10 @@ test.describe("Tercer ciclo · capturas por resolución", () => {
         await expect(page.getByRole("tooltip")).toHaveCount(0)
       }
 
-      await sim.scenario("lastWeek")
-      await open(page, "/stats")
-      await expect(card("perseverance")).toBeVisible()
-      await shot("RF-96", "perseverancia-ultima-semana", card("perseverance"))
-
       await sim.scenario("finished")
       await open(page, "/stats")
-      await expect(card("perseverance")).toBeVisible()
-      await shot("RF-96", "perseverancia-final", card("perseverance"))
+      await expect(card("runner_up")).toBeVisible()
+      await shot("RF-C6-02", "top-2-final", card("runner_up"))
       await shot("RF-92", "campeon-general-final", card("champion"))
     })
   }

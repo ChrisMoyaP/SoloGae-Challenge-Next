@@ -20,8 +20,10 @@ test.describe("REQ-RF-90…96 tarjetas de premios", () => {
     await open(page, "/stats")
     const cards = page.locator("[data-category]")
     await expect(cards).toHaveCount(6)
-    await expect(page.locator('[data-category="kda"] .chl-card-desc')).toHaveText("Mayor KDA acumulado con más de 100 partidas.")
-    await expect(page.locator('[data-category="perseverance"] .chl-card-desc')).toHaveText("Penúltimo lugar entre los participantes elegibles.")
+    // Ciclo 6: KDA con al menos 100 partidas; Top 2 reemplaza a Perseverancia.
+    await expect(page.locator('[data-category="kda"] .chl-card-desc')).toHaveText("Mayor KDA acumulado con al menos 100 partidas.")
+    await expect(page.locator('[data-category="runner_up"] .chl-card-desc')).toHaveText("Segundo lugar del ranking al cierre del torneo.")
+    await expect(page.locator('[data-category="perseverance"]')).toHaveCount(0)
 
     // RF-90: el icono tiene su propio espacio (no se cruza con el nombre ni con la métrica).
     const rows = page.locator('[data-category="specialist"] .chl-board li')
@@ -83,32 +85,25 @@ test.describe("REQ-RF-90…96 tarjetas de premios", () => {
     if (await tabbar.isVisible()) expect(box!.y + box!.height).toBeLessThanOrEqual((await tabbar.boundingBox())!.y + 0.5)
   })
 
-  test("Perseverancia por fase: pendiente, última semana provisional y resultado final", async ({ page, sim }) => {
-    const card = page.locator('[data-category="perseverance"]')
-    const state = card.getByTestId("perseverance-state")
+  test("RF-C6-02: Top 2 provisional durante el torneo y definitivo al cierre", async ({ page, sim }) => {
+    const card = page.locator('[data-category="runner_up"]')
+    const result = card.getByTestId("result-runner_up")
 
     await sim.scenario("middle")
     await open(page, "/stats")
-    await expect(state).toHaveAttribute("data-phase", "before_last_week")
-    await expect(state).toContainText("por ahora queda pendiente")
-    await expect(state).not.toContainText("no hay ganador")
-    await card.getByText(/Ver clasificación completa/).click()
-    const list = card.getByRole("list", { name: "Requisitos de Perseverancia" })
-    await expect(list.getByLabel("pendiente de evaluación").first()).toBeVisible()
-    await expect(list.locator("li", { hasText: "Plata Sin Semana" }).getByLabel("no cumple")).toHaveCount(0)
-
-    await sim.scenario("lastWeek")
-    await open(page, "/stats")
-    await expect(state).toHaveAttribute("data-phase", "last_week")
-    await expect(state).toContainText("Candidato provisional")
-    await expect(card.locator(".chl-board li", { hasText: "Plata Sin Semana" })).toContainText("faltan")
+    await expect(result).toHaveAttribute("data-outcome", "provisional")
+    await expect(result).toContainText("Candidato provisional")
+    await expect(card.locator(".chl-board li").first()).toBeVisible()
 
     await sim.scenario("finished")
     await open(page, "/stats")
-    await expect(state).toHaveAttribute("data-phase", "closed")
-    await expect(state).toContainText("Ganador: Bronce Tenaz")
-    await card.getByText(/Ver clasificación completa/).click()
-    await expect(card.getByRole("list", { name: "Requisitos de Perseverancia" }).locator("li", { hasText: "Plata Sin Semana" }).getByLabel("no cumple")).toHaveCount(1)
+    await expect(result).toHaveAttribute("data-outcome", "final")
+    await expect(result).toContainText("Ganador:")
+    // El campeón general no aparece como Top 2.
+    const champion = (await page.locator('[data-category="champion"]').getByTestId("result-champion").textContent()) ?? ""
+    const winner = champion.replace(/^Ganador:\s*/, "").replace(/\..*$/, "").trim()
+    expect(winner).not.toBe("")
+    await expect(result).not.toContainText(`Ganador: ${winner}.`)
   })
 })
 
@@ -124,7 +119,7 @@ test.describe("REQ-RF-92 participantes no elegibles", () => {
     await expect(champion.locator(".chl-board li").first()).toBeVisible()
     await expect(champion.locator(".chl-board")).not.toContainText("Descalificado")
     await expect(champion.getByTestId("champion-excluded")).toBeVisible()
-    for (const id of ["specialist", "kda", "streak", "constant", "perseverance"]) {
+    for (const id of ["runner_up", "specialist", "kda", "streak", "constant"]) {
       await expect(page.locator(`[data-category="${id}"] .chl-board`)).not.toContainText("Descalificado")
     }
 

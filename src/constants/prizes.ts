@@ -1,5 +1,5 @@
 /**
- * Categorías de premios de SoloGae 2 (RF-11, RF-12, RF-14, RF-16).
+ * Categorías de premios de SoloGae 2 (RF-11, RF-12, RF-14, RF-16; ciclo 6: RF-C6-01…07).
  *
  * Fuente única: cualquier componente que muestre premios debe leer de aquí y calcular
  * montos con `computePrizeDistribution` (src/utils/prizePool.ts). No duplicar fórmulas.
@@ -7,11 +7,13 @@
  * Fuera de la distribución de SoloGae 2 (no agregar sin decisión de la administración):
  * - "Mayor Progresión" (RF-12): eliminada como premio. Las estadísticas de progreso del
  *   jugador (gráficos, mayores subidas/bajadas diarias) se conservan como información.
+ * - "Perseverancia" (RF-70): eliminada en el ciclo 6 (RF-C6-01). Las estadísticas de
+ *   actividad (partidas por día y por semana) se conservan en src/lib/activity.ts.
  * - Torneo 5v5 (RF-14): no participa del pozo. La sección Torneos sigue oculta
  *   (FEATURES.tournamentsPage = false) y no se reactiva aquí.
  */
 
-export type PrizeCategoryId = "champion" | "streak" | "specialist" | "kda" | "perseverance" | "constant"
+export type PrizeCategoryId = "champion" | "runner_up" | "constant" | "streak" | "specialist" | "kda"
 
 /**
  * - `active`: categoría y criterio confirmados; se muestra clasificación.
@@ -23,12 +25,12 @@ export type PrizeCategoryStatus = "active" | "criteria_pending" | "to_announce"
 /**
  * Regla de asignación del monto:
  * - `percent`: porcentaje del pozo total.
- * - `entry_fee`: monto fijo igual a una inscripción ($15.000 en SoloGae 2).
+ * - `fixed`: monto fijo en pesos chilenos enteros (Top 2 y El Constante).
  * - `remainder_share`: parte igual del saldo restante entre todas las categorías de este tipo.
  */
 export type PrizeAllocation =
   | { kind: "percent"; percent: number }
-  | { kind: "entry_fee" }
+  | { kind: "fixed"; amount: number }
   | { kind: "remainder_share" }
 
 /**
@@ -62,30 +64,33 @@ export interface PrizeCategory {
 const ADMIN_ELIGIBILITY =
   "No estar retirado ni descalificado y conservar el derecho a premios. Una suspensión, por sí sola, no quita la elegibilidad, pero las partidas iniciadas durante ella no cuentan."
 
-/** RF-118 — Acumulación de premios (texto común). */
+/** Mínimo de partidas válidas para Mejor KDA (RF-C6-04: "al menos 100"). */
+export const KDA_MIN_GAMES_LABEL = 100
+
+/** RF-118 / RF-C6-06 — Acumulación de premios (texto común). */
 export const PRIZE_ACCUMULATION_RULES = [
-  "1) Campeón general: quien lo gana no opta a ninguna otra categoría.",
-  "2) Mejor Racha, Especialista (OTP) y Mejor KDA: se pueden ganar varias a la vez (incluso las tres); el campeón general queda excluido.",
-  "3) El Constante: excluye al campeón general y a quienes ganaron Racha, Especialista o KDA.",
-  "4) Perseverancia: excluye a todos los ganadores anteriores.",
+  "1) Campeón general (Top 1): quien lo gana no opta a ninguna otra categoría.",
+  "2) Top 2: puede ganar además Mejor Racha, Especialista (OTP) y Mejor KDA, pero no El Constante.",
+  "3) Mejor Racha, Especialista (OTP) y Mejor KDA: se pueden ganar varias a la vez (incluso las tres) y también junto con El Constante.",
+  "4) El Constante: un único ganador; excluye al Top 1 y al Top 2. Quien gana Racha, Especialista o KDA también puede ganarlo.",
   "Quien queda excluido conserva sus estadísticas en las clasificaciones; el premio pasa al siguiente elegible. Un ganador de un premio compartido también cuenta como ganador.",
 ] as const
 
 /**
- * Distribución oficial confirmada de SoloGae 2 (ciclo 2):
- * Campeón general 50 % · Perseverancia $15.000 · El Constante $15.000 · el restante, en
- * tercios, para Especialista, Mejor KDA y Mejor Racha.
+ * Distribución oficial de SoloGae 2 (ciclo 6, RF-C6-07):
+ * Campeón general 50 % · Top 2 $30.000 · El Constante $15.000 · el saldo restante, en
+ * tercios, para Mejor Racha, Especialista y Mejor KDA.
  *
  * El orden del arreglo es el orden de presentación y también el orden determinista para
  * repartir los pesos sobrantes del redondeo entre las categorías `remainder_share`
- * (se mantiene el del ciclo 1: primero racha, luego especialista, luego KDA).
+ * (primero racha, luego especialista, luego KDA).
  */
 export const PRIZE_CATEGORIES: readonly PrizeCategory[] = [
   {
     id: "champion",
     name: "Campeón general",
     summary: "Primer lugar del ranking al cierre del torneo.",
-    description: "Primer lugar del ranking general al cierre del torneo.",
+    description: "Primer lugar del ranking general al cierre del torneo. Quien lo gana no opta a ninguna otra categoría.",
     rules: {
       ranking: "Rango y LP de SoloQ (Ranked Solo/Duo) al cierre del torneo, entre los participantes habilitados.",
       tiebreak:
@@ -94,6 +99,36 @@ export const PRIZE_CATEGORIES: readonly PrizeCategory[] = [
     },
     status: "active",
     allocation: { kind: "percent", percent: 50 },
+  },
+  {
+    id: "runner_up",
+    name: "Top 2",
+    summary: "Segundo lugar del ranking al cierre del torneo.",
+    description:
+      "Segundo lugar del ranking general al cierre del torneo. Puede ganar además Mejor Racha, Especialista y Mejor KDA, pero no El Constante.",
+    rules: {
+      ranking: "Rango y LP de SoloQ (Ranked Solo/Duo) al cierre del torneo, entre los participantes habilitados, después del campeón general.",
+      tiebreak:
+        "Los mismos del campeón general: 1) Rango. 2) División. 3) LP. 4) Win rate exacto del torneo. 5) Más victorias válidas. Si persiste, resolución administrativa explícita y verificable.",
+      eligibility: ADMIN_ELIGIBILITY,
+    },
+    status: "active",
+    allocation: { kind: "fixed", amount: 30_000 },
+  },
+  {
+    id: "constant",
+    name: "El Constante",
+    summary: "Más días jugando al menos 3 partidas.",
+    description:
+      "Mayor cantidad de días distintos con al menos 3 partidas válidas (hora de Chile). Un único ganador. Excluye al Top 1 y al Top 2; los ganadores de Racha, Especialista y KDA pueden ganarlo. Empate en el primer lugar: sorteo al cierre del torneo.",
+    rules: {
+      ranking: "Mayor cantidad de días distintos con al menos 3 partidas válidas, entre quienes no ganaron Campeón general ni Top 2.",
+      tiebreak: "Empate en el primer lugar: sorteo verificable al cierre del torneo, con igual probabilidad, sobre los candidatos definitivos (después de las exclusiones), registrado por la administración.",
+      eligibility: ADMIN_ELIGIBILITY,
+      special: "Los días se cuentan en hora de Chile (America/Santiago), según la hora de inicio de cada partida.",
+    },
+    status: "active",
+    allocation: { kind: "fixed", amount: 15_000 },
   },
   {
     id: "streak",
@@ -115,11 +150,11 @@ export const PRIZE_CATEGORIES: readonly PrizeCategory[] = [
     name: "Especialista (OTP)",
     summary: "Más victorias con un mismo campeón.",
     description:
-      "Mayor cantidad de victorias con un mismo campeón, con al menos 50 partidas válidas con ese mismo campeón. Desempates: win rate y luego KDA acumulado con ese campeón.",
+      "Mayor cantidad de victorias con un mismo campeón, sin mínimo de partidas ni campeón declarado. Desempates: win rate y luego KDA acumulado con ese campeón.",
     rules: {
       ranking: "Mayor cantidad de victorias con un mismo campeón en partidas válidas del torneo. Se evalúan todos los campeones de cada participante.",
       tiebreak: "1) Win rate con ese campeón. 2) KDA acumulado con ese campeón. Si persiste, premio compartido en partes iguales.",
-      eligibility: `Al menos 50 partidas válidas con ese mismo campeón (sin remakes ni partidas iniciadas durante una suspensión). ${ADMIN_ELIGIBILITY}`,
+      eligibility: `Sin mínimo de partidas ni campeón declarado; requiere al menos una victoria válida. ${ADMIN_ELIGIBILITY}`,
     },
     status: "active",
     allocation: { kind: "remainder_share" },
@@ -127,47 +162,16 @@ export const PRIZE_CATEGORIES: readonly PrizeCategory[] = [
   {
     id: "kda",
     name: "Mejor KDA",
-    summary: "Mayor KDA acumulado con más de 100 partidas.",
+    summary: `Mayor KDA acumulado con al menos ${KDA_MIN_GAMES_LABEL} partidas.`,
     description:
-      "Mayor KDA acumulado: (asesinatos + asistencias) / máx(1, muertes). Requiere más de 100 partidas válidas. Desempate: más partidas con KDA perfecto.",
+      `Mayor KDA acumulado: (asesinatos + asistencias) / máx(1, muertes). Requiere al menos ${KDA_MIN_GAMES_LABEL} partidas válidas. Desempate: más partidas con KDA perfecto.`,
     rules: {
       ranking: "KDA acumulado del torneo: (asesinatos + asistencias) / máx(1, muertes).",
       tiebreak: "Más partidas con KDA perfecto (0 muertes y al menos un asesinato o asistencia). Si persiste, premio compartido en partes iguales.",
-      eligibility: `Más de 100 partidas válidas (101 o más). ${ADMIN_ELIGIBILITY}`,
+      eligibility: `Al menos ${KDA_MIN_GAMES_LABEL} partidas válidas. ${ADMIN_ELIGIBILITY}`,
     },
     status: "active",
     allocation: { kind: "remainder_share" },
-  },
-  {
-    id: "perseverance",
-    name: "Perseverancia",
-    summary: "Penúltimo lugar entre los participantes elegibles.",
-    description:
-      "Penúltimo lugar del ranking final entre quienes cumplen: más de 100 partidas válidas, al menos 5 en los últimos 7 días del torneo, sin retiro, descalificación ni pérdida del derecho a premios, y sin haber ganado otro premio.",
-    rules: {
-      ranking: "Penúltimo lugar del ranking final, contando solo a los participantes elegibles (excluye a los ganadores de las demás categorías).",
-      tiebreak: "Si un empate en el ranking impide identificar al penúltimo: 1) más partidas válidas en la última semana; 2) más partidas válidas en total. Si persiste, queda pendiente de resolución administrativa.",
-      eligibility: `Más de 100 partidas válidas y al menos 5 partidas válidas durante los últimos 7 días oficiales del torneo. ${ADMIN_ELIGIBILITY}`,
-      special:
-        "La actividad de la última semana solo puede evaluarse durante esa semana y queda definitiva al cierre. Si al cierre hay menos de dos elegibles, no hay ganador.",
-    },
-    status: "active",
-    allocation: { kind: "entry_fee" },
-  },
-  {
-    id: "constant",
-    name: "El Constante",
-    summary: "Más días jugando al menos 3 partidas.",
-    description:
-      "Mayor cantidad de días distintos con al menos 3 partidas válidas (hora de Chile). Excluye al campeón general y a los ganadores de Racha, Especialista y KDA. Empate en el primer lugar: sorteo al cierre del torneo.",
-    rules: {
-      ranking: "Mayor cantidad de días distintos con al menos 3 partidas válidas, entre quienes no ganaron Campeón general, Racha, Especialista ni KDA.",
-      tiebreak: "Empate en el primer lugar: sorteo verificable al cierre del torneo, con igual probabilidad, sobre los candidatos definitivos (después de las exclusiones), registrado por la administración.",
-      eligibility: ADMIN_ELIGIBILITY,
-      special: "Los días se cuentan en hora de Chile (America/Santiago), según la hora de inicio de cada partida.",
-    },
-    status: "active",
-    allocation: { kind: "entry_fee" },
   },
 ]
 

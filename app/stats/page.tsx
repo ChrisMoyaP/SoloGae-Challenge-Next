@@ -1,8 +1,9 @@
 "use client"
 
 import BannerMotto from "@/components/BannerMotto"
+import ClosureNotice from "@/components/ClosureNotice"
 import StatsPage from "@/components/StatsPage"
-import { ChallengeBoards, PerfectGamesBoard, PrizePoolSummary } from "@/components/Challenges"
+import { ChallengeBoards, PerfectGamesBoard } from "@/components/Challenges"
 import { getEventConfig } from "@/constants/events"
 
 export default function ChallengesStatsPage() {
@@ -16,7 +17,7 @@ export default function ChallengesStatsPage() {
             DESAFÍOS Y <span className="accent">ESTADÍSTICAS</span>
           </h1>
           <p className="sg-hero-desc" style={{ marginBottom: 0 }}>
-            Categorías de premios, clasificaciones y estadísticas de los participantes.
+            Líderes, clasificaciones y estadísticas de cada categoría. El pozo y las condiciones están en Premios.
           </p>
         </div>
 
@@ -26,8 +27,9 @@ export default function ChallengesStatsPage() {
         />
       </section>
 
-      <section className="stats-challenges" aria-label="Premios y desafíos">
-        <PrizePoolSummary />
+      {/* Pozo, distribución y condiciones de premios: página /premios. */}
+      <section className="stats-challenges" aria-label="Desafíos">
+        <ClosureNotice />
         <ChallengeBoards />
         <PerfectGamesBoard />
       </section>

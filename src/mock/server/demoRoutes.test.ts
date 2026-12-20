@@ -12,7 +12,15 @@ const neonSpy = vi.fn(() => {
 })
 vi.mock("@neondatabase/serverless", () => ({ neon: neonSpy }))
 
-const event = JSON.parse(readFileSync(path.join(process.cwd(), "mocks", "data", "event.json"), "utf8")) as { start: string; end: string }
+const readData = <T,>(file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "mocks", "data", file), "utf8")) as T
+const event = readData<{ start: string; end: string }>("event.json")
+/**
+ * La DEMO no tiene datos propios: sirve el dataset de simulación (mocks/data) con un participante
+ * adaptado (applyDemoOverrides). La cantidad esperada sale de ese mismo dataset, no de un número fijo:
+ * el ciclo 5 (RF-126) agregó 5 perfiles (20 → 25) y la prueba quedó desfasada al fusionar la DEMO.
+ */
+const datasetParticipants = readData<{ gameName: string; active: boolean }[]>("participants.json")
+const EXPECTED_DEMO_PARTICIPANTS = datasetParticipants.filter((p) => p.active).length
 const network: string[] = []
 let helix: (url: string) => Response = () => new Response("{}", { status: 500 })
 
@@ -47,7 +55,13 @@ const json = async (res: Response) => {
 describe("RF-101 DEMO sobre las rutas reales", () => {
   it("ranking, desafíos y perfil de Flyypy con datos ficticios: sin Neon ni Riot reales", async () => {
     const rows = await json(await (await import("../../../app/api/leaderboard/route")).GET())
-    expect(rows.length).toBe(20)
+    // Todos los participantes activos del dataset, ni más ni menos (hoy 25), y Flyypy una sola vez.
+    expect(EXPECTED_DEMO_PARTICIPANTS).toBeGreaterThan(0)
+    expect(rows.length).toBe(EXPECTED_DEMO_PARTICIPANTS)
+    expect(rows.filter((r: { base: { gameName: string } }) => r.base.gameName === "Flyypy")).toHaveLength(1)
+    // El participante adaptado (Racha Dorada) ya no aparece con su nombre ficticio.
+    expect(datasetParticipants.some((p) => p.gameName === "RachaDorada")).toBe(true)
+    expect(rows.some((r: { base: { gameName: string } }) => r.base.gameName === "RachaDorada")).toBe(false)
     const fly = rows.find((r: { base: { gameName: string } }) => r.base.gameName === "Flyypy")
     expect(fly.base).toMatchObject({ alias: "Flyypy Peladito", tagLine: "6969", region: "LA2", twitch: "flyypy" })
     expect(fly.data.soloQ).not.toBeNull()

@@ -3,9 +3,8 @@
  *
  * - Nombre y fechas del periodo: variables NEXT_PUBLIC_EVENT_* (ver src/constants/events.ts).
  * - Valores económicos y operativos de la edición: aquí, en un único lugar.
- * - Valores que solo la administración conoce en cada momento (pagos confirmados, mínimo de
- *   partidas, etc.): variables NEXT_PUBLIC_PRIZE_* opcionales. Sin valor → se muestran como
- *   estimados o "pendientes de confirmación"; nunca se inventan.
+ * - El pozo (participantes confirmados × inscripción) se calcula y congela en el servidor desde el
+ *   ciclo 7 (RF-C7-05, tabla tournament_pool): ya no depende de variables de entorno ni de un build.
  *
  * Procedimiento para una nueva edición: docs/CONFIGURAR_EDICION.md.
  */
@@ -53,12 +52,8 @@ export function parseOptionalCount(raw: string | undefined): number | null {
   return Number(v)
 }
 
-/**
- * Cantidad de inscripciones con pago confirmado por la administración. Mientras no se
- * configure, el pozo se calcula como ESTIMADO con los participantes activos.
- * Acceso literal a process.env para que Next.js lo incruste en el build.
- */
-export const CONFIRMED_PAYMENTS = parseOptionalCount(process.env.NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS)
+// Ciclo 7 (RF-C7-05): NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS / CONFIRMED_PAYMENTS se eliminaron. El pozo
+// lo sirve el servidor (src/lib/ops/pool.ts) y se congela al inicio (tournament_pool).
 
 // Ciclo 2: el mínimo de Mejor KDA es una regla confirmada (más de 100 partidas válidas) y vive en
 // src/lib/challenges.ts (KDA_MIN_VALID_GAMES). NEXT_PUBLIC_PRIZE_KDA_MIN_GAMES ya no se usa.

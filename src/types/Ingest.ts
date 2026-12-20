@@ -45,6 +45,8 @@ export interface IngestReport {
   matches: {
     listed: number
     alreadyStored: number
+    /** Ciclo 9: partidas omitidas por INGEST_MAX_NEW_MATCHES (solo la revisión local lo usa). */
+    beyondCap?: number
     inserted: number
     duplicatesSkipped: number
     rejected: Record<MatchRejectReason, number>
@@ -54,8 +56,14 @@ export interface IngestReport {
   }
   incomplete: boolean
   durationMs: number
+  /** Ciclo 9: solicitudes a Riot de la ejecución (total y por host). */
+  riot?: { requests: number; byHost?: Record<string, number>; retries429: number; retriesServer: number; timeouts: number }
+  /** Ciclo 9: detección en vivo (spectator), listados y actualizaciones de rango. */
+  live?: { checked: number; inGame: number; listed: number; ranksRefreshed: number; skippedListing: number }
   errors: string[]
   /** RF-75: registro de sincronización por participante (table_missing = migración sin aplicar). */
   syncStatus?: "recorded" | "table_missing" | "error" | "empty"
   message?: string
+  /** RF-C7-06: ejecución abortada porque Riot rechazó la clave (401/403). */
+  aborted?: "riot_key_invalid"
 }

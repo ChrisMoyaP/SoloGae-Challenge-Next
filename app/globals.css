@@ -890,3 +890,9 @@ body {
 /* Reserva de espacio mientras carga el módulo de streams (evita saltos de diseño). */
 .hs-placeholder { min-height: 298px; }
 @media (max-width: 860px) { .hs-placeholder { min-height: 200px; } }
+
+/* Inicio → /ranking#prediccion: el ancla no queda bajo la barra fija. */
+.sg-prediction { scroll-margin-top: 88px; }
+
+/* Ciclo 9: aviso de la revisión local con datos reales. */
+.sg-review-banner { background: #7a1f1f; color: #fff; text-align: center; font-weight: 700; font-size: 0.85rem; padding: 6px 12px; letter-spacing: 0.02em; }

@@ -6,8 +6,9 @@ vi.mock("@/lib/db", () => ({
   ]),
 }))
 
-vi.mock("@/lib/spectator", () => ({
-  fetchActiveGame: vi.fn(async () => ({
+// Ciclo 9: la partida en curso la guarda el trabajo programado; la ruta la lee de Neon.
+vi.mock("@/lib/liveStatus", () => ({
+  getStoredActiveGame: vi.fn(async () => ({
     gameId: 99,
     gameQueueConfigId: 420,
     gameLength: 600,

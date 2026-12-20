@@ -2,8 +2,7 @@ import { NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 
-import { resolvePlatform } from "@/constants/regions"
-import { fetchActiveGame } from "@/lib/spectator"
+import { getStoredActiveGame } from "@/lib/liveStatus"
 
 interface ParticipantRow {
   game_name: string
@@ -24,7 +23,7 @@ export async function GET() {
       async (row) => {
         const key = `${row.game_name}#${row.tag_line}`
         // RF-77: consulta compartida con ranking y partidas en vivo (caché de 30 s por PUUID).
-        return [key, (await fetchActiveGame(row.puuid, resolvePlatform(row.region))) !== null] as const
+        return [key, (await getStoredActiveGame(row.puuid)) !== null] as const
       }
     )
 

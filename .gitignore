@@ -35,3 +35,11 @@ next-env.d.ts
 
 # Archivos generados por la compilación DEMO
 /.next-demo/
+
+# Ciclo 7: estado local de Wrangler (workers/sologae-scheduler)
+.wrangler/
+
+# Ciclo 7: registro local de procedimientos administrativos (scripts/admin)
+.admin-logs/
+.env.revision.local
+/.next-review/
