@@ -1,0 +1,27 @@
+# RF-C7-01 — Worker existente "sologae-scheduler" (plan gratuito de Cloudflare).
+# Guía completa: docs/CLOUDFLARE_SCHEDULER.md. El despliegue lo hace la organización
+# (`pnpm dlx wrangler deploy` desde este directorio); este repositorio nunca despliega.
+name = "sologae-scheduler"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# URL base del sitio en Vercel (Preview para pruebas aisladas; producción solo al activar).
+TARGET_BASE_URL = "https://REEMPLAZAR.vercel.app"
+# Deben coincidir EXACTAMENTE con las expresiones de [triggers] crons.
+INGEST_CRON = "*/15 * * * *"
+SNAPSHOT_CRON = "*/30 * * * *"
+# Vercel corta la función a los 300 s.
+REQUEST_TIMEOUT_MS = "290000"
+
+# SCHEDULER_SECRET es un SECRETO: nunca va aquí. La organización lo configura con
+#   pnpm dlx wrangler secret put SCHEDULER_SECRET
+# (mismo valor que SCHEDULER_SECRET en Vercel; >= 32 caracteres y distinto de los demás secretos).
+
+# Cron Triggers DESACTIVADOS a propósito (ciclo 7: no se activa la automatización).
+# Para activarlos (organización, después de validar en un ambiente aislado), descomentar:
+# [triggers]
+# crons = ["*/15 * * * *", "*/30 * * * *"]
+[triggers]
+crons = []

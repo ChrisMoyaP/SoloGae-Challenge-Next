@@ -129,7 +129,7 @@ export default function HomePage() {
               <div className="sg-summary-kicker">PREMIO</div>
               <h2 className="sg-summary-heading">Pozo del torneo</h2>
               <div className="sg-summary-meta">
-                {prizeBasis === "confirmed" ? "Total confirmado" : "Total estimado"}:{" "}
+                {prizeBasis === "frozen" ? "Pozo congelado" : "Total estimado"}:{" "}
                 <strong style={{ color: "var(--teal)" }}>
                   {prizeLabel} CLP
                 </strong>
@@ -139,7 +139,7 @@ export default function HomePage() {
           <div className="sg-summary-footer">
             <span>
               {prizeDistribution.participants}{" "}
-              {prizeBasis === "confirmed" ? "pagos confirmados" : "jugadores activos"} ·{" "}
+              {prizeBasis === "frozen" ? "participantes confirmados (congelado)" : "participantes confirmados"} ·{" "}
               {formatClp(ENTRY_FEE_CLP)} c/u
             </span>
             <Link

@@ -18,6 +18,9 @@ const env = {
   CONTACT_TO_EMAIL: "",
   CONTACT_FROM_EMAIL: "",
   RESEND_API_KEY: "",
+  // Ciclo 7: sin planificador ni alertas reales en un build de verificación.
+  SCHEDULER_SECRET: "",
+  ALERT_EMAIL_TO: "",
   NEXT_PUBLIC_EVENT_NAME: "SoloGae Build",
   NEXT_PUBLIC_EVENT_START: "2026-11-23T00:00:00-03:00",
   NEXT_PUBLIC_EVENT_END: "2026-12-01T00:00:00-03:00",

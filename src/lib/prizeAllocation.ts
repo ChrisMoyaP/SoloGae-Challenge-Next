@@ -3,7 +3,6 @@ import { PRIZE_CATEGORIES, type PrizeCategoryId } from "@/constants/prizes"
 import type { ChallengeStanding, ChallengesResponse, PlayerChallengeStats, PrizeDrawRecord } from "@/types/Challenges"
 import { compareByRank, type Rankable } from "@/utils/sortByRank"
 import type { PrizeDistribution } from "@/utils/prizePool"
-import { computePerseverance, type PerseveranceResult } from "./challenges"
 
 /**
  * RF-117 / RF-118 — Asignación CENTRAL de premios. Única fuente de ganadores: la UI y las pruebas
@@ -13,13 +12,16 @@ import { computePerseverance, type PerseveranceResult } from "./challenges"
  * (`isPrizeEligible`) · elegibilidad específica (mínimos de cada categoría) · ganador provisional
  * o definitivo · premio compartido · resolución administrativa pendiente · sin ganador.
  *
- * Orden obligatorio:
- *   1. Campeón general → excluido de TODOS los demás premios.
- *   2. Mejor Racha, Especialista y Mejor KDA → acumulables entre sí; excluyen al campeón.
- *      Empate persistente → premio compartido (todos cuentan como ganadores).
- *   3. El Constante → excluye al campeón y a los ganadores individuales. Varios líderes → sorteo
- *      verificable sobre los candidatos DEFINITIVOS (tras las exclusiones).
- *   4. Perseverancia → excluye a todos los ganadores anteriores (incluido El Constante).
+ * Reglas de acumulación (RF-C6-06). Cada regla es una exclusión explícita, así que el resultado
+ * no depende del orden en que se presenten las categorías:
+ *   1. Campeón general (Top 1) → excluido de TODOS los demás premios.
+ *   2. Top 2 → el mejor del ranking general después del campeón (mismos desempates). Puede
+ *      ganar además Racha, Especialista y KDA; no puede ganar El Constante.
+ *   3. Mejor Racha, Especialista y Mejor KDA → acumulables entre sí y con El Constante;
+ *      excluyen solo al campeón. Empate persistente → premio compartido.
+ *   4. El Constante → un único ganador; excluye solo al Top 1 y al Top 2 (decisión D7: quien
+ *      gana Racha, Especialista o KDA también puede ganarlo). Varios líderes → sorteo
+ *      verificable sobre los candidatos DEFINITIVOS.
  *
  * Empates pendientes: si una resolución pendiente puede cambiar el resultado de una etapa
  * posterior, esa etapa queda "blocked" (nunca se declara definitiva). Para saberlo se evalúa la
@@ -84,19 +86,26 @@ export interface AllocationInput {
   challenges: Pick<ChallengesResponse, "players" | "specialist" | "streak" | "kda" | "constant" | "constantDraw" | "resolutions">
   cfg: EventConfig
   nowMs: number
+  /**
+   * RF-C6-14 — El rango definitivo ya fue capturado (cierre "captured" o "approved"). Después del
+   * fin del torneo, sin captura, los resultados siguen siendo provisionales. Por omisión se asume
+   * capturado (reglas puras y cálculo definitivo); la interfaz lo entrega siempre explícito.
+   */
+  closureApproved?: boolean
 }
 
 export interface PrizeAllocation {
   phase: AllocationPhase
+  /** Torneo terminado, pero el rango definitivo aún no se captura: resultados provisionales. */
+  closing: boolean
   categories: Record<PrizeCategoryId, CategoryAllocation>
-  perseverance: PerseveranceResult
   /** Clave → categorías ganadas (incluye ganadores compartidos y provisionales). */
   wonBy: Map<string, PrizeCategoryId[]>
 }
 
-export function allocationPhase(cfg: EventConfig, nowMs: number): AllocationPhase {
+export function allocationPhase(cfg: EventConfig, nowMs: number, closureApproved = true): AllocationPhase {
   if (nowMs < cfg.start.getTime()) return "not_started"
-  return nowMs >= cfg.end.getTime() ? "closed" : "active"
+  return nowMs >= cfg.end.getTime() && closureApproved ? "closed" : "active"
 }
 
 // ── RF-120 — Campeón general ───────────────────────────────────────────────────────────
@@ -158,7 +167,7 @@ const sameCategory = (a: CategoryAllocation, b: CategoryAllocation) =>
 // ── Etapas 2 a 4 con un conjunto concreto de exclusiones ───────────────────────────────
 
 const INDIVIDUAL: { id: Extract<PrizeCategoryId, "streak" | "specialist" | "kda">; minValue: number }[] = [
-  // Mejor Racha y Especialista exigen al menos una victoria; Mejor KDA ya exige 101 partidas.
+  // Mejor Racha y Especialista exigen al menos una victoria; Mejor KDA ya exige 100 partidas.
   { id: "streak", minValue: 1 },
   { id: "specialist", minValue: 1 },
   { id: "kda", minValue: Number.NEGATIVE_INFINITY },
@@ -212,31 +221,6 @@ function constantStage(input: AllocationInput, phase: AllocationPhase, excluded:
   return c
 }
 
-function perseveranceStage(input: AllocationInput, excluded: ReadonlyMap<string, PrizeCategoryId>) {
-  const result = computePerseverance(generalPositions(input.ranking), [...input.challenges.players], {
-    cfg: input.cfg,
-    nowMs: input.nowMs,
-    excluded,
-    resolution: input.challenges.resolutions?.perseverance ?? null,
-  })
-  const phase = allocationPhase(input.cfg, input.nowMs)
-  const c = emptyCategory("perseverance", "provisional")
-  const byKey = new Map(result.rows.map((r) => [r.key, r]))
-  for (const r of result.rows) if (r.excludedBy) c.excluded.set(r.key, r.excludedBy as PrizeCategoryId)
-  if (phase === "not_started") c.outcome = "not_started"
-  else if (result.state === "insufficient") c.outcome = phase === "closed" ? "no_winner" : "provisional"
-  else if (result.state === "tie_pending") {
-    c.tiedKeys = result.tiedKeys
-    c.outcome = phase === "closed" ? "pending_resolution" : "provisional"
-  } else {
-    const w = byKey.get(result.candidateKey!)!
-    c.winners = [person(w)]
-    c.outcome = result.state === "final" ? "final" : "provisional"
-    c.resolvedByRecord = result.resolvedByRecord
-  }
-  return { category: c, result }
-}
-
 /** Posiciones del ranking general: comparten posición solo con el mismo rango, división y LP. */
 export function generalPositions(ranking: readonly RankingEntry[]): { key: string; position: number }[] {
   let position = 0
@@ -247,10 +231,9 @@ export function generalPositions(ranking: readonly RankingEntry[]): { key: strin
 }
 
 interface DownstreamResult {
+  runnerUp: CategoryAllocation
   individual: Record<"streak" | "specialist" | "kda", CategoryAllocation>
   constant: CategoryAllocation
-  perseverance: CategoryAllocation
-  perseveranceResult: PerseveranceResult
 }
 
 function withExclusions(base: ReadonlyMap<string, PrizeCategoryId>, keys: readonly string[], id: PrizeCategoryId) {
@@ -259,35 +242,65 @@ function withExclusions(base: ReadonlyMap<string, PrizeCategoryId>, keys: readon
   return m
 }
 
-/** Etapas 2–4 dado un campeón concreto (o ninguno). */
-function downstream(input: AllocationInput, phase: AllocationPhase, championKeys: readonly string[]): DownstreamResult {
-  let excluded = withExclusions(new Map(), championKeys, "champion")
-  const individual = individualStage(input, phase, excluded)
-  for (const id of ["streak", "specialist", "kda"] as const) {
-    excluded = withExclusions(excluded, individual[id].winners.map((w) => w.key), id)
+/**
+ * RF-C6-02 — Top 2: mejor participante elegible del ranking general sin contar al campeón, con
+ * los mismos desempates (`compareChampion`). Empate persistente → resolución administrativa
+ * registrada (categoría `runner_up` en prize_draws); si no hay registro, queda pendiente.
+ */
+function runnerUpStage(input: AllocationInput, phase: AllocationPhase, championKeys: readonly string[]): CategoryAllocation {
+  const c = emptyCategory("runner_up", "provisional")
+  const sorted = input.ranking.filter((r) => r.eligible && !championKeys.includes(r.key)).sort(compareChampion)
+  c.leaderKey = input.ranking[1]?.key ?? null
+  for (const k of championKeys) c.excluded.set(k, "champion")
+  if (sorted.length === 0) {
+    c.outcome = phase === "closed" ? "no_winner" : "provisional"
+    return c
   }
-  const constant = constantStage(input, phase, excluded)
+  const top = sorted.filter((r) => compareChampion(r, sorted[0]) === 0)
+  if (top.length === 1) {
+    c.winners = [person(top[0])]
+    c.outcome = phase === "closed" ? "final" : "provisional"
+    return c
+  }
+  c.tiedKeys = top.map((t) => t.key)
+  const rec = input.challenges.resolutions?.runnerUp
+  if (phase === "closed" && rec && c.tiedKeys.includes(rec.winnerKey)) {
+    c.winners = [person(top.find((t) => t.key === rec.winnerKey)!)]
+    c.outcome = "final"
+    c.resolvedByRecord = true
+    return c
+  }
+  c.outcome = phase === "closed" ? "pending_resolution" : "provisional"
+  return c
+}
 
-  // Perseverancia: si El Constante tiene un empate sin resolver, se evalúa con cada ganador posible.
-  const constantUnresolved = constant.winners.length === 0 && constant.tiedKeys.length > 1
-  if (!constantUnresolved) {
-    const p = perseveranceStage(input, withExclusions(excluded, constant.winners.map((w) => w.key), "constant"))
-    return { individual, constant, perseverance: p.category, perseveranceResult: p.result }
+/** Etapas posteriores al campeón dado un campeón concreto (o ninguno). */
+function downstream(input: AllocationInput, phase: AllocationPhase, championKeys: readonly string[]): DownstreamResult {
+  const championExcluded = withExclusions(new Map(), championKeys, "champion")
+  const runnerUp = runnerUpStage(input, phase, championKeys)
+  // Racha, Especialista y KDA excluyen solo al campeón: el Top 2 puede ganarlas.
+  const individual = individualStage(input, phase, championExcluded)
+  // D7: El Constante excluye solo al Top 1 y al Top 2 (no a los ganadores individuales).
+  const excluded = withExclusions(championExcluded, runnerUp.winners.map((w) => w.key), "runner_up")
+  // Top 2 con empate sin resolver: El Constante excluye a todos los candidatos empatados solo si el
+  // resultado cambia según quién gane; se evalúa con cada opción (mismo criterio que el campeón).
+  if (runnerUp.winners.length === 0 && runnerUp.tiedKeys.length > 1) {
+    const options = runnerUp.tiedKeys.map((k) => constantStage(input, phase, withExclusions(excluded, [k], "runner_up")))
+    const first = options[0]
+    if (options.every((o) => sameCategory(o, first))) return { runnerUp, individual, constant: first }
+    const blocked = emptyCategory("constant", "blocked")
+    blocked.blockedBy = "runner_up"
+    blocked.leaderKey = first.leaderKey
+    return { runnerUp, individual, constant: blocked }
   }
-  const options = constant.tiedKeys.map((k) => perseveranceStage(input, withExclusions(excluded, [k], "constant")))
-  const first = options[0]
-  if (options.every((o) => sameCategory(o.category, first.category))) {
-    return { individual, constant, perseverance: first.category, perseveranceResult: first.result }
-  }
-  const blocked = emptyCategory("perseverance", "blocked")
-  blocked.blockedBy = "constant"
-  return { individual, constant, perseverance: blocked, perseveranceResult: perseveranceStage(input, excluded).result }
+  return { runnerUp, individual, constant: constantStage(input, phase, excluded) }
 }
 
 // ── Asignación completa ────────────────────────────────────────────────────────────────
 
 export function allocatePrizes(input: AllocationInput): PrizeAllocation {
-  const phase = allocationPhase(input.cfg, input.nowMs)
+  const phase = allocationPhase(input.cfg, input.nowMs, input.closureApproved ?? true)
+  const closing = phase === "active" && input.nowMs >= input.cfg.end.getTime()
   const champion = emptyCategory("champion", "provisional")
   const candidates = input.ranking.filter((r) => r.eligible)
   const sorted = [...candidates].sort(compareChampion)
@@ -321,7 +334,7 @@ export function allocatePrizes(input: AllocationInput): PrizeAllocation {
   let rest: DownstreamResult
   if (phase === "not_started") {
     rest = downstream(input, phase, [])
-    for (const c of [rest.individual.streak, rest.individual.specialist, rest.individual.kda, rest.constant, rest.perseverance]) {
+    for (const c of [rest.runnerUp, rest.individual.streak, rest.individual.specialist, rest.individual.kda, rest.constant]) {
       Object.assign(c, { outcome: "not_started", winners: [], shared: false, tiedKeys: [] })
     }
   } else if (championUnresolved.length === 0) {
@@ -337,32 +350,30 @@ export function allocatePrizes(input: AllocationInput): PrizeAllocation {
       b.leaderKey = first.leaderKey
       return b
     }
-    const base = options[0]
     rest = {
+      runnerUp: pick((d) => d.runnerUp, "runner_up"),
       individual: {
         streak: pick((d) => d.individual.streak, "streak"),
         specialist: pick((d) => d.individual.specialist, "specialist"),
         kda: pick((d) => d.individual.kda, "kda"),
       },
       constant: pick((d) => d.constant, "constant"),
-      perseverance: pick((d) => d.perseverance, "perseverance"),
-      perseveranceResult: base.perseveranceResult,
     }
   }
 
   const categories: Record<PrizeCategoryId, CategoryAllocation> = {
     champion,
+    runner_up: rest.runnerUp,
+    constant: rest.constant,
     streak: rest.individual.streak,
     specialist: rest.individual.specialist,
     kda: rest.individual.kda,
-    constant: rest.constant,
-    perseverance: rest.perseverance,
   }
   const wonBy = new Map<string, PrizeCategoryId[]>()
   for (const c of PRIZE_CATEGORIES) {
     for (const w of categories[c.id].winners) wonBy.set(w.key, [...(wonBy.get(w.key) ?? []), c.id])
   }
-  return { phase, categories, perseverance: rest.perseveranceResult, wonBy }
+  return { phase, closing, categories, wonBy }
 }
 
 /** Entradas del ranking a partir de las filas del leaderboard y las estadísticas competitivas. */
@@ -390,24 +401,43 @@ export function rankingEntries<T extends {
 
 // ── RF-119 / RF-121 — Montos finales ───────────────────────────────────────────────────
 
+/**
+ * Estado del monto de una categoría:
+ *  - "provisional": torneo no cerrado (monto base de referencia).
+ *  - "assigned": cerrado, con ganador definitivo; el monto se entrega.
+ *  - "redistributed": cerrado sin ganador; su monto pasó a Racha, Especialista y KDA.
+ *  - "pending_resolution": cerrado, pero el monto espera una resolución de la organización
+ *    (empate pendiente, etapa bloqueada o categoría sin ganador sin a quién redistribuir).
+ */
+export type CategoryAmountStatus = "provisional" | "assigned" | "redistributed" | "pending_resolution"
+
 export interface CategoryAmount {
   id: PrizeCategoryId
   /** Monto de la distribución base. */
   base: number
   /** Monto recibido por redistribución (0 si no hubo). */
   redistributed: number
-  /** Monto final de la categoría (0 si quedó sin ganador y se redistribuyó). */
+  /** Monto final de la categoría (0 si quedó sin ganador y se redistribuyó o quedó pendiente). */
   final: number
+  status: CategoryAmountStatus
   /** Reparto entre ganadores (premio compartido: partes iguales; sobrante determinista). */
   shares: { key: string; alias: string; amount: number }[]
 }
 
 export interface FinalAmounts {
   valid: boolean
-  /** "none": sin redistribución · "applied": aplicada · "pending": hay resoluciones pendientes · "pool_pending": no hay ningún ganador. */
-  redistribution: "none" | "applied" | "pending" | "pool_pending"
+  /**
+   * "none": sin redistribución · "applied": aplicada · "pending": hay resoluciones pendientes y
+   * categorías sin ganador (la redistribución espera) · "unassigned": hay montos sin ganador y
+   * ninguna categoría porcentual con ganador; quedan para resolución de la organización.
+   */
+  redistribution: "none" | "applied" | "pending" | "unassigned"
   categories: Record<PrizeCategoryId, CategoryAmount>
   total: number
+  /** Al cierre: pesos asignados a ganadores definitivos. Antes del cierre, 0. */
+  assigned: number
+  /** Al cierre: pesos pendientes de resolución de la organización. Antes del cierre, 0. */
+  pending: number
 }
 
 const RECEIVERS: PrizeCategoryId[] = ["streak", "specialist", "kda"]
@@ -421,57 +451,60 @@ export function splitEvenly(amount: number, n: number): number[] {
 }
 
 /**
- * Montos finales. Durante el torneo (o con resoluciones pendientes) se muestran los montos base:
- * nunca se redistribuye de forma definitiva antes del cierre ni con categorías pendientes.
+ * Montos finales (decisión D8 del ciclo 6). Durante el torneo se muestran los montos base: nunca
+ * se redistribuye antes del cierre ni con resoluciones pendientes.
  * Al cierre, el monto de cada categoría SIN GANADOR se reparte en partes iguales entre Mejor
- * Racha, Especialista y Mejor KDA que tengan ganador; si ninguna tiene, se suma al Campeón
- * general (única excepción al 50 %); si tampoco hay campeón, el pozo queda pendiente de
- * resolución administrativa. Después se divide cada monto final entre sus ganadores empatados.
- * Pesos enteros; el sobrante se asigna en el orden fijo de las categorías y, dentro de un premio
- * compartido, por Riot ID (no es un desempate competitivo). La suma es siempre el pozo exacto.
+ * Racha, Especialista y Mejor KDA que tengan ganador definitivo. El Campeón general conserva
+ * siempre su 50 % (no recibe redistribución). Si ninguna de esas tres tiene ganador, el monto
+ * queda PENDIENTE de resolución de la organización (no se asigna). Después se divide cada monto
+ * final entre sus ganadores empatados. Pesos enteros; el sobrante se asigna en el orden fijo de
+ * las categorías y, dentro de un premio compartido, por Riot ID (no es un desempate
+ * competitivo). Siempre: asignado + pendiente = pozo exacto.
  */
 export function computeFinalAmounts(distribution: PrizeDistribution, allocation: PrizeAllocation): FinalAmounts {
+  const closed = allocation.phase === "closed"
   const categories = {} as Record<PrizeCategoryId, CategoryAmount>
   for (const c of PRIZE_CATEGORIES) {
     const base = distribution.valid ? distribution.prizes.find((p) => p.id === c.id)?.amount ?? 0 : 0
-    categories[c.id] = { id: c.id, base, redistributed: 0, final: base, shares: [] }
+    categories[c.id] = { id: c.id, base, redistributed: 0, final: base, status: "provisional", shares: [] }
   }
-  const result: FinalAmounts = { valid: distribution.valid, redistribution: "none", categories, total: distribution.total }
+  const result: FinalAmounts = { valid: distribution.valid, redistribution: "none", categories, total: distribution.total, assigned: 0, pending: 0 }
   if (!distribution.valid) return result
 
   const outcome = (id: PrizeCategoryId) => allocation.categories[id].outcome
-  if (allocation.phase === "closed") {
+  if (closed) {
     const unresolved = PRIZE_CATEGORIES.some((c) => outcome(c.id) === "pending_resolution" || outcome(c.id) === "blocked")
     const empty = PRIZE_CATEGORIES.filter((c) => outcome(c.id) === "no_winner").map((c) => c.id)
+    for (const c of PRIZE_CATEGORIES) categories[c.id].status = outcome(c.id) === "final" ? "assigned" : "pending_resolution"
     if (empty.length > 0 && unresolved) {
       result.redistribution = "pending"
     } else if (empty.length > 0) {
       const amount = empty.reduce((s, id) => s + categories[id].base, 0)
-      for (const id of empty) categories[id].final = 0
       const receivers = RECEIVERS.filter((id) => outcome(id) === "final")
+      for (const id of empty) categories[id].final = 0
       if (receivers.length > 0) {
+        for (const id of empty) categories[id].status = "redistributed"
         splitEvenly(amount, receivers.length).forEach((extra, i) => {
           categories[receivers[i]].redistributed = extra
           categories[receivers[i]].final += extra
         })
         result.redistribution = "applied"
-      } else if (outcome("champion") === "final") {
-        categories.champion.redistributed = amount
-        categories.champion.final += amount
-        result.redistribution = "applied"
       } else {
-        // Sin ningún ganador: no se asigna nada; el pozo queda para resolución administrativa.
-        for (const c of PRIZE_CATEGORIES) categories[c.id].final = 0
-        result.redistribution = "pool_pending"
+        // Ninguna categoría porcentual con ganador: el monto no se asigna (resolución administrativa).
+        result.redistribution = "unassigned"
       }
     }
   }
 
   for (const c of PRIZE_CATEGORIES) {
     const winners = [...allocation.categories[c.id].winners].sort((a, b) => a.key.localeCompare(b.key))
-    if (winners.length === 0 || result.redistribution === "pool_pending") continue
+    if (winners.length === 0) continue
     const parts = splitEvenly(categories[c.id].final, winners.length)
     categories[c.id].shares = winners.map((w, i) => ({ key: w.key, alias: w.alias, amount: parts[i] }))
+  }
+  if (closed) {
+    result.assigned = PRIZE_CATEGORIES.reduce((s, c) => s + (categories[c.id].status === "assigned" ? categories[c.id].final : 0), 0)
+    result.pending = distribution.total - result.assigned
   }
   return result
 }

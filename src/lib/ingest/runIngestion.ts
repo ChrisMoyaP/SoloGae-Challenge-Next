@@ -10,8 +10,8 @@ import {
   sortMatchIdsOldestFirst,
   validateMatchDetail,
 } from "./matchDetail"
-import { DeadlineReachedError, type RiotClient } from "./riotClient"
-import { recordSyncResults, type SyncErrorCode } from "@/lib/syncStatus"
+import { DeadlineReachedError, RiotAuthError, type RiotClient } from "./riotClient"
+import { recordPendingMatches, recordSyncResults, type SyncErrorCode } from "@/lib/syncStatus"
 
 import { accountRouteHost, matchHostForMatchId, matchRouteHost, resolvePlatform, type PlatformId } from "@/constants/regions"
 /** Tope defensivo de páginas por participante (100 ids c/u) para evitar bucles. */
@@ -172,6 +172,15 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
     const entry = sync.get(id)
     if (entry && entry.error === null) entry.error = error
   }
+  // RF-C7-07: partidas que quedan pendientes por participante (se recuperan en la siguiente ejecución).
+  const pendingMatches = new Map<string, number>()
+  const addPending = (id: string) => pendingMatches.set(id, (pendingMatches.get(id) ?? 0) + 1)
+  // RF-C7-06: Riot rechazó la clave (401/403): se aborta sin seguir consultando.
+  const abortForKey = (i: number, list: { alias: string }[]) => {
+    report.aborted = "riot_key_invalid"
+    report.errors.push("Riot rechazó la clave de API (inválida o expirada): ejecución abortada.")
+    report.participants.pending = [...new Set([...report.participants.pending, ...list.slice(i).map((x) => x.alias)])]
+  }
 
   for (let i = 0; i < participants.length; i++) {
     const p = participants[i]
@@ -211,6 +220,11 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         sync.delete(p.id) // no alcanzó a revisarse: no es un intento completo
         break
       }
+      if (err instanceof RiotAuthError) {
+        abortForKey(i, participants)
+        sync.delete(p.id)
+        break
+      }
       report.participants.failed++
       fail(p.id, err instanceof RiotListError ? "list_failed" : "unexpected")
       if (err instanceof RiotListError) {
@@ -225,7 +239,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   }
 
   // ── Fase 2: detalle de faltantes, de más antiguo a más reciente ──
-  const ordered = sortMatchIdsOldestFirst([...needs.keys()])
+  const ordered = report.aborted ? [] : sortMatchIdsOldestFirst([...needs.keys()])
   for (let i = 0; i < ordered.length; i++) {
     const matchId = ordered[i]
     const rows = needs.get(matchId) ?? []
@@ -236,7 +250,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (!res.ok) {
         report.matches.recoverableFailures += rows.length
         report.errors.push(`${matchId}: detalle no disponible (HTTP ${res.status}), se reintentará`)
-        for (const r of rows) fail(r.participantId, "detail_pending")
+        for (const r of rows) { fail(r.participantId, "detail_pending"); addPending(r.participantId) }
         continue
       }
       detail = await res.json()
@@ -244,13 +258,20 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
       if (err instanceof DeadlineReachedError) {
         deadlineHit = true
         report.matches.pending = ordered.slice(i).reduce((acc, id) => acc + (needs.get(id)?.length ?? 0), 0)
-        for (const id of ordered.slice(i)) for (const r of needs.get(id) ?? []) fail(r.participantId, "detail_pending")
+        for (const id of ordered.slice(i)) for (const r of needs.get(id) ?? []) { fail(r.participantId, "detail_pending"); addPending(r.participantId) }
+        break
+      }
+      if (err instanceof RiotAuthError) {
+        report.aborted = "riot_key_invalid"
+        report.errors.push("Riot rechazó la clave de API (inválida o expirada): ejecución abortada.")
+        report.matches.pending = ordered.slice(i).reduce((acc, id) => acc + (needs.get(id)?.length ?? 0), 0)
+        for (const id of ordered.slice(i)) for (const r of needs.get(id) ?? []) { fail(r.participantId, "detail_pending"); addPending(r.participantId) }
         break
       }
       console.error("[ingest-matches] Error obteniendo detalle", matchId, err)
       report.matches.recoverableFailures += rows.length
       report.errors.push(`${matchId}: error de red al obtener el detalle, se reintentará`)
-      for (const r of rows) fail(r.participantId, "detail_pending")
+      for (const r of rows) { fail(r.participantId, "detail_pending"); addPending(r.participantId) }
       continue
     }
 
@@ -268,14 +289,18 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         report.matches.recoverableFailures++
         report.errors.push(`${row.alias}: no se pudo guardar ${matchId}, se reintentará`)
         fail(row.participantId, "save_failed")
+        addPending(row.participantId)
       }
     }
   }
 
-  report.incomplete = deadlineHit
+  report.incomplete = deadlineHit || Boolean(report.aborted)
   report.syncStatus = await recordSyncResults(
     [...sync.entries()].map(([participantId, r]) => ({ participantId, attemptMs: r.attemptMs, ok: r.error === null, error: r.error })),
   )
+  if (report.syncStatus === "recorded") {
+    await recordPendingMatches([...sync.keys()].map((participantId) => ({ participantId, pending: pendingMatches.get(participantId) ?? 0 })))
+  }
   report.durationMs = clock() - startedAt
   return report
 }

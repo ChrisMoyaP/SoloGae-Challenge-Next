@@ -43,7 +43,10 @@ describe("RF-78 esquema de /api/setup = migraciones", () => {
   it("mismas tablas con las mismas columnas", () => {
     expect([...setup.tables.keys()].sort()).toEqual([...migr.tables.keys()].sort())
     for (const [t, cols] of setup.tables) expect(cols, t).toEqual(migr.tables.get(t))
-    expect(setup.tables.size).toBe(6)
+    // Ciclo 6: + tournament_closures, tournament_final_standings y tournament_results.
+    // Ciclo 7: + scheduled_job_leases, scheduled_job_runs, scheduled_job_alerts, rank_snapshot_captures,
+    //           tournament_baselines y tournament_pool.
+    expect(setup.tables.size).toBe(15)
   })
 
   it("mismas columnas agregadas e índices", () => {

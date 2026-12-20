@@ -124,6 +124,146 @@ export async function GET(req: NextRequest) {
     )
   `
   await sql`CREATE INDEX IF NOT EXISTS participant_sync_status_success_idx ON participant_sync_status (last_success_at)`
+  // Ciclo 6 (RF-C6-14/15): cierre del torneo y resultados definitivos.
+  // Ver scripts/sql/2026-12-c6-tournament-closure.sql.
+  await sql`
+    CREATE TABLE IF NOT EXISTS tournament_closures (
+      event_key    TEXT PRIMARY KEY,
+      status       TEXT NOT NULL DEFAULT 'capturing' CHECK (status IN ('capturing', 'approved')),
+      event_end    TIMESTAMPTZ NOT NULL,
+      started_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      approved_at  TIMESTAMPTZ,
+      approved_by  TEXT,
+      CHECK (status <> 'approved' OR (approved_at IS NOT NULL AND approved_by IS NOT NULL))
+    )
+  `
+  await sql`
+    CREATE TABLE IF NOT EXISTS tournament_final_standings (
+      event_key       TEXT NOT NULL REFERENCES tournament_closures(event_key),
+      participant_id  UUID NOT NULL REFERENCES participants(id),
+      status          TEXT NOT NULL CHECK (status IN ('observed', 'pending_game', 'captured', 'needs_review', 'error', 'manual')),
+      tier            TEXT,
+      rank            TEXT,
+      lp              INTEGER,
+      wins            INTEGER,
+      losses          INTEGER,
+      last_match_id   TEXT,
+      last_match_end  BIGINT,
+      observed_at     TIMESTAMPTZ,
+      captured_at     TIMESTAMPTZ,
+      reason          TEXT,
+      evidence        TEXT,
+      updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (event_key, participant_id),
+      CHECK (status <> 'manual' OR evidence IS NOT NULL)
+    )
+  `
+  await sql`
+    CREATE TABLE IF NOT EXISTS tournament_results (
+      event_key     TEXT PRIMARY KEY REFERENCES tournament_closures(event_key),
+      computed_at   TIMESTAMPTZ NOT NULL,
+      payload       JSONB NOT NULL,
+      payload_hash  TEXT NOT NULL,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `
+  await sql`CREATE INDEX IF NOT EXISTS tournament_final_standings_status_idx ON tournament_final_standings (event_key, status)`
+  // Ciclo 7: ver scripts/sql/2027-01-c7-scheduled-jobs.sql.
+  await sql`
+    CREATE TABLE IF NOT EXISTS scheduled_job_leases (
+      job          TEXT PRIMARY KEY CHECK (job IN ('ingest', 'snapshot')),
+      run_id       TEXT NOT NULL,
+      lease_until  TIMESTAMPTZ NOT NULL,
+      acquired_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `
+  await sql`
+    CREATE TABLE IF NOT EXISTS scheduled_job_runs (
+      run_id       TEXT PRIMARY KEY,
+      job          TEXT NOT NULL CHECK (job IN ('ingest', 'snapshot')),
+      source       TEXT NOT NULL,
+      status       TEXT NOT NULL CHECK (status IN ('running', 'success', 'failed', 'incomplete')),
+      started_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      finished_at  TIMESTAMPTZ,
+      lease_until  TIMESTAMPTZ NOT NULL,
+      error_code   TEXT,
+      summary      JSONB
+    )
+  `
+  await sql`CREATE INDEX IF NOT EXISTS scheduled_job_runs_job_started_idx ON scheduled_job_runs (job, started_at)`
+  await sql`
+    CREATE TABLE IF NOT EXISTS scheduled_job_alerts (
+      alert_key          TEXT PRIMARY KEY,
+      state              TEXT NOT NULL CHECK (state IN ('firing', 'resolved')),
+      first_detected_at  TIMESTAMPTZ NOT NULL,
+      last_sent_at       TIMESTAMPTZ,
+      resolved_at        TIMESTAMPTZ,
+      occurrences        INTEGER NOT NULL DEFAULT 1,
+      detail             TEXT,
+      updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `
+  // Ciclo 7: ver scripts/sql/2027-01-c7-rank-captures.sql.
+  await sql`
+    CREATE TABLE IF NOT EXISTS rank_snapshot_captures (
+      id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      participant_id  UUID NOT NULL REFERENCES participants(id),
+      event_key       TEXT NOT NULL,
+      slot            TIMESTAMPTZ NOT NULL,
+      captured_at     TIMESTAMPTZ NOT NULL,
+      tier            TEXT NOT NULL,
+      rank            TEXT NOT NULL,
+      lp              INTEGER NOT NULL,
+      rank_value      INTEGER NOT NULL,
+      wins            INTEGER NOT NULL,
+      losses          INTEGER NOT NULL,
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (participant_id, slot)
+    )
+  `
+  await sql`CREATE INDEX IF NOT EXISTS rank_snapshot_captures_event_slot_idx ON rank_snapshot_captures (event_key, slot)`
+  await sql`ALTER TABLE participant_sync_status ADD COLUMN IF NOT EXISTS last_snapshot_at TIMESTAMPTZ`
+  await sql`ALTER TABLE participant_sync_status ADD COLUMN IF NOT EXISTS last_snapshot_error TEXT CHECK (last_snapshot_error IS NULL OR last_snapshot_error IN ('unranked', 'riot_failed', 'puuid_unresolved', 'save_failed'))`
+  await sql`ALTER TABLE participant_sync_status ADD COLUMN IF NOT EXISTS baseline_status TEXT CHECK (baseline_status IS NULL OR baseline_status IN ('pending', 'captured', 'needs_review', 'error'))`
+  await sql`ALTER TABLE participant_sync_status ADD COLUMN IF NOT EXISTS pending_matches INTEGER NOT NULL DEFAULT 0`
+  // Ciclo 7: ver scripts/sql/2027-01-c7-baseline-pool.sql.
+  await sql`
+    CREATE TABLE IF NOT EXISTS tournament_baselines (
+      event_key       TEXT NOT NULL,
+      participant_id  UUID NOT NULL REFERENCES participants(id),
+      status          TEXT NOT NULL CHECK (status IN ('pending', 'captured', 'needs_review', 'error')),
+      captured_at     TIMESTAMPTZ,
+      tier            TEXT,
+      rank            TEXT,
+      lp              INTEGER,
+      wins            INTEGER,
+      losses          INTEGER,
+      rank_value      INTEGER,
+      reason          TEXT,
+      evidence        TEXT,
+      attempts        INTEGER NOT NULL DEFAULT 0,
+      approved_at     TIMESTAMPTZ,
+      approved_by     TEXT,
+      locked          BOOLEAN NOT NULL DEFAULT false,
+      updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (event_key, participant_id),
+      CHECK (NOT locked OR (status = 'captured' AND approved_at IS NOT NULL AND approved_by IS NOT NULL))
+    )
+  `
+  await sql`
+    CREATE TABLE IF NOT EXISTS tournament_pool (
+      event_key     TEXT PRIMARY KEY,
+      participants  INTEGER NOT NULL CHECK (participants >= 0),
+      entry_fee     INTEGER NOT NULL CHECK (entry_fee > 0),
+      total         BIGINT NOT NULL CHECK (total >= 0),
+      frozen_at     TIMESTAMPTZ NOT NULL,
+      frozen_by     TEXT NOT NULL,
+      method        TEXT NOT NULL,
+      notes         TEXT,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `
   // Las restricciones CHECK de region y competition_status (con NOT VALID + VALIDATE) se aplican
   // con los scripts de scripts/sql/, que verifican su existencia antes de crearlas.
   // RF-78: el orden y la equivalencia con scripts/sql están en docs/MIGRACIONES.md y se verifican

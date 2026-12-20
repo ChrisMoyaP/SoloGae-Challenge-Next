@@ -17,7 +17,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type {
-  CompetitionStatus, MockDataset, MockDraw, MockEvent, MockMatchRow, MockParticipant, MockPayment,
+  CompetitionStatus, MockDataset, MockDraw, MockEvent, MockMatchRow, MockParticipant,
   MockRank, MockRosterEntry, MockSanction, MockSnapshot, MockStream,
 } from "./types"
 
@@ -158,12 +158,12 @@ function profiles(): Profile[] {
     { key: "p07", alias: "Constante Fiel", gameName: "ConstanteFiel", region: "LA1", start: r("EMERALD", "III", 75), twitch: null, status: "active", prizeEligible: true, role: "BOTTOM", main: "Jhin", mainShare: 0.35, total: 210, remakes: 0, winRate: 0.5, kda: { k: 6, d: 5, a: 6 }, perfectRate: 0.03, streakCap: 8, hours: [11, 14], scenario: "El Constante: 31 días cumplidos (el día 18 solo 2 partidas). 'Empate en El Constante' agrega la tercera ese día.", plan: (d) => (d === 17 ? [2, 2] : [3, 10]) },
     { key: "p08", alias: "Dúo Sur A", gameName: "DuoSurA", region: "LA2", start: r("PLATINUM", "I", 40), twitch: "sim_duosur", status: "active", prizeEligible: true, role: "BOTTOM", main: "Caitlyn", mainShare: 0.5, total: 190, remakes: 0, winRate: 0.53, kda: { k: 6, d: 5, a: 7 }, perfectRate: 0.03, streakCap: 8, hours: [19, 21], scenario: "Juega en dúo con Dúo Sur B: mismas partidas y resultados → empate en rango y LP; mismas victorias con su campeón principal.", lightDays: 4 },
     { key: "p09", alias: "Dúo Sur B", gameName: "DuoSurB", region: "LA2", start: r("PLATINUM", "I", 40), twitch: null, status: "active", prizeEligible: true, role: "UTILITY", main: "Lulu", mainShare: 0.5, total: 190, remakes: 0, winRate: 0.53, kda: { k: 2, d: 4, a: 13 }, perfectRate: 0.06, streakCap: 8, hours: [19, 21], scenario: "Pareja de dúo (ver Dúo Sur A)." },
-    { key: "p10", alias: "Umbral 99", gameName: "Umbral99", region: "NA1", start: r("GOLD", "I", 55), twitch: null, status: "active", prizeEligible: true, role: "MIDDLE", main: "Syndra", mainShare: 0.4, total: 99, exact: true, remakes: 0, winRate: 0.5, kda: { k: 6, d: 4, a: 7 }, perfectRate: 0.04, streakCap: 8, hours: [20, 22], scenario: "Exactamente 99 partidas válidas: no opta a Mejor KDA ni Perseverancia. Duelos contra Umbral 100.", lightDays: 6 },
-    { key: "p11", alias: "Umbral 100", gameName: "Umbral100", region: "NA1", start: r("GOLD", "II", 30), twitch: null, status: "active", prizeEligible: true, role: "TOP", main: "Camille", mainShare: 0.4, total: 100, exact: true, remakes: 0, winRate: 0.5, kda: { k: 5, d: 4, a: 6 }, perfectRate: 0.04, streakCap: 8, hours: [20, 22], scenario: "Exactamente 100 partidas válidas: aún no cumple 'más de 100'.", lightDays: 6 },
-    { key: "p12", alias: "Umbral 101", gameName: "Umbral101", region: "NA1", start: r("GOLD", "III", 70), twitch: null, status: "active", prizeEligible: true, role: "JUNGLE", main: "Hecarim", mainShare: 0.4, total: 101, exact: true, remakes: 0, winRate: 0.5, kda: { k: 6, d: 4, a: 8 }, perfectRate: 0.05, streakCap: 8, hours: [21, 23], scenario: "Exactamente 101 partidas válidas: primera cantidad que opta a Mejor KDA.", lightDays: 6 },
+    { key: "p10", alias: "Umbral 99", gameName: "Umbral99", region: "NA1", start: r("GOLD", "I", 55), twitch: null, status: "active", prizeEligible: true, role: "MIDDLE", main: "Syndra", mainShare: 0.4, total: 99, exact: true, remakes: 0, winRate: 0.5, kda: { k: 6, d: 4, a: 7 }, perfectRate: 0.04, streakCap: 8, hours: [20, 22], scenario: "Exactamente 99 partidas válidas: no opta a Mejor KDA (mínimo 100). Duelos contra Umbral 100.", lightDays: 6 },
+    { key: "p11", alias: "Umbral 100", gameName: "Umbral100", region: "NA1", start: r("GOLD", "II", 30), twitch: null, status: "active", prizeEligible: true, role: "TOP", main: "Camille", mainShare: 0.4, total: 100, exact: true, remakes: 0, winRate: 0.5, kda: { k: 5, d: 4, a: 6 }, perfectRate: 0.04, streakCap: 8, hours: [20, 22], scenario: "Exactamente 100 partidas válidas: desde el ciclo 6 ya opta a Mejor KDA (mínimo 100).", lightDays: 6 },
+    { key: "p12", alias: "Umbral 101", gameName: "Umbral101", region: "NA1", start: r("GOLD", "III", 70), twitch: null, status: "active", prizeEligible: true, role: "JUNGLE", main: "Hecarim", mainShare: 0.4, total: 101, exact: true, remakes: 0, winRate: 0.5, kda: { k: 6, d: 4, a: 8 }, perfectRate: 0.05, streakCap: 8, hours: [21, 23], scenario: "Exactamente 101 partidas válidas: opta a Mejor KDA.", lightDays: 6 },
     { key: "p13", alias: "Hierro Nocturno", gameName: "HierroNocturno", region: "BR1", start: r("IRON", "II", 30), twitch: null, status: "active", prizeEligible: true, role: "TOP", main: "Garen", mainShare: 0.3, total: 230, remakes: 8, winRate: 0.42, kda: { k: 4, d: 7.5, a: 4 }, perfectRate: 0.01, streakCap: 7, hours: [22, 23], scenario: "Partidas cerca de medianoche, 8 remakes, partidas 0/0/0 válidas y partidas de los días 10–12 recuperadas tardíamente (día 13). Último del ranking.", lightDays: 4 },
-    { key: "p14", alias: "Bronce Tenaz", gameName: "BronceTenaz", region: "BR1", start: r("BRONZE", "I", 50), twitch: "sim_broncetenaz", status: "active", prizeEligible: true, role: "UTILITY", main: "Leona", mainShare: 0.3, total: 310, remakes: 3, winRate: 0.47, kda: { k: 3, d: 6, a: 10 }, perfectRate: 0.02, streakCap: 8, hours: [9, 12], scenario: "Más de 300 partidas; penúltimo elegible → candidato a Perseverancia.", lightDays: 4 },
-    { key: "p15", alias: "Plata Sin Semana", gameName: "PlataSinSemana", region: "EUW1", start: r("SILVER", "II", 45), twitch: null, status: "active", prizeEligible: true, role: "MIDDLE", main: "Annie", mainShare: 0.3, total: 200, remakes: 0, winRate: 0.49, kda: { k: 6, d: 5.5, a: 6 }, perfectRate: 0.02, streakCap: 8, hours: [18, 21], scenario: "Más de 100 partidas pero solo 4 en los últimos 7 días: no elegible para Perseverancia.", plan: (d, days) => (d >= days - 7 ? (d % 2 === 0 ? [1, 1] : [0, 0]) : d % 9 === 4 ? [0, 2] : [1, 14]) },
+    { key: "p14", alias: "Bronce Tenaz", gameName: "BronceTenaz", region: "BR1", start: r("BRONZE", "I", 50), twitch: "sim_broncetenaz", status: "active", prizeEligible: true, role: "UTILITY", main: "Leona", mainShare: 0.3, total: 310, remakes: 3, winRate: 0.47, kda: { k: 3, d: 6, a: 10 }, perfectRate: 0.02, streakCap: 8, hours: [9, 12], scenario: "Más de 300 partidas; actividad alta en la parte baja del ranking.", lightDays: 4 },
+    { key: "p15", alias: "Plata Sin Semana", gameName: "PlataSinSemana", region: "EUW1", start: r("SILVER", "II", 45), twitch: null, status: "active", prizeEligible: true, role: "MIDDLE", main: "Annie", mainShare: 0.3, total: 200, remakes: 0, winRate: 0.49, kda: { k: 6, d: 5.5, a: 6 }, perfectRate: 0.02, streakCap: 8, hours: [18, 21], scenario: "Más de 100 partidas pero solo 4 en los últimos 7 días (estadística de actividad).", plan: (d, days) => (d >= days - 7 ? (d % 2 === 0 ? [1, 1] : [0, 0]) : d % 9 === 4 ? [0, 2] : [1, 14]) },
     { key: "p16", alias: "Suspendido Temporal", gameName: "SuspendidoTemporal", region: "LA1", start: r("DIAMOND", "IV", 20), twitch: "sim_suspendido", status: "suspended", prizeEligible: true, role: "MIDDLE", main: "Zed", mainShare: 0.4, total: 180, remakes: 0, winRate: 0.5, kda: { k: 8, d: 5.5, a: 5 }, perfectRate: 0.03, streakCap: 8, hours: [20, 22], scenario: "Suspendido (sanción días 20–21, sin partidas esos días). Sigue elegible mientras no se defina otra cosa.", plan: (d) => (d === 19 || d === 20 ? [0, 0] : d % 8 === 3 ? [0, 2] : [1, 12]) },
     { key: "p17", alias: "Descalificado", gameName: "DescalificadoSim", region: "NA1", start: r("MASTER", "I", 120), twitch: null, status: "disqualified", prizeEligible: false, role: "JUNGLE", main: "Khazix", mainShare: 0.5, total: 240, remakes: 0, winRate: 0.64, kda: { k: 11, d: 1.6, a: 9 }, perfectRate: 0.2, streakCap: 8, hours: [14, 17], scenario: "Descalificado: KDA y racha de 15 que liderarían, pero no aparece en clasificaciones con premio.", lightDays: 4 },
     { key: "p18", alias: "Retirada Temprana", gameName: "RetiradaTemprana", region: "KR", start: r("PLATINUM", "III", 10), twitch: "RETIRADO", status: "withdrawn", prizeEligible: true, role: "BOTTOM", main: "Ezreal", mainShare: 0.4, total: 6, exact: true, remakes: 0, winRate: 0.5, kda: { k: 5, d: 5, a: 5 }, perfectRate: 0, streakCap: 8, hours: [19, 21], scenario: "Retirada (marcador RETIRADO y estado 'withdrawn') con pocas partidas (6).", plan: (d) => (d < 3 ? [2, 2] : [0, 0]) },
@@ -527,7 +527,6 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
 
   // ── Filas finales: LP, ingesta, estadísticas secundarias.
   const matches: MockMatchRow[] = []
-  const lastWeekStart = dayStartMs(cfg, cfg.days - 7)
   /** Convierte los borradores de un perfil en filas (misma secuencia aleatoria que antes de RF-126). */
   const pushRows = (p: Profile, part: MockParticipant, list: Draft[], rng: Rng) => {
     let rank = p.start
@@ -583,17 +582,6 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
   }
   for (const p of specs) pushRows(p, byKey.get(p.key)!, drafts.get(p.key)!, rng)
 
-  // ── 'Jugadores no elegibles para Perseverancia': oculta la última semana de los elegibles salvo uno.
-  const validCount = new Map<string, number>()
-  for (const m of matches) if (!m.onlyIn && m.gameDuration >= 300) validCount.set(m.participantId, (validCount.get(m.participantId) ?? 0) + 1)
-  const eligible = participants.filter((p) => ["active", "suspended"].includes(p.competitionStatus) && p.prizeEligible && (validCount.get(p.id) ?? 0) > 100)
-  const keep = eligible[0]?.id
-  for (const m of matches) {
-    if (m.participantId !== keep && eligible.some((p) => p.id === m.participantId) && m.gameStartTimestamp >= lastWeekStart) {
-      m.hiddenIn = [...(m.hiddenIn ?? []), "perseveranceFew"]
-    }
-  }
-
   // ── Snapshots diarios a las 00:10 (días 9 y 10 sin snapshot: falla del proceso diario).
   const snapshots: MockSnapshot[] = []
   for (const p of specs) {
@@ -620,11 +608,8 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
     initiallyLive: i < 3,
   }))
 
-  const payments: MockPayment[] = participants.map((p, i) => ({
-    participantId: p.id,
-    status: i < 16 ? "confirmed" : "pending",
-    confirmedAt: i < 16 ? new Date(Date.parse(startIso) - (5 - (i % 5)) * DAY_MS).toISOString() : null,
-  }))
+  // Ciclo 7 (RF-C7-05): sin registro de pagos. El pozo se calcula con los participantes
+  // confirmados (no retirados) y se congela al inicio.
 
   const pid = (key: string) => byKey.get(key)!.id
   const sanctions: MockSanction[] = [
@@ -636,7 +621,7 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
 
   // ── RF-126 — Perfiles adicionales del ciclo 5 con un generador aleatorio PROPIO: no alteran la
   // secuencia de los 20 perfiles anteriores (sus partidas, rangos y escenarios no cambian).
-  addCycle5Profiles({ cfg, participants, matches, snapshots, payments, sanctions, rosters, ids, pushRows, startIso })
+  addCycle5Profiles({ cfg, participants, matches, snapshots, sanctions, rosters, ids, pushRows, startIso })
 
   const event: MockEvent = {
     name: "SoloGae 2 · Simulación",
@@ -648,7 +633,7 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
     defaultSimulatedNow: new Date(dayStartMs(cfg, Math.min(19, cfg.days - 1)) + (21 * 60 + 30) * MIN_MS).toISOString(),
     seed: cfg.seed,
   }
-  return { event, participants, matches, snapshots, streams, payments, sanctions, draws }
+  return { event, participants, matches, snapshots, streams, sanctions, draws }
 }
 
 interface Cycle5Context {
@@ -656,7 +641,6 @@ interface Cycle5Context {
   participants: MockParticipant[]
   matches: MockMatchRow[]
   snapshots: MockSnapshot[]
-  payments: MockPayment[]
   sanctions: MockSanction[]
   rosters: Map<string, MockRosterEntry[]>
   ids: Map<string, string>
@@ -672,10 +656,10 @@ interface Cycle5Context {
 function cycle5Profiles(): (Profile & { champCount?: number; pool: string[] })[] {
   const base = { twitch: null, status: "active" as CompetitionStatus, prizeEligible: true, remakes: 0, exact: true, perfectRate: 0.03, streakCap: 7, kda: { k: 6, d: 5, a: 6 }, lightDays: 6 }
   return [
-    { ...base, key: "x01", alias: "OTP 49", gameName: "Otp49", region: "LA2", start: r("GOLD", "II", 40), role: "MIDDLE", main: "Yasuo", mainShare: 1, total: 90, winRate: 0.62, hours: [17, 19], champCount: 49, pool: ["Ahri", "Syndra", "Orianna"], scenario: "RF-116: 49 partidas con Yasuo (muchas victorias), pero no llega al mínimo de 50: no opta a Especialista (faltan 1)." },
-    { ...base, key: "x02", alias: "OTP 50", gameName: "Otp50", region: "LA2", start: r("GOLD", "III", 20), role: "TOP", main: "Yone", mainShare: 1, total: 90, winRate: 0.5, hours: [18, 20], champCount: 50, pool: ["Garen", "Darius", "Camille"], scenario: "RF-116: exactamente 50 partidas con Yone: primera cantidad que opta a Especialista." },
-    { ...base, key: "x03", alias: "OTP 51", gameName: "Otp51", region: "LA1", start: r("SILVER", "I", 60), role: "JUNGLE", main: "Sett", mainShare: 1, total: 90, winRate: 0.5, hours: [19, 21], champCount: 51, pool: ["LeeSin", "Viego", "Hecarim"], scenario: "RF-116: 51 partidas con Sett: opta a Especialista." },
-    { ...base, key: "x04", alias: "Variado 130", gameName: "Variado130", region: "BR1", start: r("SILVER", "III", 30), role: "BOTTOM", main: null, mainShare: 0, total: 130, winRate: 0.55, hours: [16, 18], pool: ["Jinx", "Caitlyn", "Ezreal", "Jhin"], scenario: "RF-116: 130 partidas válidas repartidas entre 4 campeones (< 50 con cada uno): no opta a Especialista." },
+    { ...base, key: "x01", alias: "OTP 49", gameName: "Otp49", region: "LA2", start: r("GOLD", "II", 40), role: "MIDDLE", main: "Yasuo", mainShare: 1, total: 90, winRate: 0.62, hours: [17, 19], champCount: 49, pool: ["Ahri", "Syndra", "Orianna"], scenario: "49 partidas con Yasuo (muchas victorias): desde el ciclo 6 compite en Especialista (sin mínimo de partidas)." },
+    { ...base, key: "x02", alias: "OTP 50", gameName: "Otp50", region: "LA2", start: r("GOLD", "III", 20), role: "TOP", main: "Yone", mainShare: 1, total: 90, winRate: 0.5, hours: [18, 20], champCount: 50, pool: ["Garen", "Darius", "Camille"], scenario: "Exactamente 50 partidas con Yone: compite en Especialista (sin mínimo)." },
+    { ...base, key: "x03", alias: "OTP 51", gameName: "Otp51", region: "LA1", start: r("SILVER", "I", 60), role: "JUNGLE", main: "Sett", mainShare: 1, total: 90, winRate: 0.5, hours: [19, 21], champCount: 51, pool: ["LeeSin", "Viego", "Hecarim"], scenario: "51 partidas con Sett: compite en Especialista (sin mínimo)." },
+    { ...base, key: "x04", alias: "Variado 130", gameName: "Variado130", region: "BR1", start: r("SILVER", "III", 30), role: "BOTTOM", main: null, mainShare: 0, total: 130, winRate: 0.55, hours: [16, 18], pool: ["Jinx", "Caitlyn", "Ezreal", "Jhin"], scenario: "130 partidas válidas repartidas entre 4 campeones (< 50 con cada uno): compite con el campeón de más victorias." },
     { ...base, key: "x05", alias: "Suspensión Múltiple", gameName: "SuspensionMultiple", region: "LA2", start: r("PLATINUM", "II", 30), role: "UTILITY", main: "Leona", mainShare: 0.3, total: 170, winRate: 0.5, hours: [12, 15], lightDays: 2, pool: [], scenario: "RF-123: tres suspensiones (días 8–10 y 9–12 superpuestas, y días 22–23) con partidas antes, durante y después: las partidas suspendidas no cuentan." },
   ]
 }
@@ -727,11 +711,6 @@ function addCycle5Profiles(ctx: Cycle5Context) {
       ctx.rosters.set(m.key, roster.sort((x, y) => x.teamId - y.teamId))
     }
     ctx.pushRows(p, part, list, rng)
-    // Escenario 'Perseverancia: no elegibles': también ocultan su última semana.
-    const lastWeekStart = dayStartMs(cfg, cfg.days - 7)
-    for (const m of ctx.matches) {
-      if (m.participantId === part.id && m.gameStartTimestamp >= lastWeekStart) m.hiddenIn = [...(m.hiddenIn ?? []), "perseveranceFew"]
-    }
     const rows = ctx.matches.filter((m) => m.participantId === part.id).sort((x, y) => x.gameStartTimestamp - y.gameStartTimestamp)
     for (let day = 0; day < cfg.days; day++) {
       if (day === 8 || day === 9) continue
@@ -740,7 +719,6 @@ function addCycle5Profiles(ctx: Cycle5Context) {
       const rank = before.length ? before[before.length - 1].rankAfter! : p.start!
       ctx.snapshots.push({ participantId: part.id, date: chileDate(takenAt), tier: rank.tier, rank: rank.rank, lp: rank.lp, takenAt: new Date(takenAt).toISOString() })
     }
-    ctx.payments.push({ participantId: part.id, status: "pending", confirmedAt: null })
     if (p.key === "x05") {
       const at = (d: number) => new Date(dayStartMs(cfg, d)).toISOString()
       ctx.sanctions.push(
@@ -795,7 +773,6 @@ export function writeDataset(ds: MockDataset, dir: string) {
   write("matches.json", ds.matches, false)
   write("snapshots.json", ds.snapshots, false)
   write("streams.json", ds.streams)
-  write("payments.json", ds.payments)
   write("sanctions.json", ds.sanctions)
   write("draws.json", ds.draws)
 }

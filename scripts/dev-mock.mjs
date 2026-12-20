@@ -36,7 +36,12 @@ export const INERT_ENV = {
   SNAPSHOT_SECRET: "simulacion-inerte-snapshot-secret-no-usar",
   CRON_SECRET: "simulacion-inerte-cron-secret-no-usar-0000",
   ADMIN_IMPORT_SECRET: "simulacion-local-clave-de-prueba-inerte",
-  NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS: "",
+  // Ciclo 7: secretos del planificador y del procedimiento administrativo (inertes, >= 32 caracteres,
+  // distintos entre sí). /api/jobs y /api/admin/* responden 403 en simulación de todos modos.
+  SCHEDULER_SECRET: "simulacion-inerte-scheduler-secret-no-usar",
+  ADMIN_CLOSURE_SECRET: "simulacion-inerte-closure-secret-no-usar-00",
+  ALERT_EMAIL_TO: "",
+  RESEND_API_KEY: "",
   NEXT_PUBLIC_TWITCH_PARENT_DOMAINS: "",
   NEXT_TELEMETRY_DISABLED: "1",
 }

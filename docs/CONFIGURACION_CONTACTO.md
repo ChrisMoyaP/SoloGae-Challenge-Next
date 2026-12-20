@@ -111,3 +111,35 @@ o deshabilitar temporalmente con `CONTACT_ENABLED=false`.
 - `app/api/contact/route.ts` — `GET` (disponibilidad) y `POST` (envío).
 - `src/lib/contact/shared.ts` (validación compartida) y `src/lib/contact/server.ts` (configuración, correo, Resend, duplicados).
 - Pruebas: `src/lib/contact/*.test.ts`, `app/api/contact/route.test.ts`, `tests/e2e/req-rf104-contacto.spec.ts`.
+
+## Ciclo 7 — Alertas operativas por correo (RF-C7-08 / RF-C7-11)
+
+Revisión del 2026-12-19. Las **alertas de los trabajos programados** reutilizan el mismo proveedor y
+remitente que el formulario de contacto; no se creó otra integración ni otra dependencia.
+
+| Variable | Uso en alertas |
+|---|---|
+| `RESEND_API_KEY` | Misma clave (permiso *Sending access*) |
+| `CONTACT_FROM_EMAIL` | Mismo remitente verificado |
+| `ALERT_EMAIL_TO` | **Nueva.** Destinatario de las alertas (puede ser el mismo buzón de contacto o uno solo de la organización) |
+
+- Las alertas **no dependen de `CONTACT_ENABLED`**: deshabilitar el formulario (p. ej. por spam) no apaga las alertas.
+- Sin `ALERT_EMAIL_TO`, `RESEND_API_KEY` o `CONTACT_FROM_EMAIL` válidos, las alertas solo quedan en los logs
+  de Vercel (`[alertas] … solo registro`). Nunca se envía un correo por un error aislado.
+- Qué genera correo: 3 ejecuciones fallidas seguidas de un trabajo (incluye errores de base de datos),
+  4 ejecuciones seguidas sin completar (trabajo pendiente acumulado), clave de Riot rechazada en 2
+  ejecuciones seguidas. Un correo consolidado por evaluación, recordatorio cada 6 h como máximo y aviso de recuperación.
+- Asunto: `[SoloGae] Operación: N alerta(s), M recuperada(s)`. El cuerpo no incluye secretos, PUUID ni respuestas de Riot.
+- En simulación y DEMO nunca se envían correos.
+- `.env.example` incluye ahora los nombres (sin valores) de `ALERT_EMAIL_TO`, `CONTACT_FROM_EMAIL` y `RESEND_API_KEY`.
+
+### Checklist de configuración (organización)
+
+1. [ ] Dominio verificado en Resend y `CONTACT_FROM_EMAIL` de ese dominio (§2).
+2. [ ] `RESEND_API_KEY` en Vercel como *Sensitive* (Production y, si se valida allí, Preview) (§3–4).
+3. [ ] `ALERT_EMAIL_TO` en Vercel (Production).
+4. [ ] Redeploy.
+5. [ ] Prueba: en un Preview con una rama Neon aislada y una clave de Riot inválida, ejecutar dos veces
+   `node scripts/admin/run-job.mjs ingest --target <preview> --actor "…" --confirm` → llega un correo
+   "riot:key_invalid"; con la clave válida, una ejecución exitosa → correo de recuperación.
+6. [ ] Formulario de contacto (independiente): `CONTACT_ENABLED=true` y `CONTACT_TO_EMAIL` si se habilita.

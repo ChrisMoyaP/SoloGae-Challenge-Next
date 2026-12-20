@@ -1,16 +1,11 @@
 "use client"
 
 import { useMemo } from "react"
-import { CONFIRMED_PAYMENTS, ENTRY_FEE_CLP } from "@/constants/edition"
-import { computePrizeDistribution, resolvePoolParticipants, type PoolBasis, type PrizeDistribution } from "@/utils/prizePool"
-import type { ParticipantRow } from "@/types/ParticipantsRow"
-import { useConfirmedPayments } from "@/mock/client/runtime"
-import { useLeaderboardQuery } from "./useSharedQueries"
+import { ENTRY_FEE_CLP } from "@/constants/edition"
+import { computePrizeDistribution, countActiveParticipants, normalizePoolBasis, type PoolBasis, type PrizeDistribution } from "@/utils/prizePool"
+import { useChallengesQuery, useLeaderboardQuery } from "./useSharedQueries"
 
-/** Participantes activos para la estimación del pozo (excluye retirados). */
-export function countActiveParticipants(rows: ParticipantRow[]): number {
-  return rows.filter((p) => p.base.twitch !== "RETIRADO").length
-}
+export { countActiveParticipants }
 
 export interface PrizeDistributionState {
   distribution: PrizeDistribution
@@ -21,18 +16,29 @@ export interface PrizeDistributionState {
 /**
  * Pozo y premios por categoría (RF-15). Única entrada de la UI al cálculo: inicio,
  * desafíos y perfil usan este hook para no duplicar fórmulas.
+ *
+ * Fuente del pozo, en orden:
+ *  1. Cierre aprobado (RF-C6-15): el pozo fijado en los resultados persistidos.
+ *  2. RF-C7-05: el pozo del servidor (/api/challenges → pool): congelado al inicio o, mientras no
+ *     se congele, los participantes confirmados (inscripciones no retiradas).
+ *  3. Sin dato del servidor (cargando o respuesta antigua): estimación con el ranking.
  */
 export function usePrizeDistribution(): PrizeDistributionState {
   const leaderboard = useLeaderboardQuery()
+  const challenges = useChallengesQuery()
   const active = countActiveParticipants(leaderboard.data ?? [])
-  // Pagos confirmados de la edición (en el modo simulación, los del panel de simulación).
-  const confirmed = useConfirmedPayments(CONFIRMED_PAYMENTS)
+  const closurePool = challenges.data?.closure?.status === "approved" ? challenges.data.closure.pool : null
+  const serverPool = challenges.data?.pool ?? null
   return useMemo(() => {
-    const { participants, basis } = resolvePoolParticipants(confirmed, active)
+    const source = closurePool
+      ? { participants: closurePool.participants, basis: normalizePoolBasis(closurePool.basis) }
+      : serverPool
+        ? { participants: serverPool.participants, basis: serverPool.status }
+        : { participants: active, basis: "calculated" as const }
     return {
-      distribution: computePrizeDistribution({ participants, entryFee: ENTRY_FEE_CLP }),
-      basis,
-      loading: confirmed === null && leaderboard.isLoading,
+      distribution: computePrizeDistribution({ participants: source.participants, entryFee: ENTRY_FEE_CLP }),
+      basis: source.basis,
+      loading: !closurePool && !serverPool && leaderboard.isLoading,
     }
-  }, [active, confirmed, leaderboard.isLoading])
+  }, [active, closurePool, serverPool, leaderboard.isLoading])
 }

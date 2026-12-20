@@ -7,7 +7,7 @@
 export type CompetitionStatus = "active" | "withdrawn" | "suspended" | "disqualified"
 
 /** Escenarios que alteran los datos de forma controlada (panel de simulación). */
-export type MockOverlay = "kdaTie" | "streakTie" | "constantTie" | "perseveranceFew" | "noData"
+export type MockOverlay = "kdaTie" | "streakTie" | "constantTie" | "noData"
 
 export interface MockRank {
   tier: string
@@ -100,12 +100,6 @@ export interface MockStream {
   initiallyLive: boolean
 }
 
-export interface MockPayment {
-  participantId: string
-  status: "confirmed" | "pending"
-  confirmedAt: string | null
-}
-
 export interface MockSanction {
   id: string
   participantId: string
@@ -144,7 +138,6 @@ export interface MockDataset {
   matches: MockMatchRow[]
   snapshots: MockSnapshot[]
   streams: MockStream[]
-  payments: MockPayment[]
   sanctions: MockSanction[]
   draws: MockDraw[]
 }

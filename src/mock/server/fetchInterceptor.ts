@@ -43,7 +43,7 @@ function findByPuuid(puuid: string) {
   return world().participants.find((p) => p.puuid === puuid)
 }
 
-function leagueEntries(p: MockParticipant) {
+export function leagueEntries(p: MockParticipant) {
   const rank = liveRank(p)
   if (!rank) return []
   let wins = p.seasonRecord.wins
@@ -154,6 +154,25 @@ function riotResponse(url: URL): Response {
   return json({ status: { message: "Ruta de Riot no simulada", status_code: 404 } }, 404)
 }
 
+/**
+ * Ciclo 7 — Falla simulada de Riot (panel → Trabajos programados). Afecta a todas las consultas a
+ * Riot simuladas mientras esté activa:
+ *  - server_error: 503 en cada solicitud (el cliente reintenta con backoff y luego desiste).
+ *  - rate_limit: una de cada tres solicitudes responde 429 con Retry-After: 1.
+ *  - key_expired: 401 (clave inválida o expirada): los trabajos abortan sin reintentar.
+ */
+let faultCounter = 0
+export function riotFaultResponse(fault: string): Response | null {
+  if (fault === "server_error") return json({ status: { message: "Service unavailable (simulado)", status_code: 503 } }, 503)
+  if (fault === "key_expired") return json({ status: { message: "Unknown apikey (simulado)", status_code: 401 } }, 401)
+  if (fault === "rate_limit" && faultCounter++ % 3 === 0) {
+    return new Response(JSON.stringify({ status: { message: "Rate limit exceeded (simulado)", status_code: 429 } }), {
+      status: 429, headers: { "content-type": "application/json", "Retry-After": "1" },
+    })
+  }
+  return null
+}
+
 // ─────────────────────────────── Twitch ───────────────────────────────
 
 async function twitchResponse(url: URL): Promise<Response> {
@@ -223,6 +242,10 @@ export async function mockFetchResponse(input: RequestInfo | URL): Promise<Respo
   }
   if (isRiot || isTwitch) {
     if (world().state.apiErrors) return json({ status: { message: "Error simulado", status_code: 503 } }, 503)
+    if (isRiot && !isDemoMode()) {
+      const fault = riotFaultResponse(world().state.jobs?.riotFault ?? "none")
+      if (fault) return fault
+    }
     return isRiot ? riotResponse(url) : twitchResponse(url)
   }
   if (!blockedHosts.has(host)) {

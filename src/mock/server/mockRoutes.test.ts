@@ -83,12 +83,13 @@ describe("rutas reales sobre la simulación", () => {
     }
   }, 60_000)
 
-  it("Mejor KDA respeta el umbral de 101 partidas y empata con el escenario kdaTie", async () => {
+  it("RF-C6-04: Mejor KDA exige al menos 100 partidas (99 no, 100 y 101 sí) y empata con el escenario kdaTie", async () => {
     const { GET } = await import("../../../app/api/challenges/route")
     const normal = await json(await GET())
     expect(normal.kda[0].alias).toBe("Kraken Azul")
     expect(normal.kda.some((s: { alias: string }) => s.alias === "Umbral 101")).toBe(true)
-    expect(normal.kda.some((s: { alias: string }) => s.alias === "Umbral 100")).toBe(false)
+    expect(normal.kda.some((s: { alias: string }) => s.alias === "Umbral 100")).toBe(true)
+    expect(normal.kda.some((s: { alias: string }) => s.alias === "Umbral 99")).toBe(false)
     store.world().state.overlays = ["kdaTie"]
     const tie = await json(await GET())
     expect(tie.kda[0].tied && tie.kda[1].tied).toBe(true)
@@ -106,19 +107,21 @@ describe("rutas reales sobre la simulación", () => {
     expect(tie.constant.slice(0, 2).map((s: { position: number }) => s.position)).toEqual([1, 1])
   })
 
-  it("RF-126/RF-116: Especialista con 49, 50 y 51 partidas con el campeón y jugador variado", async () => {
+  it("RF-C6-03: Especialista sin mínimo: OTP 49, 50 y 51 y el jugador variado compiten por victorias", async () => {
     await setNow(Date.parse(ds.event.end) + DAY)
     const { GET } = await import("../../../app/api/challenges/route")
     const body = await json(await GET())
     const inBoard = (alias: string) => body.specialist.some((s: { alias: string }) => s.alias === alias)
-    expect(inBoard("OTP 49")).toBe(false)
+    expect(inBoard("OTP 49")).toBe(true)
     expect(inBoard("OTP 50")).toBe(true)
     expect(inBoard("OTP 51")).toBe(true)
-    expect(inBoard("Variado 130")).toBe(false)
-    const pending = (alias: string) => body.specialistPending.find((s: { alias: string }) => s.alias === alias)
-    expect(pending("OTP 49")).toMatchObject({ championName: "Yasuo", games: 49, remaining: 1 })
-    expect(pending("Variado 130").games).toBeLessThan(50)
-    expect(body.players.find((p: { alias: string }) => p.alias === "Variado 130").games).toBe(130)
+    expect(inBoard("Variado 130")).toBe(true)
+    expect(body).not.toHaveProperty("specialistPending")
+    const otp49 = body.players.find((p: { alias: string }) => p.alias === "OTP 49")
+    expect(otp49.specialist).toMatchObject({ championName: "Yasuo", games: 49 })
+    const variado = body.players.find((p: { alias: string }) => p.alias === "Variado 130")
+    expect(variado.games).toBe(130)
+    expect(variado.specialist.games).toBeLessThan(50)
   })
 
   it("RF-126/RF-123: las partidas iniciadas durante suspensiones múltiples y superpuestas no cuentan", async () => {

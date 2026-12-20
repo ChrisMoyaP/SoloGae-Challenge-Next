@@ -50,6 +50,15 @@ Detente y marca `BLOQUEADO` (sin preguntar, continuando con lo independiente) so
 
 - Solo **pnpm** (`pnpm add`, `pnpm exec`, `pnpm dlx`). Nunca npm/yarn/npx.
 - No hacer commit, push, merge, cambios de rama ni despliegues.
+- **Git, despliegues y servicios productivos los gestiona solo la organización** (vigente para todos los ciclos):
+  - Prohibido: `commit`, `push`, `pull`, `merge`, `rebase`, `stash`, `reset`, `checkout`/`switch` (de ramas o de
+    archivos), `restore`, `clean`, crear o borrar ramas y crear pull requests. No pedir autorización para hacerlos.
+  - Permitido: comandos Git de solo lectura (`status`, `diff`, `log`, `branch`, `show`, `reflog`, `fetch`).
+  - Si algo depende de Git, informar qué debe hacer la organización manualmente.
+  - Rama de trabajo actual: `feature/speedrun` (no cambiarla).
+  - Sin despliegues en Cloudflare ni Vercel, sin migraciones en producción y sin cambios en configuraciones de
+    servicios productivos (incluido el Worker `sologae-scheduler` y sus Cron Triggers).
+- No implementar login, autenticación de usuarios ni panel administrativo hasta el ciclo 10.
 - No modificar `.claude/settings*.json` ni permisos de Claude Code.
 - No leer en voz alta, imprimir ni copiar valores de `.env.local`; no escribir credenciales en código, tests, logs o docs.
 - No usar la base de datos de producción ni llamar a `/api/setup`, `/api/snapshot`, `/api/ingest-matches` contra servidores reales. No ejecutar migraciones.

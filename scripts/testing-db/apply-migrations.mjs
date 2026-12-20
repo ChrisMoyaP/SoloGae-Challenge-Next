@@ -13,6 +13,10 @@ const DEFAULT_MIGRATIONS = [
   "scripts/sql/2026-12-rf71-participant-status.sql",
   "scripts/sql/2026-12-rf64-indexes.sql",
   "scripts/sql/2026-12-rf75-participant-sync.sql",
+  "scripts/sql/2026-12-c6-tournament-closure.sql",
+  "scripts/sql/2027-01-c7-scheduled-jobs.sql",
+  "scripts/sql/2027-01-c7-rank-captures.sql",
+  "scripts/sql/2027-01-c7-baseline-pool.sql",
 ]
 
 const files = process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT_MIGRATIONS

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug"]
+const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug", "/api/jobs"]
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 
 const isUnder = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)

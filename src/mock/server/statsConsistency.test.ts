@@ -139,7 +139,8 @@ describe("RF-76 consistencia entre pantallas", () => {
 
   it("las consultas agregadas excluyen remakes con el mismo umbral que validTournamentMatches", () => {
     const routes = [
-      "app/api/leaderboard/route.ts",
+      // Ciclo 6: la lógica del ranking se movió a src/lib/leaderboardServer.ts (la ruta solo la llama).
+      "src/lib/leaderboardServer.ts",
       "app/api/participants/insights/route.ts",
       "app/api/participants/detail/route.ts",
       "app/api/stats/tops/route.ts",

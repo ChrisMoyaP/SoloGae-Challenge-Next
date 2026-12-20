@@ -28,6 +28,8 @@ describe("POST /api/snapshot", () => {
       const q = strings.join("?")
       if (q.includes("FROM participants")) return Promise.resolve([{ id: "p1", game_name: "Ana", tag_line: "LAS", puuid: "pu1" }])
       if (q.includes("INSERT INTO rank_snapshots")) return Promise.resolve([{ id: "s1" }])
+      // Ciclo 7: lease "snapshot" compartido con /api/jobs/snapshot.
+      if (q.includes("INSERT INTO scheduled_job_leases")) return Promise.resolve([{ run_id: "r1", lease_until: new Date().toISOString() }])
       return Promise.resolve([])
     })
     fetchSoloQ.mockReset()
@@ -85,6 +87,7 @@ describe("POST /api/snapshot", () => {
     sqlMock.mockImplementation((strings: TemplateStringsArray) => {
       const q = strings.join("?")
       if (q.includes("FROM participants")) return Promise.resolve([{ id: "p1", game_name: "Ana", tag_line: "LAS", puuid: "pu1" }])
+      if (q.includes("INSERT INTO scheduled_job_leases")) return Promise.resolve([{ run_id: "r1", lease_until: new Date().toISOString() }])
       return Promise.resolve([]) // conflicto: ya existía la línea base
     })
     const { POST } = await import("./route")
@@ -104,5 +107,25 @@ describe("POST /api/snapshot", () => {
     const body = await (await POST(req())).json()
     expect(body.failed).toBe(1)
     expect(JSON.stringify(body)).not.toContain("cuerpo-secreto")
+  })
+
+  it("Ciclo 7: lease ocupado → 409 sin consultar Riot ni escribir snapshots", async () => {
+    vi.setSystemTime(new Date("2026-11-25T12:00:00-03:00"))
+    sqlMock.mockImplementation(() => Promise.resolve([]))
+    const { POST } = await import("./route")
+    const res = await POST(req())
+    expect(res.status).toBe(409)
+    expect(fetchSoloQ).not.toHaveBeenCalled()
+    expect(insertCalls()).toHaveLength(0)
+  })
+
+  it("Ciclo 7: registra la ejecución y libera el lease solo con su run_id", async () => {
+    vi.setSystemTime(new Date("2026-11-25T12:00:00-03:00"))
+    const { POST } = await import("./route")
+    expect((await POST(req())).status).toBe(200)
+    const queries = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join("?"))
+    expect(queries.some((q) => q.includes("INSERT INTO scheduled_job_runs"))).toBe(true)
+    const release = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join("?").includes("UPDATE scheduled_job_leases"))
+    expect((release![0] as TemplateStringsArray).join("?")).toContain("run_id = ?")
   })
 })

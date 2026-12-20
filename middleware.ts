@@ -3,7 +3,7 @@ import { checkRateLimit } from "@/lib/rateLimit"
 import { isDemoMode, isMockServerEnabled } from "@/mock/guard"
 import { demoBlock } from "@/lib/demoGuard"
 
-const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug"]
+const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug", "/api/jobs"]
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const mock = isMockServerEnabled()

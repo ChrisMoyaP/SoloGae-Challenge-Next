@@ -138,6 +138,8 @@ const challengeRows: ChallengeMatchRow[] = CHALLENGE_DEFS.flatMap((def) => {
 export const challenges: ChallengesResponse = {
   generatedAt: "2026-12-01T15:00:00.000Z",
   ...buildChallenges(challengeRows, { cfg: TEST_EVENT, nowMs: Date.parse("2026-12-01T12:00:00-03:00") }),
+  // RF-C6-14: el periodo de pruebas ya terminó; el cierre figura aprobado para ver resultados definitivos.
+  closure: { status: "approved", approvedAt: "2026-12-01T15:00:00.000Z", pool: null },
 }
 
 // ── Historial de MockAlfa (RF-58): 5 días, día 3 sin partidas, sincronización tardía ──

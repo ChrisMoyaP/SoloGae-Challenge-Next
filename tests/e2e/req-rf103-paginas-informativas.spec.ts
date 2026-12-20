@@ -10,12 +10,13 @@ test.describe("REQ-RF-103 Reglamento", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("REGLAMENTO")
     const main = page.locator("main")
     const toc = main.getByRole("navigation", { name: "Contenido" })
-    // Ciclo 5 (RF-114/RF-124): 11 secciones; la de "Decisiones pendientes" ya no existe.
-    await expect(toc.getByRole("link")).toHaveCount(11)
+    // Ciclo 6 (revisión contra el PDF): 14 secciones como el documento oficial (sanciones, DuoQ, suspensiones y
+    // aceptación separadas) más la descarga del PDF. Antes: 11.
+    await expect(toc.getByRole("link")).toHaveCount(15)
 
     for (const text of [
       "15 de enero de 2027", "15 de febrero de 2027", "10 de enero de 2027", "$15.000 CLP", "America/Santiago",
-      "50 % del pozo", "101 partidas válidas", "penúltimo participante elegible", "Una partida 0/0/0 no es",
+      "50 % del pozo", "100 partidas válidas", "segundo lugar elegible", "Una partida 0/0/0 no es",
       "sorteo verificable", "Suspensión de un día",
     ]) {
       await expect(main).toContainText(text)

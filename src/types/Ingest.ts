@@ -58,4 +58,6 @@ export interface IngestReport {
   /** RF-75: registro de sincronización por participante (table_missing = migración sin aplicar). */
   syncStatus?: "recorded" | "table_missing" | "error" | "empty"
   message?: string
+  /** RF-C7-06: ejecución abortada porque Riot rechazó la clave (401/403). */
+  aborted?: "riot_key_invalid"
 }

@@ -23,6 +23,10 @@ type Fixtures = {
     scenario: (id: string) => Promise<void>
     state: (body: Record<string, unknown>) => Promise<void>
     admin: (body: Record<string, unknown>) => Promise<Response | void>
+    /** RF-C6-14: cierre simulado (capture, confirm, approve, reset). */
+    closure: (action: string) => Promise<void>
+    /** Ciclo 7: operación simulada (run, fault, budget, holdLease, expireLease, freezePool, baseline*, reset). */
+    ops: (body: Record<string, unknown>) => Promise<void>
   }
 }
 
@@ -51,7 +55,7 @@ export const test = base.extend<Fixtures>({
   evidence: async ({ page }, provide, testInfo) => {
     await provide(async (name: string) => {
       // Carpeta según el requerimiento del describe ("REQ-RF-75 …" → RF-75); por defecto RF-89.
-      const rf = /REQ-(RF-\d+)/.exec(testInfo.titlePath.join(" "))?.[1] ?? "RF-89"
+      const rf = /REQ-(RF-(?:C\d+-)?\d+)/.exec(testInfo.titlePath.join(" "))?.[1] ?? "RF-89"
       const dir = path.join("evidencias", "capturas", rf, testInfo.project.name)
       mkdirSync(dir, { recursive: true })
       await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true })
@@ -63,6 +67,8 @@ export const test = base.extend<Fixtures>({
       scenario: (id) => post(page, "/api/mock/scenario", { id }),
       state: (body) => post(page, "/api/mock/state", body),
       admin: (body) => post(page, "/api/mock/admin", body),
+      closure: (action) => post(page, "/api/mock/closure", { action }),
+      ops: (body) => post(page, "/api/mock/ops", body),
     })
   },
 })

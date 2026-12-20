@@ -13,7 +13,11 @@ test.describe("REQ-RF-66 Especialista, REQ-RF-67 Mejor KDA, REQ-RF-68 KDA perfec
     await expect(specialist.locator(".chl-board li").first()).toContainText(challenges.specialist[0].alias)
     await expect(specialist.locator(".chl-board li").first()).toContainText(`${challenges.specialist[0].value} victorias`)
 
-    // Mejor KDA: solo quienes tienen más de 100 partidas; el resto ve cuántas le faltan.
+    // RF-C6-03: Especialista sin mínimo de partidas: sin el aviso "aún no llegan a 50".
+    await expect(specialist.getByTestId("specialist-pending")).toHaveCount(0)
+    await expect(specialist).not.toContainText("50 partidas")
+
+    // Mejor KDA (RF-C6-04): solo quienes tienen al menos 100 partidas; el resto ve cuántas le faltan.
     const kda = page.locator('[data-category="kda"]')
     await expect(kda.locator(".chl-board li")).toHaveCount(challenges.kda.length)
     for (const s of challenges.kda) await expect(kda.locator(".chl-board")).toContainText(s.alias)
@@ -52,27 +56,18 @@ function constantTieBetween(aliases: [string, string]) {
   return { ...challenges, constant: [...tied, ...rest] }
 }
 
-test.describe("REQ-RF-70 Perseverancia y REQ-RF-72 El Constante", () => {
-  test("Perseverancia: tabla de requisitos con exclusiones; El Constante: empate pendiente de sorteo", async ({ page, mockApi, evidence, errorLog }) => {
+test.describe("REQ-RF-C6-02 Top 2 y REQ-RF-72 El Constante", () => {
+  test("Top 2: segundo habilitado del ranking, sin Perseverancia; El Constante: empate pendiente de sorteo", async ({ page, mockApi, evidence, errorLog }) => {
     mockApi("/api/challenges", constantTieBetween(["MockGamma", "MockEpsilon"]))
     await page.goto("/stats")
-    const perseverance = page.locator('[data-category="perseverance"]')
-    const state = perseverance.getByTestId("perseverance-state")
-    await expect(state).toBeVisible()
-    // RF-118/RF-122: los tres con más de 100 partidas ya ganaron otra categoría (Campeón, Racha,
-    // KDA): quedan menos de dos elegibles y Perseverancia no tiene ganador.
-    await expect(state).toContainText("no hay ganador")
-    // RF-95: vista compacta + clasificación completa desplegable (sin tabla con scroll horizontal).
-    await perseverance.getByText(/Ver clasificación completa/).click()
-    const list = perseverance.getByRole("list", { name: "Requisitos de Perseverancia" })
-    await expect(list.locator("li")).toHaveCount(5)
-    // MockGamma: 85 partidas (no cumple "más de 100"), aunque su estado administrativo esté habilitado.
-    await expect(list.locator("li", { hasText: "MockGamma" }).getByLabel("no cumple")).toHaveCount(1)
-    await expect(list.locator("li", { hasText: "MockGamma" })).toContainText("85")
-    // Motivo de exclusión visible (RF-118).
-    await expect(list.locator("li", { hasText: "MockAlfa" })).toContainText("Ganó Campeón general")
-    await perseverance.scrollIntoViewIfNeeded()
-    await evidence("categoria-perseverancia")
+    await expect(page.locator('[data-category="perseverance"]')).toHaveCount(0)
+    const runnerUp = page.locator('[data-category="runner_up"]')
+    await expect(runnerUp.getByRole("heading", { name: "Top 2" })).toBeVisible()
+    await expect(runnerUp.locator(".chl-card-desc")).toHaveText("Segundo lugar del ranking al cierre del torneo.")
+    await expect(runnerUp.locator(".chl-board li").first()).toContainText("MockBeta")
+    await expect(runnerUp.locator(".chl-board")).not.toContainText("MockAlfa")
+    await runnerUp.scrollIntoViewIfNeeded()
+    await evidence("categoria-top-2")
 
     const constant = page.locator('[data-category="constant"]')
     await expect(constant.getByTestId("constant-tie")).toContainText("MockGamma")
@@ -130,10 +125,11 @@ test.describe("REQ-RF-71 reglamento de conducta y premios", () => {
     await expect(page.getByText(/Perder partidas a propósito, incluido el/)).toBeVisible()
     await expect(page.getByText(/no son, por sí solos, una infracción/)).toBeVisible()
     await expect(page.getByText(/No se aplican sanciones automáticas/)).toBeVisible()
-    for (const heading of ["Especialista (OTP)", "Mejor KDA", "Mejor Racha", "Perseverancia", "El Constante"]) {
+    for (const heading of ["Top 2", "Especialista (OTP)", "Mejor KDA", "Mejor Racha", "El Constante"]) {
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
     }
-    await expect(page.getByText("101 partidas válidas").first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Perseverancia", exact: true })).toHaveCount(0)
+    await expect(page.getByText("100 partidas válidas").first()).toBeVisible()
     await expect(page.getByText(/categorías, los montos y los criterios .* se publicarán/)).toHaveCount(0)
     await evidence("reglamento-conducta-premios")
     expect(relevantErrors(errorLog)).toEqual([])

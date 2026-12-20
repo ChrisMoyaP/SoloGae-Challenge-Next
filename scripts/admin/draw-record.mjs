@@ -20,19 +20,19 @@ export async function recordConstantDraw(sql, { eventKey, result, seed, drawnAt 
 }
 
 // RF-120 / RF-122 (ciclo 5) — Resolución administrativa explícita y verificable de un empate
-// que persiste tras todos los desempates en Campeón general o Perseverancia. Reutiliza la tabla
-// prize_draws (categorías 'champion' y 'perseverance'): no requiere migración. Inmutable: una
+// que persiste tras todos los desempates en Campeón general o Top 2 (ciclo 6). Reutiliza la tabla
+// prize_draws (categorías 'champion' y 'runner_up'): no requiere migración. Inmutable: una
 // resolución por categoría y periodo (ON CONFLICT DO NOTHING). La organización la ejecuta a mano,
 // una vez cerrado el torneo; este repositorio nunca la ejecuta contra una base real.
 //
 // La asignación central (src/lib/prizeAllocation.ts) solo la acepta si el ganador está entre los
 // empatados definitivos que calcula el sitio.
 
-const RESOLUTION_CATEGORIES = new Set(["champion", "perseverance"])
+const RESOLUTION_CATEGORIES = new Set(["champion", "runner_up"])
 
 /**
  * @param {import("@neondatabase/serverless").NeonQueryFunction<false, false>} sql
- * @param {{ category: "champion" | "perseverance", eventKey: string, candidates: {gameName:string,tagLine:string,alias?:string}[], winner: {gameName:string,tagLine:string}, method: string, verification: string, resolvedAt?: Date }} input
+ * @param {{ category: "champion" | "runner_up", eventKey: string, candidates: {gameName:string,tagLine:string,alias?:string}[], winner: {gameName:string,tagLine:string}, method: string, verification: string, resolvedAt?: Date }} input
  * @returns {Promise<{ recorded: boolean }>}
  */
 export async function recordAdministrativeResolution(sql, { category, eventKey, candidates, winner, method, verification, resolvedAt = new Date() }) {

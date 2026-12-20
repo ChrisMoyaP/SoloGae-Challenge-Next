@@ -44,8 +44,10 @@ test.describe("REQ-RF-112 Explicación del pozo", () => {
     else await btn.hover()
     const tip = page.getByRole("tooltip")
     await expect(tip).toContainText("50 % del pozo.")
-    await expect(tip).toContainText("Perseverancia y El Constante: $15.000 cada uno.")
-    await expect(tip).toContainText("partes iguales entre Especialista, Mejor KDA y Mejor Racha")
+    // Ciclo 6 (RF-C6-07): Top 2 y El Constante fijos; el saldo, en tercios.
+    await expect(tip).toContainText("Top 2: $30.000. El Constante: $15.000.")
+    await expect(tip).toContainText("partes iguales entre Mejor Racha, Especialista y Mejor KDA")
+    await expect(tip).not.toContainText("Perseverancia")
     await expect(tip).toContainText("orden fijo")
     await evidence("pozo-tooltip")
     await page.keyboard.press("Escape")

@@ -4,6 +4,7 @@ import {
   insertImportedParticipant, visibleMatches, visibleSnapshots, world, type MockWorld,
 } from "./store"
 import { mockSyncFor } from "./syncStates"
+import { isDemoMode } from "@/mock/guard"
 
 /**
  * RF-84 — Sustituto de `sql` (Neon) para el modo simulación.
@@ -120,6 +121,48 @@ interface Handler {
 const has = (...parts: string[]) => (q: string) => parts.every((p) => q.includes(p))
 
 const HANDLERS: Handler[] = [
+  // ── Ciclo 7: ingesta simulada (pnpm dev:mock, panel → Trabajos programados) con la lógica real de
+  //    runIngestion. Las partidas "guardadas" van a memoria (w.ingested) y no alteran los datos
+  //    mostrados. En DEMO siguen bloqueadas (solo lectura).
+  {
+    name: "ingesta-participantes",
+    test: has("SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region FROM participants p LEFT JOIN LATERAL"),
+    run: (w) => {
+      const last = new Map<string, number>()
+      for (const m of visibleMatches(w)) last.set(m.participantId, Math.max(last.get(m.participantId) ?? 0, m.gameStartTimestamp))
+      return activeParticipants(w)
+        .map((p, i) => ({ p, i, ts: last.get(p.id) ?? null }))
+        .sort((a, b) => (a.ts === null ? -1 : b.ts === null ? 1 : a.ts - b.ts) || a.i - b.i)
+        .map(({ p }) => ({ id: p.id, alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, puuid: p.puuid, region: p.region }))
+    },
+  },
+  {
+    name: "ingesta-existentes",
+    test: (q) => q === "SELECT match_id FROM match_participants WHERE participant_id = ?",
+    run: (w, v) => {
+      const pid = str(v[0])
+      const ids = new Set(visibleMatches(w).filter((m) => m.participantId === pid).map((m) => m.matchId))
+      for (const key of w.ingested) if (key.endsWith(`|${pid}`)) ids.add(key.slice(0, key.length - pid.length - 1))
+      return [...ids].map((match_id) => ({ match_id }))
+    },
+  },
+  {
+    name: "ingesta-insert",
+    test: (q) => !isDemoMode() && q.startsWith("INSERT INTO match_participants"),
+    run: (w, v) => {
+      const key = `${str(v[0])}|${str(v[1])}`
+      const visible = visibleMatches(w).some((m) => m.matchId === str(v[0]) && m.participantId === str(v[1]))
+      if (visible || w.ingested.has(key)) return []
+      w.ingested.add(key)
+      return [{ match_id: str(v[0]) }]
+    },
+  },
+  {
+    name: "ingesta-sincronizacion",
+    test: (q) => !isDemoMode() && (q.startsWith("INSERT INTO participant_sync_status") || q.startsWith("UPDATE participant_sync_status s SET pending_matches")),
+    run: () => [],
+  },
+
   // ── Escrituras y procesos reales: bloqueados en simulación.
   {
     name: "bloqueo-escritura",
@@ -163,10 +206,10 @@ const HANDLERS: Handler[] = [
   // ── Desafíos (RF-66/67/68/69).
   {
     name: "registros-premios",
-    test: has("FROM prize_draws WHERE event_key = ? AND category IN ('constant', 'champion', 'perseverance')"),
+    test: has("FROM prize_draws WHERE event_key = ? AND category IN ('constant', 'champion', 'runner_up')"),
     run: (w, v) =>
       w.draws
-        .filter((d) => ["constant", "champion", "perseverance"].includes(d.category) && d.eventKey === str(v[0]))
+        .filter((d) => ["constant", "champion", "runner_up"].includes(d.category) && d.eventKey === str(v[0]))
         .map((d) => ({
           category: d.category, candidates: d.candidates, winner_game_name: d.winnerGameName,
           winner_tag_line: d.winnerTagLine, method: d.method, verification: d.verification, drawn_at: d.drawnAt,

@@ -51,7 +51,7 @@ Cola de requerimientos para ejecución autónoma. Ver flujo en `CLAUDE.md` y reg
 - **Mejor KDA:** mínimo de partidas y desempate → parametrizados, sin valor oficial.
 - **Mejor racha:** desempate → sin regla oficial (empates se muestran compartidos).
 - **Fechas SoloGae 2:** 15-ene-2027 a 15-feb-2027 sin hora definida, y no se sabe si el 15-feb está incluido → se documentan las opciones, no se cambian las variables de entorno.
-- **Pagos confirmados:** no hay mecanismo → pozo *estimado* salvo que la administración configure la cantidad de pagos confirmados.
+- ~~**Pagos confirmados**~~ (resuelto en el ciclo 7, RF-C7-05): pozo = participantes confirmados × $15.000, congelado al inicio.
 
 ## Plantilla de requerimiento
 
@@ -226,3 +226,161 @@ Restante = pozo − Campeón − Perseverancia − El Constante. Pozo = pagos co
 | # | ID | Título | Prioridad | Depende de | Estado |
 |---|---|---|---|---|---|
 | 1 | RF-101 | Modo DEMO desplegable en Vercel (datos ficticios, solo lectura, Flyypy con Twitch real) | Alta | Simulación, tercer ciclo | COMPLETADO (despliegue pendiente: lo realiza el usuario) |
+
+---
+
+# Ciclo 6 — Reglamento, premios y cierre del torneo (RF-C6-01 … RF-C6-16)
+
+> 2026-12-19, rama `feature/ciclo-6-reglamento-premios` (desde `desarrollo` `9454f23`, que ya integra los ciclos 4 y 5 y la DEMO).
+> Plan y decisiones pendientes: `docs/CYCLE_6_PLAN.md`. Informe: `docs/CYCLE_6_REPORT.md`. Guía manual: `docs/CYCLE_6_VALIDACION_MANUAL.md`.
+> **Reemplaza** la sección "Distribución oficial confirmada (SoloGae 2)" y los criterios de Perseverancia, Especialista (mínimo 50) y Mejor KDA (> 100) de los ciclos 2 y 5.
+
+| # | ID | Título | Reemplaza | Estado |
+|---|---|---|---|---|
+| 1 | RF-C6-01 | Eliminar Perseverancia | RF-70, RF-95, RF-96 | COMPLETADO |
+| 2 | RF-C6-02 | Top 2 ($30.000) | — | COMPLETADO (D5 aprobada: desempates del campeón; si no es elegible, sube el siguiente) |
+| 3 | RF-C6-03 | Especialista sin mínimo de partidas | RF-116 | COMPLETADO |
+| 4 | RF-C6-04 | Mejor KDA: al menos 100 partidas | RF-13/RF-67 (> 100) | COMPLETADO |
+| 5 | RF-C6-05 | El Constante: único ganador, excluye Top 1 y Top 2 | RF-72/RF-122 | COMPLETADO (D7 aprobada: excluye solo Top 1 y Top 2; ganadores de Racha/OTP/KDA sí pueden ganarlo) |
+| 6 | RF-C6-06 | Acumulación de premios | RF-118 | COMPLETADO |
+| 7 | RF-C6-07 | Redistribución monetaria del pozo | RF-15 | COMPLETADO (D3: pozo insuficiente por prioridad 50 % → Top 2 → El Constante → tercios; D8: el campeón no recibe redistribución) |
+| 8 | RF-C6-08 | Criterios de desempate | — | COMPLETADO (D4, D5, D6 y D8 aprobadas: se mantienen los desempates vigentes) |
+| 9 | RF-C6-09 | Interfaz de desafíos (`/stats`) | RF-19 | COMPLETADO |
+| 10 | RF-C6-10 | Pozo en Inicio | RF-15 | COMPLETADO (sin cambios de código: usa el cálculo central) |
+| 11 | RF-C6-11 | Requisitos de participación (reglamento) | RF-114 | COMPLETADO |
+| 12 | RF-C6-12 | Prohibición de DuoQ (reglamento) | — | COMPLETADO (alertas y herramientas: ciclo 7) |
+| 13 | RF-C6-13 | Cuenta única e invitados (reglamento) | — | COMPLETADO (cuenta única. **Sin invitados gratuitos**: todo participante confirmado aporta al pozo; reemplaza D9) |
+| 14 | RF-C6-14 | Congelamiento del ranking final | — | COMPLETADO EN CÓDIGO (D1-B / D2-A: captura en dos lecturas, revisión administrativa, aprobación protegida). Migración preparada, **no aplicada**; pruebas @db PENDIENTES (D11) |
+| 15 | RF-C6-15 | Cálculo definitivo persistente de ganadores | — | COMPLETADO EN CÓDIGO (resultados persistidos en `tournament_results` al aprobar; migración no aplicada) |
+| 16 | RF-C6-16 | Simulación y pruebas | RF-126 | COMPLETADO (incluye flujo de cierre en simulación, escenario «Cierre pendiente» y panel) |
+
+## Distribución vigente (ciclo 6)
+
+| Categoría | Premio |
+|---|---|
+| Campeón general (Top 1) | 50 % del pozo |
+| Top 2 | $30.000 |
+| El Constante | $15.000 |
+| Mejor Racha | 1/3 del saldo |
+| Especialista (OTP) | 1/3 del saldo |
+| Mejor KDA | 1/3 del saldo |
+
+Saldo = pozo − 50 % − $30.000 − $15.000. Pozo = participantes confirmados × $15.000 (todos aportan; congelado al inicio del torneo, implementación en el ciclo 7). Con 20 participantes: 150.000 / 30.000 / 15.000 / 35.000 × 3.
+
+**Pozo insuficiente (D3, menos de 6 participantes):** el campeón conserva el 50 % y el saldo cubre en orden Top 2 (hasta $30.000), El Constante (hasta $15.000) y el resto en tercios. Con 5 participantes: 37.500 / 30.000 / 7.500 / 0 × 3. El sitio marca los premios reducidos o de $0.
+
+**Sin ganador (D8):** el monto pasa a Racha, Especialista y KDA con ganador; si ninguna tiene, queda pendiente de la organización (el campeón nunca recibe más del 50 %). Se distingue asignado y pendiente.
+
+## Revisión del reglamento contra el PDF oficial (2026-12-19)
+
+- Referencia: `Reglamento_SoloGae_2_Premios_Actualizados.pdf` (10-dic-2026), publicado para descarga en `/documentos/reglamento-sologae-2.pdf`.
+- RF-C6-11 corregido: la cuenta nueva es **recomendada, no obligatoria**; se admite cuenta secundaria o existente de Platino 1 o inferior al inscribirse, salvo aprobación expresa. Se eliminó "cuenta nueva o sin clasificar durante una temporada completa".
+- Estructura de 14 secciones como el PDF, con reglas recuperadas (DuoQ detallado, consultas con evidencia, aceptación y situaciones excepcionales, ejemplo de 20 pagos).
+- Prevalecen sobre el PDF las decisiones del ciclo 6 (OTP sin mínimo, KDA 100, El Constante D7, campeón 50 % D8, pozo insuficiente D3, invitados D9, cierre D1/D2). La página lo indica junto a la descarga.
+- Observaciones resueltas por la organización: la cuenta principal solo puede ser la de competición con aprobación expresa; una suspensión, por sí sola, no quita el derecho a premios (rango y LP según Riot; las partidas jugadas durante la suspensión no cuentan).
+- PDF descargable **regenerado** con las mismas reglas de la web (7 páginas, formato del original). Fuente: `scripts/docs/reglamento-pdf.html`; se genera con `node scripts/docs/build-reglamento-pdf.mjs`. La prueba `req-c6-reglamento-pdf.spec.ts` verifica que cada regla del PDF figure en la web.
+- Cierre del ciclo 6 (decisión de la organización): se eliminan los invitados gratuitos del reglamento web, del PDF y del tooltip del pozo. Todo participante confirmado aporta $15.000; no se identifica quién paga.
+- Estado: **PENDIENTE DE VALIDACIÓN MANUAL FINAL** de la organización. El ciclo 7 no inicia hasta su autorización expresa.
+
+## Planificación de ciclos (6 a 10)
+
+Detalle completo, dependencias, criterios y trazabilidad de la renumeración: `docs/PLANIFICACION_CICLOS.md`
+(reemplaza a `docs/PLANIFICACION_CICLOS_7_9.md`).
+
+| Ciclo | Objetivo | Depende de | Requerimientos | Estado |
+|---|---|---|---|---|
+| 6 | Reglamento, premios y cierre del torneo | — | RF-C6-01…16 | COMPLETADO (pendiente `test:db` y Riot real) |
+| 7 | Automatización y estabilidad operativa | 6 | RF-C7-01…11 | **APROBADO** por la organización (20-dic); pendientes de configuración y validación productiva → Ciclo 9 (ver `docs/CYCLE_7_REPORT.md`) |
+| 8 | Streaming multiplataforma y Multistream | 6 | RF-C8-01…03, RF-MS-01…16 | PENDIENTE |
+| 9 | Integración y salida a producción | 6, 7 (y 8) | RF-C9-01…07 | PENDIENTE |
+| 10 | Panel administrativo | 6, 7 | RF-C10-01…09 | PENDIENTE |
+
+### Ciclo 7 — Automatización y estabilidad operativa · APROBADO (20-dic-2026)
+
+Aprobado por la organización: validó manualmente el congelamiento del pozo; el lease, la recuperación y la línea base se dan por validados con las pruebas automatizadas. Los pendientes de configuración y validación productiva pasan al Ciclo 9.
+
+| # | ID | Requerimiento | Estado |
+|---|---|---|---|
+| 1 | RF-C7-01 | Worker `sologae-scheduler` (Cloudflare, plan gratuito; crons desactivados) | COMPLETADO |
+| 2 | RF-C7-02 | `POST /api/jobs/ingest` (reutiliza `runIngestion`; `SCHEDULER_SECRET`) | COMPLETADO |
+| 3 | RF-C7-03 | `POST /api/jobs/snapshot` y capturas por franja de 30 min (`rank_snapshot_captures`) | COMPLETADO |
+| 4 | RF-C7-04 | Línea base del torneo (`tournament_baselines`, aprobación con bloqueo) | COMPLETADO |
+| 5 | RF-C7-05 | Pozo congelado (antiguo RF-C7-11; elimina `NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS`) | COMPLETADO |
+| 6 | RF-C7-06 | Cliente de Riot configurable (ventanas, 429, 5xx/timeout, 401/403) | COMPLETADO |
+| 7 | RF-C7-07 | Columnas aditivas en `participant_sync_status` | COMPLETADO |
+| 8 | RF-C7-08 | Registro de ejecuciones, lease, `GET /api/jobs/status` y alertas por Resend | COMPLETADO |
+| 9 | RF-C7-09 | Procedimientos administrativos por script (`docs/PROCEDIMIENTOS_ADMIN.md`) | COMPLETADO |
+| 10 | RF-C7-10 | Migraciones `2027-01-c7-*.sql`, `/api/setup` y pruebas `@db` | COMPLETADO (`test:db` 21/21 en el proyecto aislado `sologae-testing`; producción sin migrar) |
+| 11 | RF-C7-11 | Revisión de contacto/Resend y checklist de configuración | COMPLETADO |
+
+Acciones manuales de la organización (ciclo 7): aplicar las migraciones en producción (ya validadas en `sologae-testing`), conseguir una clave de Riot que no expire cada 24 h,
+configurar `SCHEDULER_SECRET` en Vercel y Cloudflare, `ALERT_EMAIL_TO`/Resend, desplegar el Worker,
+activar los crons antes del 15-ene-2027 y retirar el cron de Vercel. Checklist: `docs/CLOUDFLARE_SCHEDULER.md` §10.
+
+### Ciclo 8 — Streaming multiplataforma y Multistream
+
+| # | ID | Requerimiento | Estado |
+|---|---|---|---|
+| 1 | RF-C8-01 | Importación de participantes mediante CSV, con el enlace de streaming (antiguo RF-C7-03) | PENDIENTE |
+| 2 | RF-C8-02 | Modelo de datos de streaming (`stream_url`, compatible con `twitch_username`) (antiguo RF-C7-12) | PENDIENTE |
+| 3 | RF-C8-03 | Detección de plataforma, validación y normalización del enlace (antiguo RF-C7-13) | PENDIENTE |
+| 4 | RF-MS-01 | Página `/multistream` desde el botón Modo Cine (sin reactivar `/live`) | PENDIENTE |
+| 5 | RF-MS-02 | Stream principal conservado desde Inicio y modificable | PENDIENTE |
+| 6 | RF-MS-03 | Modo cuadrícula | PENDIENTE |
+| 7 | RF-MS-04 | Modo lateral | PENDIENTE |
+| 8 | RF-MS-05 | Modo inferior | PENDIENTE |
+| 9 | RF-MS-06 | Una única transmisión a pantalla completa en cualquier modo | PENDIENTE |
+| 10 | RF-MS-07 | Selector unificado de transmisiones (`Directos 3/5`) | PENDIENTE |
+| 11 | RF-MS-08 | Carga selectiva de reproductores | PENDIENTE |
+| 12 | RF-MS-09 | Integración oficial con Twitch, Kick y YouTube | PENDIENTE |
+| 13 | RF-MS-10 | Audio | PENDIENTE |
+| 14 | RF-MS-11 | Estados sin transmisiones (`SleepingTv`) | PENDIENTE |
+| 15 | RF-MS-12 | Actualización dinámica | PENDIENTE |
+| 16 | RF-MS-13 | Navegación y controles | PENDIENTE |
+| 17 | RF-MS-14 | Compatibilidad (escritorio, móvil, simulación, DEMO, producción) | PENDIENTE |
+| 18 | RF-MS-15 | Rendimiento | PENDIENTE |
+| 19 | RF-MS-16 | Validaciones | PENDIENTE |
+
+### Ciclo 9 — Integración y salida a producción
+
+| # | ID | Requerimiento | Estado |
+|---|---|---|---|
+| 1 | RF-C9-01 | Integración de ramas | PENDIENTE |
+| 2 | RF-C9-02 | Migraciones en producción (ciclos 6 y 7; con respaldo y autorización) | PENDIENTE |
+| 3 | RF-C9-03 | Validación de base de datos (`pnpm test:db`; pendiente desde el ciclo 6) | PENDIENTE |
+| 4 | RF-C9-04 | Validación con Riot real (cierre, ingesta y snapshots; pendiente desde el ciclo 6) | PENDIENTE |
+| 5 | RF-C9-05 | Configuración de producción | PENDIENTE |
+| 6 | RF-C9-06 | Ensayo general | PENDIENTE |
+| 7 | RF-C9-07 | Publicación (activar crons del Worker, retirar el cron de Vercel) | PENDIENTE |
+
+### Ciclo 10 — Panel administrativo
+
+| # | ID | Requerimiento | Estado |
+|---|---|---|---|
+| 1 | RF-C10-01 | Panel administrativo privado (antiguo RF-C7-01) | PENDIENTE |
+| 2 | RF-C10-02 | Autenticación y autorización del administrador (antiguo RF-C7-02) | PENDIENTE |
+| 3 | RF-C10-03 | Alta y corrección de participantes (antiguo RF-C7-04) | PENDIENTE |
+| 4 | RF-C10-04 | Gestión de estados competitivos; reemplaza el marcador `RETIRADO` (antiguo RF-C7-05) | PENDIENTE |
+| 5 | RF-C10-05 | Gestión de advertencias (antiguo RF-C7-06) | PENDIENTE |
+| 6 | RF-C10-06 | Gestión de suspensiones (antiguo RF-C7-07) | PENDIENTE |
+| 7 | RF-C10-07 | Gestión de descalificaciones (antiguo RF-C7-08) | PENDIENTE |
+| 8 | RF-C10-08 | Historial de sanciones (antiguo RF-C7-09) | PENDIENTE |
+| 9 | RF-C10-09 | Detección y revisión privada de posibles DuoQ (antiguo RF-C7-10) | PENDIENTE |
+
+### Requerimientos eliminados del backlog (decisión de la organización)
+
+Sin gestión de pagos ni invitados: no se agregan tablas ni columnas para:
+- registro individual, confirmación, estados, historial o conciliación de pagos;
+- panel de pagos;
+- invitados;
+- `is_guest`.
+
+Se eliminan PAR-07, CFG-07, O9 y el ítem 9 del backlog de la auditoría, así como "Invitados y pagos" de la propuesta anterior del ciclo 7. Detalle: `docs/PLANIFICACION_CICLOS.md` §2.1.
+
+## Pendientes del ciclo 6 (fuera del código)
+
+- Aplicar `scripts/sql/2026-12-c6-tournament-closure.sql` en una rama Neon aislada y ejecutar `pnpm test:db` (D11). Luego, con autorización y respaldo, en producción antes del 16-feb-2027.
+- Configurar `ADMIN_CLOSURE_SECRET` en Vercel. Desde el ciclo 7 el pozo se congela al inicio (`scripts/admin/pool.mjs freeze`); `NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS` se eliminó.
+- Validaciones pendientes antes de producción (se mantienen): `pnpm test:db` en una rama aislada y captura real contra Riot (RF-C9-03 y RF-C9-04).
+- Confirmar con la organización el uso público de la identidad del streamer en la DEMO (D10).
+- Cierre: sigue siendo manual (D2), con `scripts/admin/closure.mjs` (ciclo 7, RF-C7-09).

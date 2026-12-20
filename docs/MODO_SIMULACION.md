@@ -29,7 +29,7 @@ carpeta de compilación: la simulación compila en `.next-mock/`). No ejecutar `
 | `mocks/data/matches.json` | ~3.950 partidas (cola 420) con todos los campos que usa la app y la plantilla de 10 jugadores |
 | `mocks/data/snapshots.json` | ~555 snapshots diarios (máx. 640) |
 | `mocks/data/streams.json` | 6 canales ficticios `sim_*` (3 en directo al inicio) |
-| `mocks/data/payments.json` | 16 pagos confirmados, 4 pendientes |
+| ~~`mocks/data/payments.json`~~ | Eliminado en el ciclo 7 (RF-C7-05): el pozo se calcula con los participantes confirmados (no retirados) |
 | `mocks/data/sanctions.json` | Advertencia, suspensión y descalificación de ejemplo |
 | `mocks/data/draws.json` | Sorteos registrados (vacío al inicio) |
 | `mocks/generate.ts` / `mocks/types.ts` | Generador reproducible y tipos |
@@ -106,7 +106,8 @@ resultados finales. Con el reloj "en marcha" la fecha avanza en tiempo real desd
 | Mejor Racha | *Finalizado*: Racha Dorada 14. *Empate en Mejor Racha*: posición 1 compartida. Descalificado (15) no aparece |
 | Perseverancia | *Último día*: Plata Sin Semana no cumple los 7 días. *Perseverancia: no elegibles*: estado "insuficiente". *Finalizado*: ganador definitivo |
 | El Constante | *Empate en El Constante* → aviso de empate → Administración → **Sortear El Constante** → aparece el sorteo registrado (repetir requiere Restablecer) |
-| Pozo | Pozo de premios → "Fijar pagos confirmados" (p. ej. 10) o "Pozo estimado": cambian los montos de todas las categorías |
+| Pozo | Pozo de premios → "Congelar pozo" (desde el inicio). Sin congelar, retirar a un participante baja el pozo; congelado, no cambia |
+| Trabajos programados (ciclo 7) | Ejecutar ingesta/snapshot con la lógica real, fallas de Riot (5xx, 429, 401), deadline simulado, lease ocupado/expirado; "Línea base" para resolver y aprobar. Escenario "Inicio: línea base" |
 
 ## 5. Streams
 

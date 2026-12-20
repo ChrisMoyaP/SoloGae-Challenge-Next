@@ -68,11 +68,25 @@ describe("/api/ingest-matches", () => {
   it("con 0 participantes activos responde ok sin llamar a Riot", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2026-11-25T12:00:00-03:00"))
-    sqlMock.mockResolvedValue([])
+    // Ciclo 7: la ruta toma el lease "ingest" (scheduled_job_leases) antes de ejecutar.
+    sqlMock.mockImplementation((strings: TemplateStringsArray) =>
+      Promise.resolve(strings.join("?").includes("INSERT INTO scheduled_job_leases") ? [{ run_id: "r1", lease_until: new Date().toISOString() }] : []),
+    )
     const { POST } = await import("./route")
     const body = await (await POST(req("POST", "snap-test"))).json()
     expect(body).toMatchObject({ status: "ok", phase: "active", incomplete: false })
     expect(body.participants.total).toBe(0)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("Ciclo 7: otra ejecución con el lease → 409 busy sin consultar Riot", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-11-25T12:00:00-03:00"))
+    sqlMock.mockResolvedValue([]) // INSERT … ON CONFLICT … WHERE lease_until < now() no devolvió filas
+    const { GET } = await import("./route")
+    const res = await GET(req("GET", "cron-test"))
+    expect(res.status).toBe(409)
+    expect((await res.json()).status).toBe("busy")
     expect(fetch).not.toHaveBeenCalled()
   })
 

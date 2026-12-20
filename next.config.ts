@@ -16,17 +16,17 @@ const mockMode = process.env.SOLOGAE_MOCK === "1" && process.env.NODE_ENV !== "p
  *  - Los JSON de mocks/data se incluyen en las funciones del servidor (no en /public: no son
  *    descargables). Si faltan, la DEMO falla; nunca usa otra fuente.
  *  - Cabecera X-Robots-Tag: noindex en todo el sitio.
+ *  - Ciclo 7 (RF-C7-05): el pozo de la DEMO se calcula en el servidor con los participantes
+ *    confirmados ficticios (ya no existe NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS ni payments.json).
  * Sin DEMO_MODE nada de esto se aplica.
  */
 const demoMode = process.env.DEMO_MODE === "true"
 if (demoMode) {
   const dataDir = path.join(process.cwd(), "mocks", "data")
   const demoEvent = JSON.parse(readFileSync(path.join(dataDir, "event.json"), "utf8")) as { start: string; end: string }
-  const payments = JSON.parse(readFileSync(path.join(dataDir, "payments.json"), "utf8")) as { status: string }[]
   process.env.NEXT_PUBLIC_EVENT_NAME = "SoloGae 2 · Demo"
   process.env.NEXT_PUBLIC_EVENT_START = demoEvent.start
   process.env.NEXT_PUBLIC_EVENT_END = demoEvent.end
-  process.env.NEXT_PUBLIC_PRIZE_CONFIRMED_PAYMENTS = String(payments.filter((p) => p.status === "confirmed").length)
 }
 
 const nextConfig: NextConfig = {

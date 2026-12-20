@@ -24,9 +24,9 @@ const runId = newRunId()
 const key = (n: number) => riotIdKey(testGameName(runId, n), TEST_TAG)
 
 const SPECS: (TestParticipantSpec & { matches: () => TournamentMatch[] })[] = [
-  // 101 partidas (elegible Mejor KDA/Perseverancia), LAS, con partidas perfectas y un remake.
+  // 101 partidas (elegible Mejor KDA), LAS, con partidas perfectas y un remake.
   { n: 1, alias: "[test] Sur 101", region: "LA2", matches: () => [...manyGames(96, { k: 6, d: 2, a: 6, champ: "Ahri" }), ...sequence("WWWWW", "2026-11-29T10:00", { champ: "Ahri", k: 4, d: 0, a: 4 }), ...sequence("R", "2026-11-29T20:00")] },
-  // Exactamente 100 partidas (no elegible Mejor KDA), LAN.
+  // Exactamente 100 partidas: desde el ciclo 6 (RF-C6-04) ya es elegible para Mejor KDA, LAN.
   { n: 2, alias: "[test] Norte 100", region: "LA1", matches: () => [...manyGames(95, { k: 9, d: 1, a: 9, champ: "Zed" }), ...sequence("WLWLW", "2026-11-28T10:00", { champ: "Zed" })] },
   // EUW: racha larga con varios campeones.
   { n: 3, alias: "[test] Europa", region: "EUW1", matches: () => [...sequence("WWWWWWWL", "2026-11-24T10:00", { champ: "Lux" }), ...sequence("WWWL", "2026-11-25T10:00", { champ: "Jinx" })] },
@@ -132,8 +132,9 @@ describe.runIf(dbVerified())("@db integración real (Neon testing)", () => {
     const by = (n: number) => players.find((p) => p.key === key(n))!
     expect(by(1).games).toBe(101) // el remake no cuenta
     expect(by(1).perfectGames).toBe(5)
-    expect(body.kda.map((s) => s.key).filter((k) => mine.has(k))).toEqual([key(1)])
-    expect(body.kdaPending.find((p) => p.key === key(2))).toMatchObject({ games: 100, remaining: 1 })
+    // RF-C6-04: 100 partidas ya compiten (Norte 100 tiene mayor KDA que Sur 101).
+    expect(body.kda.map((s) => s.key).filter((k) => mine.has(k))).toEqual([key(2), key(1)])
+    expect(body.kdaPending.find((p) => p.key === key(2))).toBeUndefined()
     expect(by(3)).toMatchObject({ bestStreak: 7, secondStreak: 3 })
     expect(by(4).constantDays).toBe(2)
     expect(by(5)).toMatchObject({ games: 0, specialist: null })

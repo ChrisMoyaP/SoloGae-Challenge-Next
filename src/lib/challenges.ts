@@ -1,8 +1,6 @@
 import type { EventConfig } from "@/constants/events"
 import { calcKda, compareKdaTotals, countPerfectKdaMatches, perfectKdaRate, sumKdaTotals } from "@/utils/kda"
-import {
-  constantSummary, dailyGameCounts, gamesInLastWeek, lastWeekWindow, CONSTANT_MIN_GAMES_PER_DAY, PERSEVERANCE_MIN_LAST_WEEK_GAMES,
-} from "./activity"
+import { constantSummary, dailyGameCounts, CONSTANT_MIN_GAMES_PER_DAY } from "./activity"
 import { isPrizeEligible, parseBool, parseCompetitionStatus } from "./eligibility"
 import { validTournamentMatches, type TournamentMatch } from "./matchRules"
 import type { SuspensionPeriod } from "./suspensions"
@@ -11,7 +9,6 @@ import type {
   ChallengeStanding,
   ChallengesResponse,
   KdaPendingEntry,
-  SpecialistPendingInfo,
   PlayerChallengeStats,
   PrizeDrawRecord,
   SpecialistChampion,
@@ -38,12 +35,8 @@ import type {
  * Empates que persisten tras todos los desempates oficiales: posición compartida (1, 1, 3…).
  */
 
-/** Mejor KDA: requiere MÁS de 100 partidas válidas (101 o más). */
-export const KDA_MIN_VALID_GAMES = 101
-/** Perseverancia: también MÁS de 100 partidas válidas. */
-export const PERSEVERANCE_MIN_VALID_GAMES = 101
-/** RF-116 — Especialista: al menos 50 partidas válidas con el MISMO campeón. */
-export const SPECIALIST_MIN_CHAMPION_GAMES = 50
+/** RF-C6-04 — Mejor KDA: requiere AL MENOS 100 partidas válidas (100 ya compite). */
+export const KDA_MIN_VALID_GAMES = 100
 
 export interface ChallengeMatchRow {
   /** Identificador interno (solo servidor): asocia las suspensiones. Nunca se expone. */
@@ -112,24 +105,14 @@ export function championBreakdown(valid: readonly TournamentMatch[]): Specialist
 }
 
 /**
- * RF-116 — Mejor campeón ELEGIBLE (≥ 50 partidas válidas con él), con los MISMOS criterios que
- * la clasificación: se evalúan todos los campeones que cumplen el mínimo y gana el de más
- * victorias (no necesariamente el más jugado). Empate total entre campeones de un mismo
- * jugador → nombre (no afecta a la competencia entre participantes: valores idénticos).
+ * RF-C6-03 — Mejor campeón para Especialista: sin mínimo de partidas ni campeón declarado. Se
+ * evalúan todos los campeones jugados y gana el de más victorias (no necesariamente el más
+ * jugado), con los MISMOS criterios que la clasificación. Empate total entre campeones de un
+ * mismo jugador → nombre (no afecta a la competencia entre participantes: valores idénticos).
  */
 export function bestSpecialistChampion(valid: readonly TournamentMatch[]): SpecialistChampion | null {
-  const list = championBreakdown(valid)
-    .filter((c) => c.games >= SPECIALIST_MIN_CHAMPION_GAMES)
-    .sort((a, b) => compareSpecialist(a, b) || a.championName.localeCompare(b.championName))
+  const list = championBreakdown(valid).sort((a, b) => compareSpecialist(a, b) || a.championName.localeCompare(b.championName))
   return list[0] ?? null
-}
-
-/** RF-116 — Si ningún campeón cumple el mínimo: el más cercano (más partidas, luego victorias). */
-export function specialistPendingChampion(valid: readonly TournamentMatch[]): SpecialistPendingInfo | null {
-  const list = championBreakdown(valid)
-  if (list.length === 0 || list.some((c) => c.games >= SPECIALIST_MIN_CHAMPION_GAMES)) return null
-  const best = list.sort((a, b) => b.games - a.games || b.wins - a.wins || a.championName.localeCompare(b.championName))[0]
-  return { championName: best.championName, games: best.games, wins: best.wins, remaining: SPECIALIST_MIN_CHAMPION_GAMES - best.games }
 }
 
 // ── Agregación por participante ─────────────────────────────────────────────────────
@@ -139,7 +122,7 @@ function streakInfo(b: StreakBlock | null): StreakInfo | null {
 }
 
 interface PlayerAccumulator {
-  stats: Omit<PlayerChallengeStats, "games" | "wins" | "losses" | "kills" | "deaths" | "assists" | "kda" | "perfectGames" | "perfectRate" | "bestStreak" | "secondStreak" | "currentStreak" | "best" | "second" | "specialist" | "specialistPending" | "constantDays" | "gamesLastWeek">
+  stats: Omit<PlayerChallengeStats, "games" | "wins" | "losses" | "kills" | "deaths" | "assists" | "kda" | "perfectGames" | "perfectRate" | "bestStreak" | "secondStreak" | "currentStreak" | "best" | "second" | "specialist" | "constantDays">
   participantId: string | null
   matches: TournamentMatch[]
 }
@@ -152,7 +135,7 @@ export interface AggregateOptions {
 }
 
 /** Agrega partidas por participante (incluye participantes sin partidas: fila con match_id null). */
-export function aggregatePlayerStats(rows: ChallengeMatchRow[], { cfg, nowMs, suspensions }: AggregateOptions): PlayerChallengeStats[] {
+export function aggregatePlayerStats(rows: ChallengeMatchRow[], { cfg, suspensions }: AggregateOptions): PlayerChallengeStats[] {
   const players = new Map<string, PlayerAccumulator>()
   for (const r of rows) {
     const key = riotIdKey(r.game_name, r.tag_line)
@@ -210,9 +193,7 @@ export function aggregatePlayerStats(rows: ChallengeMatchRow[], { cfg, nowMs, su
       best: streakInfo(streaks.best),
       second: streakInfo(streaks.second),
       specialist: bestSpecialistChampion(valid),
-      specialistPending: specialistPendingChampion(valid),
       constantDays: [...dailyGameCounts(valid).values()].filter((n) => n >= CONSTANT_MIN_GAMES_PER_DAY).length,
-      gamesLastWeek: gamesInLastWeek(valid, cfg, nowMs),
     }
   })
 }
@@ -249,9 +230,9 @@ export function rankPlayers(
   })
 }
 
-/** RF-66/RF-116 — Especialista: participantes elegibles con un campeón de ≥ 50 partidas válidas. */
+/** RF-66/RF-C6-03 — Especialista: participantes elegibles con al menos una victoria válida. */
 export function rankSpecialist(players: PlayerChallengeStats[]): ChallengeStanding[] {
-  const list = players.filter((p) => isPrizeEligible(p) && p.specialist)
+  const list = players.filter((p) => isPrizeEligible(p) && p.specialist && p.specialist.wins > 0)
   return rankPlayers(list, (a, b) => compareSpecialist(a.specialist!, b.specialist!), (p) => p.specialist!.wins)
 }
 
@@ -295,160 +276,6 @@ export function constantTiedLeaders(standings: ChallengeStanding[]): ChallengeSt
   return leaders.length > 1 ? leaders : []
 }
 
-// ── Perseverancia (RF-70, RF-96) ────────────────────────────────────────────────────
-
-export type PerseveranceState =
-  /** Torneo en curso: clasificación provisional, sin ganador definitivo. */
-  | "provisional"
-  /** Torneo cerrado con un penúltimo elegible inequívoco. */
-  | "final"
-  /** Menos de dos participantes elegibles (al cierre: sin ganador; en curso: aún no hay candidato). */
-  | "insufficient"
-  /** Empate de ranking que impide identificar al penúltimo: resolución administrativa. */
-  | "tie_pending"
-
-/**
- * RF-96 — Fase del torneo para evaluar Perseverancia. El requisito de la última semana solo
- * puede cumplirse dentro de esa ventana, así que antes de ella queda "pendiente" (no incumplido).
- */
-export type PerseverancePhase = "not_started" | "before_last_week" | "last_week" | "closed"
-
-/**
- * Estado de un requisito: cumplido, en progreso (aún puede cumplirse), pendiente de evaluación
- * (todavía no se puede evaluar) o no cumplido (definitivo).
- */
-export type RequirementState = "met" | "in_progress" | "pending" | "failed"
-
-export interface PerseveranceRow {
-  key: string
-  alias: string
-  generalPosition: number
-  /** Posición entre los elegibles (provisionales o definitivos); null si no es elegible. */
-  eligiblePosition: number | null
-  games: number
-  gamesLastWeek: number
-  meetsGames: boolean
-  meetsLastWeek: boolean
-  /** Sin retiro, descalificación ni pérdida del derecho a premios. */
-  meetsStatus: boolean
-  gamesState: RequirementState
-  lastWeekState: RequirementState
-  /** Partidas que faltan para 101 (0 si cumple). */
-  gamesMissing: number
-  /** Partidas que faltan en la última semana para llegar a 5 (0 si cumple). */
-  lastWeekMissing: number
-  /** RF-122 — Categoría ya ganada que lo excluye de Perseverancia (null si no). */
-  excludedBy: string | null
-  /** Elegible con la información disponible: definitivo al cierre, provisional antes. */
-  eligible: boolean
-}
-
-export interface PerseveranceResult {
-  state: PerseveranceState
-  phase: PerseverancePhase
-  rows: PerseveranceRow[]
-  /** Candidato (provisional) o ganador (final). null si no hay. */
-  candidateKey: string | null
-  /** Claves empatadas cuando state = tie_pending. */
-  tiedKeys: string[]
-  /** true si el ganador surge de una resolución administrativa registrada. */
-  resolvedByRecord: boolean
-}
-
-export function perseverancePhase(cfg: EventConfig, nowMs: number): PerseverancePhase {
-  if (nowMs >= cfg.end.getTime()) return "closed"
-  if (nowMs < cfg.start.getTime()) return "not_started"
-  return nowMs >= lastWeekWindow(cfg).fromMs ? "last_week" : "before_last_week"
-}
-
-/** Requisitos de Perseverancia de un participante según la fase (misma regla en desafíos y perfil). */
-export function perseveranceRequirements(
-  p: Pick<PlayerChallengeStats, "games" | "gamesLastWeek" | "competitionStatus" | "prizeEligible" | "retiredMarker">,
-  phase: PerseverancePhase,
-) {
-  const closed = phase === "closed"
-  const meetsGames = p.games >= PERSEVERANCE_MIN_VALID_GAMES
-  const meetsLastWeek = p.gamesLastWeek >= PERSEVERANCE_MIN_LAST_WEEK_GAMES
-  const meetsStatus = isPrizeEligible(p)
-  const gamesState: RequirementState = meetsGames ? "met" : closed ? "failed" : "in_progress"
-  const lastWeekState: RequirementState = meetsLastWeek
-    ? "met"
-    : closed ? "failed" : phase === "last_week" ? "in_progress" : "pending"
-  return {
-    meetsGames,
-    meetsLastWeek,
-    meetsStatus,
-    gamesState,
-    lastWeekState,
-    gamesMissing: Math.max(0, PERSEVERANCE_MIN_VALID_GAMES - p.games),
-    lastWeekMissing: Math.max(0, PERSEVERANCE_MIN_LAST_WEEK_GAMES - p.gamesLastWeek),
-    // Antes del cierre la actividad de la última semana todavía puede cumplirse: no excluye.
-    eligible: meetsStatus && meetsGames && (closed ? meetsLastWeek : true),
-  }
-}
-
-export interface PerseveranceOptions extends AggregateOptions {
-  /** RF-122 — Ganadores de categorías anteriores (clave → categoría): quedan excluidos. */
-  excluded?: ReadonlyMap<string, string>
-  /** Resolución administrativa registrada de un empate persistente (solo válida al cierre). */
-  resolution?: PrizeDrawRecord | null
-}
-
-/**
- * RF-70 / RF-96 / RF-122 — Penúltimo participante elegible del ranking restante.
- *
- * `ranking`: participantes en el orden del ranking general con su posición (comparten posición
- * solo con el mismo rango, división y LP). Orden de Perseverancia: posición general y, SOLO para
- * ordenar a quienes comparten posición: 1) más partidas válidas en la última semana, 2) más
- * partidas válidas en el torneo. No altera el ranking general ni otros premios.
- * Si persiste un empate que impide identificar al penúltimo → pendiente de resolución
- * administrativa (salvo resolución registrada al cierre). Menos de dos elegibles → sin ganador.
- * Antes del cierre el resultado es provisional.
- */
-export function computePerseverance(
-  ranking: { key: string; position: number }[],
-  players: PlayerChallengeStats[],
-  { cfg, nowMs, excluded, resolution }: PerseveranceOptions,
-): PerseveranceResult {
-  const byKey = new Map(players.map((p) => [p.key, p]))
-  const phase = perseverancePhase(cfg, nowMs)
-  const rows: PerseveranceRow[] = []
-  for (const r of ranking) {
-    const p = byKey.get(r.key)
-    if (!p) continue
-    const req = perseveranceRequirements(p, phase)
-    const excludedBy = excluded?.get(p.key) ?? null
-    rows.push({
-      key: p.key,
-      alias: p.alias,
-      generalPosition: r.position,
-      eligiblePosition: null,
-      games: p.games,
-      gamesLastWeek: p.gamesLastWeek,
-      ...req,
-      excludedBy,
-      eligible: req.eligible && excludedBy === null,
-    })
-  }
-  const cmp = (a: PerseveranceRow, b: PerseveranceRow) =>
-    a.generalPosition - b.generalPosition || b.gamesLastWeek - a.gamesLastWeek || b.games - a.games
-  const eligible = rows.filter((r) => r.eligible).sort((a, b) => cmp(a, b) || a.alias.localeCompare(b.alias, "es"))
-  eligible.forEach((r, i) => (r.eligiblePosition = i + 1))
-  const none = { phase, rows, candidateKey: null, tiedKeys: [], resolvedByRecord: false }
-  if (phase === "not_started" || eligible.length < 2) return { state: "insufficient", ...none }
-
-  const n = eligible.length
-  const penultimate = eligible[n - 2]
-  const tiedKeys = eligible.filter((r) => cmp(r, penultimate) === 0).map((r) => r.key)
-  if (tiedKeys.length > 1) {
-    if (phase === "closed" && resolution && tiedKeys.includes(resolution.winnerKey)) {
-      return { state: "final", phase, rows, candidateKey: resolution.winnerKey, tiedKeys, resolvedByRecord: true }
-    }
-    return { state: "tie_pending", ...none, tiedKeys }
-  }
-  return { state: phase === "closed" ? "final" : "provisional", ...none, candidateKey: penultimate.key }
-}
-
 // ── Respuesta completa ──────────────────────────────────────────────────────────────
 
 export function buildChallenges(
@@ -464,19 +291,14 @@ export function buildChallenges(
   const record = (category: string) => opts.records?.find((r) => r.category === category) ?? null
   return {
     kdaMinGames: KDA_MIN_VALID_GAMES,
-    specialistMinGames: SPECIALIST_MIN_CHAMPION_GAMES,
     players,
     specialist: rankSpecialist(players),
-    specialistPending: players
-      .filter((p) => isPrizeEligible(p) && !p.specialist && p.specialistPending)
-      .sort((a, b) => a.specialistPending!.remaining - b.specialistPending!.remaining || b.specialistPending!.wins - a.specialistPending!.wins || a.alias.localeCompare(b.alias, "es"))
-      .map((p) => ({ key: p.key, alias: p.alias, ...p.specialistPending! })),
     streak: rankStreak(players),
     kda: kda.standings,
     kdaPending: kda.pending,
     constant,
     constantDraw: record("constant"),
-    resolutions: { champion: record("champion"), perseverance: record("perseverance") },
+    resolutions: { champion: record("champion"), runnerUp: record("runner_up") },
     constantDays: { elapsed: summary.elapsedDays, remaining: summary.remainingDays, total: summary.totalDays },
   }
 }

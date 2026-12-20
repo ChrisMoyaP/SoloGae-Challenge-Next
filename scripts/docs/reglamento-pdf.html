@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reglamento SoloGae 2</title>
+<!--
+  Fuente del PDF descargable del reglamento (public/documentos/reglamento-sologae-2.pdf).
+  Debe coincidir con app/reglamento/page.tsx: si cambia el reglamento web, actualiza este archivo y
+  regenera con `node scripts/docs/build-reglamento-pdf.mjs`. Formato visual basado en el PDF original
+  del 10-dic-2026 (banda azul, títulos dorados, pie con número de página).
+-->
+<style>
+  @page { size: Letter; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1f2a3a; font-size: 9.2pt; line-height: 1.32; }
+  .page { width: 8.5in; height: 11in; position: relative; overflow: hidden; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .banner { background: #13284b; color: #fff; padding: 0.42in 0.68in 0.3in; height: 1.7in; }
+  .kicker { color: #d4a043; font-weight: 700; font-size: 14.5pt; letter-spacing: 0.2px; }
+  .banner h1 { margin: 0.12in 0 0.06in; font-size: 25pt; line-height: 1.1; }
+  .banner .sub { font-size: 12pt; }
+  .content { padding: 0.28in 0.68in 0; }
+  h2 { color: #c8963e; font-size: 13pt; margin: 0.16in 0 0.05in; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 10pt; margin: 0.07in 0 0.02in; color: #13284b; }
+  p { margin: 0 0 0.06in; }
+  ul, ol { margin: 0 0 0.06in; padding-left: 0.2in; }
+  li { margin: 0 0 0.02in; }
+  table { width: 100%; border-collapse: collapse; margin: 0.06in 0 0.08in; }
+  th { background: #13284b; color: #fff; text-align: left; padding: 0.06in 0.12in; font-size: 9.6pt; }
+  td { padding: 0.045in 0.12in; }
+  tbody tr:nth-child(odd) td { background: #edf1f6; }
+  td.r, th.r { text-align: right; }
+  tr.total td { font-weight: 700; }
+  .formula { font-family: Consolas, "Courier New", monospace; background: #edf1f6; padding: 0.04in 0.1in; display: inline-block; }
+  .note { font-style: italic; color: #5a6575; font-size: 8.6pt; }
+  .footer { position: absolute; left: 0.68in; right: 0.68in; bottom: 0.42in; border-top: 1px solid #cfd6e0; padding-top: 0.08in;
+            font-size: 8pt; color: #5a6575; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Bases de participación</h1>
+    <div class="sub">League of Legends • Multirregión • SoloQ clasificatoria</div>
+  </div>
+  <div class="content">
+    <h2>01 | Información general</h2>
+    <p>SoloGae 2 es una competencia amistosa de League of Legends que premia el rendimiento, la constancia y el juego limpio dentro de un ambiente competitivo y respetuoso.</p>
+    <ul data-web-differs="tabla en la web">
+      <li><b>Juego y modalidad:</b> League of Legends, SoloQ clasificatoria (Ranked Solo/Duo).</li>
+      <li><b>Inicio:</b> 15 de enero de 2027, a las 00:00 (hora de Chile).</li>
+      <li><b>Último día incluido:</b> 15 de febrero de 2027, hasta las 23:59:59.</li>
+      <li><b>Duración:</b> 32 días.</li>
+      <li><b>Recolección de pagos:</b> desde el 10 de enero de 2027.</li>
+      <li><b>Inscripción:</b> $15.000 CLP.</li>
+      <li><b>Zona horaria oficial:</b> hora de Chile (America/Santiago).</li>
+      <li><b>Servidores:</b> todos los servidores compatibles con la plataforma, con un único ranking general para todos.</li>
+    </ul>
+    <p>Cuentan las partidas que comienzan desde el inicio hasta antes de las 00:00 del día siguiente al último día incluido (hora de Chile). Una partida que comienza a esa hora o después no cuenta.</p>
+
+    <h2>02 | Cuentas y requisitos</h2>
+    <ul>
+      <li>Cada participante compite con <b>una sola cuenta de competición</b>, propia y declarada en la inscripción.</li>
+      <li>No hay Elo mínimo para participar.</li>
+      <li><b>Elo máximo:</b> Maestro con 100 LP, considerando especialmente el historial de la <b>cuenta principal</b> del participante.</li>
+      <li>Declarar la cuenta principal en la inscripción es <b>obligatorio</b>. La organización revisa manualmente la elegibilidad de cada participante; no hay validación automática.</li>
+      <li>Se <b>recomienda</b> competir con una cuenta nueva, pero no es obligatorio. También se admite una cuenta secundaria o existente cuyo rango, al momento de inscribirse, sea <b>Platino 1 o inferior</b>, salvo aprobación expresa de la organización.</li>
+      <li>La cuenta principal puede ser la cuenta de competición solo si la organización lo aprueba tras su evaluación individual.</li>
+      <li>Está prohibido compartir la cuenta de competición: solo puede jugarla su titular.</li>
+      <li><b>No se permite cambiar la cuenta de competición</b> durante el torneo.</li>
+      <li>Se puede competir desde cualquier servidor compatible (LAS, LAN, NA, BR, EUW, EUNE, TR, RU, ME, KR, JP, OCE, SEA, TW, VN); todos comparten un único ranking.</li>
+      <li>Cada participante debe respetar los Términos de Servicio de Riot Games.</li>
+    </ul>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+<!-- 2 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Inscripción y competición</h1>
+    <div class="sub">Pagos, partidas válidas, ranking y cierre del torneo</div>
+  </div>
+  <div class="content">
+    <h2>03 | Inscripción, pagos y devoluciones</h2>
+    <h3>Inscripción</h3>
+    <ul>
+      <li>La inscripción se realiza mediante el formulario oficial (Google Forms) que publica la organización.</li>
+      <li>El formulario exige el Riot ID de la cuenta de competición y el de la cuenta principal.</li>
+      <li>La inscripción y el pago deben completarse <b>antes del inicio</b> del torneo. No se aceptan inscripciones tardías.</li>
+    </ul>
+    <h3>Pagos</h3>
+    <ul>
+      <li>La inscripción cuesta $15.000 CLP y se paga desde el 10 de enero de 2027.</li>
+      <li>Medios de pago: transferencia bancaria o, para participantes del extranjero, PayPal.</li>
+      <li data-web-differs="la web dice &quot;en este sitio&quot;">Los datos de pago se entregan de forma privada a cada participante inscrito; no se publican en el sitio.</li>
+      <li>El pozo se confirma al inicio del torneo, con los participantes confirmados por la organización.</li>
+    </ul>
+    <h3>Devoluciones</h3>
+    <p data-web-differs="tabla en la web">Devolución total si el participante se retira antes del inicio, si la organización rechaza su inscripción o si el torneo se cancela antes del inicio. Después del inicio del torneo no hay devolución.</p>
+
+    <h2>04 | Funcionamiento de la competición</h2>
+    <h3>Partidas válidas</h3>
+    <ul>
+      <li>Solo cuentan las partidas de SoloQ clasificatoria (cola Ranked Solo/Duo) jugadas con la cuenta inscrita.</li>
+      <li>La partida debe comenzar dentro del periodo de la competición, según la hora de Chile.</li>
+      <li>No cuentan los <b>remakes</b> (partidas que terminan antes de los 5 minutos) ni las partidas repetidas por un error técnico.</li>
+      <li>El día de cada partida se determina por su hora de inicio en Chile.</li>
+      <li>No cuentan para ninguna categoría ni total del torneo las partidas que comienzan durante una <b>suspensión</b> (ver la sección 11).</li>
+    </ul>
+    <h3>Ranking general</h3>
+    <p>El ranking ordena a los participantes por su rango en SoloQ: primero la liga y la división, y después los LP. Es el mismo criterio para todos los servidores. Ante igualdad de rango, división y LP se ordena por win rate exacto del torneo y luego por victorias válidas.</p>
+    <h3>Origen y actualización de los datos</h3>
+    <p>El rango, los LP y las partidas se obtienen de la API oficial de Riot Games. Las estadísticas se actualizan de forma periódica, no al instante. Los retrasos o errores técnicos de la plataforma no cambian las reglas: si un dato publicado no coincide con una partida válida, la organización lo revisa y corrige.</p>
+    <h3>Cierre del torneo</h3>
+    <ul>
+      <li>El rango definitivo de cada participante (liga, división y LP) se registra <b>después de que termine su última partida iniciada dentro del periodo</b>. Una partida que comenzó antes del cierre cuenta completa, aunque termine después.</li>
+      <li>Después del cierre está <b>prohibido iniciar nuevas partidas clasificatorias</b> hasta que la organización confirme la captura del rango definitivo.</li>
+      <li>Si no es posible determinar el rango correcto (por ejemplo, por partidas jugadas después del cierre), el caso queda en revisión administrativa. La organización no inventa ni reconstruye LP sin evidencia suficiente.</li>
+      <li>Mientras la captura no esté completa, los resultados publicados son provisionales. Una vez aprobado el cierre, el ranking, las estadísticas y los ganadores definitivos no cambian por partidas posteriores.</li>
+    </ul>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+<!-- 3 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Pozo de premios</h1>
+    <div class="sub">Seis oportunidades de competir y ganar</div>
+  </div>
+  <div class="content">
+    <h2>05 | Distribución del pozo</h2>
+    <p>El pozo se forma con la inscripción de $15.000 CLP de cada participante confirmado y se confirma al inicio del torneo. La mitad se reserva al campeón general, se descuentan los dos premios fijos y el saldo se divide en tres partes iguales. Mientras la organización no confirme la cantidad de participantes, el sitio muestra un <b>pozo estimado</b>; el <b>pozo confirmado</b> considera a todos los participantes confirmados.</p>
+    <table>
+      <thead><tr><th>Categoría</th><th class="r">Premio</th><th class="r">Ejemplo: 20 participantes</th></tr></thead>
+      <tbody>
+        <tr class="total"><td>Pozo total</td><td class="r">100 %</td><td class="r">$300.000</td></tr>
+        <tr><td>Campeón general (Top 1)</td><td class="r">50 % del pozo</td><td class="r">$150.000</td></tr>
+        <tr><td>Segundo lugar (Top 2)</td><td class="r">$30.000 CLP fijos</td><td class="r">$30.000</td></tr>
+        <tr><td>El Constante</td><td class="r">$15.000 CLP fijos</td><td class="r">$15.000</td></tr>
+        <tr><td>Mejor Racha</td><td class="r">1/3 del saldo</td><td class="r">$35.000</td></tr>
+        <tr><td>Especialista (OTP)</td><td class="r">1/3 del saldo</td><td class="r">$35.000</td></tr>
+        <tr><td>Mejor KDA</td><td class="r">1/3 del saldo</td><td class="r">$35.000</td></tr>
+      </tbody>
+    </table>
+    <p>Los montos de las categorías variables dependen del pozo final. Se calculan en pesos enteros y, si queda un sobrante por redondeo, se asigna en un orden fijo.</p>
+    <h3>Pozo insuficiente</h3>
+    <p>Condición excepcional: si el pozo no alcanza para cubrir el 50 % del campeón y los premios fijos (menos de 6 participantes con la inscripción actual), el Campeón general conserva su 50 % y el saldo se asigna en este orden de prioridad:</p>
+    <ol>
+      <li>Top 2, hasta $30.000 CLP.</li>
+      <li>El Constante, hasta $15.000 CLP.</li>
+      <li>Lo que quede, en partes iguales entre Mejor Racha, Especialista (OTP) y Mejor KDA.</li>
+    </ol>
+    <p>En ese caso una categoría puede recibir un premio reducido o de $0, y el sitio lo indica junto al monto. Nunca hay montos negativos y la suma de los premios es siempre igual al pozo. Ejemplo con 5 participantes (pozo de $75.000): Campeón general $37.500; Top 2 $30.000; El Constante $7.500; Mejor Racha, Especialista y Mejor KDA $0.</p>
+    <h3>Categorías sin ganador</h3>
+    <ul>
+      <li>Si al cierre una categoría queda definitivamente sin ganador, su monto se reparte en partes iguales entre Mejor Racha, Especialista (OTP) y Mejor KDA, considerando solo las que tienen ganador.</li>
+      <li>El Campeón general conserva su 50 % del pozo: no recibe montos redistribuidos.</li>
+      <li>Si ninguna de esas tres tiene ganador, el monto queda pendiente de resolución de la organización. El sitio distingue los montos asignados a ganadores de los montos pendientes de resolución.</li>
+      <li>No se redistribuye durante el torneo ni mientras haya un empate o una resolución pendiente. Los montos se calculan en pesos enteros y la suma siempre es igual al pozo.</li>
+    </ul>
+    <p>Ejemplo con 20 participantes (pozo de $300.000): Campeón general $150.000; Top 2 $30.000; El Constante $15.000; Mejor Racha, Especialista y Mejor KDA $35.000 cada uno. Si El Constante quedara sin ganador, sus $15.000 se repartirían: Mejor Racha, Especialista y Mejor KDA recibirían $40.000 cada uno.</p>
+    <h3>Premios compartidos</h3>
+    <p>Solo Mejor Racha, Especialista (OTP) y Mejor KDA pueden compartirse, cuando el empate persiste tras sus desempates. Primero se aplica la redistribución y después el monto final se divide en partes iguales entre los ganadores, en pesos enteros; el sobrante se asigna en un orden fijo.</p>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+<!-- 4 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Categorías de premios</h1>
+    <div class="sub">Criterios y desempates de cada categoría</div>
+  </div>
+  <div class="content">
+    <h2>06 | Categorías de premios</h2>
+    <p>Mientras la competición está en curso, todas las clasificaciones son provisionales.</p>
+    <h3>Campeón general</h3>
+    <p>Gana quien ocupe el primer lugar elegible del ranking general al finalizar el torneo, según su rango y LP.</p>
+    <ul>
+      <li>Desempate: 1) rango; 2) división; 3) LP; 4) win rate exacto del torneo; 5) más victorias válidas.</li>
+      <li>Si el empate persiste, la organización lo resuelve de forma explícita y verificable, y publica el registro. Nunca se decide por orden alfabético ni de inscripción.</li>
+    </ul>
+    <h3>Top 2</h3>
+    <p>Premio de $30.000 CLP para quien ocupe el segundo lugar elegible del ranking general al finalizar el torneo, después del campeón general.</p>
+    <ul>
+      <li>Se aplican los mismos desempates del campeón general.</li>
+      <li>Puede ganar además Mejor Racha, Especialista (OTP) y Mejor KDA, pero no El Constante.</li>
+      <li>Si un participante no tiene derecho a premios, el premio pasa al siguiente participante elegible del ranking.</li>
+    </ul>
+    <h3>Mejor Racha</h3>
+    <p>Gana quien consiga la mayor cantidad de victorias consecutivas.</p>
+    <ul>
+      <li>Una derrota válida interrumpe la racha. Los remakes no suman ni interrumpen una racha.</li>
+      <li>Desempate: 1) segunda mejor racha de victorias; 2) mayor KDA acumulado durante la mejor racha.</li>
+      <li>Si el empate persiste, el premio se comparte.</li>
+    </ul>
+    <h3>Especialista (OTP)</h3>
+    <p>Gana quien obtenga más victorias con un mismo campeón. No hay que declarar el campeón de antemano: se evalúan todos los campeones jugados.</p>
+    <ul>
+      <li>No hay mínimo de partidas con el campeón: cuenta la mayor cantidad de victorias con un mismo campeón.</li>
+      <li>Desempate: 1) mayor porcentaje de victorias con ese campeón; 2) mayor KDA acumulado con ese campeón.</li>
+      <li>Si el empate persiste, el premio se comparte.</li>
+    </ul>
+    <h3>Mejor KDA</h3>
+    <p data-web-differs="fórmula en bloque aparte">Gana quien tenga el mayor KDA acumulado del torneo: <span class="formula">KDA = (asesinatos + asistencias) / máximo entre 1 y muertes</span></p>
+    <ul>
+      <li>Se usan los totales acumulados de las partidas válidas. Requisito: al menos <b>100 partidas válidas</b>.</li>
+      <li>Desempate: más partidas con KDA perfecto. Si el empate persiste, el premio se comparte.</li>
+      <li>Una partida es perfecta con cero muertes y al menos un asesinato o una asistencia. Una partida 0/0/0 no es perfecta.</li>
+    </ul>
+    <h3>El Constante</h3>
+    <p>Premio de $15.000 CLP, con un único ganador, para quien juegue más días distintos con al menos 3 partidas válidas.</p>
+    <ul>
+      <li>Cada día suma como máximo un punto; jugar más de 3 partidas no suma más. Da igual si las partidas son victorias o derrotas.</li>
+      <li>Los días se cuentan en hora de Chile. Los remakes no cuentan.</li>
+      <li>Si hay empate en el primer lugar, el ganador se define con el sorteo verificable de la organización, con la misma probabilidad para cada empatado. El sorteo se hace sobre los candidatos definitivos, después de aplicar las exclusiones de la sección 7. El resultado queda registrado y publicado.</li>
+    </ul>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+<!-- 5 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Asignación de premios</h1>
+    <div class="sub">Elegibilidad, exclusiones y conducta competitiva</div>
+  </div>
+  <div class="content">
+    <h2>07 | Asignación de premios</h2>
+    <p>Las clasificaciones son provisionales durante el torneo. Los premios se asignan al cierre con estas reglas de acumulación:</p>
+    <ol>
+      <li><b>Campeón general (Top 1).</b> Quien lo gana no opta a ninguna otra categoría.</li>
+      <li><b>Top 2.</b> Puede ganar además Mejor Racha, Especialista (OTP) y Mejor KDA, pero no El Constante.</li>
+      <li><b>Mejor Racha, Especialista (OTP) y Mejor KDA.</b> Se pueden ganar varias a la vez, incluso las tres, y también junto con El Constante. El campeón general queda excluido.</li>
+      <li><b>El Constante.</b> Tiene un único ganador. Excluye al Top 1 y al Top 2; quien gana Racha, Especialista o KDA también puede ganarlo.</li>
+    </ol>
+    <ul>
+      <li>Quien gana un premio compartido también cuenta como ganador.</li>
+      <li>Quien queda excluido conserva sus estadísticas en las clasificaciones; el premio pasa al siguiente participante elegible.</li>
+      <li>Los resultados afectados por empates o revisiones pendientes no son definitivos hasta su resolución. Mientras un empate pendiente pueda cambiar el resultado de una etapa posterior, esa etapa tampoco es definitiva.</li>
+    </ul>
+
+    <h2>08 | Conducta competitiva</h2>
+    <p data-web-differs="lista en la web">Están prohibidas, dentro y fuera del juego, las siguientes conductas: hostigamiento y acoso; insultos reiterados; flameo sostenido (<i>flamear</i>: insultar o provocar de forma continuada a otros jugadores); discriminación; amenazas; uso de trampas o programas no permitidos; compartir cuentas; <i>boosting</i> (que otra persona juegue la cuenta para subir su rango); manipulación de resultados; coordinar derrotas o victorias con otras personas; jugar DuoQ con la cuenta inscrita durante el torneo (ver la sección 10); trolear deliberadamente; abandonar partidas deliberadamente; sabotear intencionalmente el rendimiento del equipo; y perder partidas a propósito, incluido el <i>feeding</i> intencional (morir a propósito).</p>
+    <p>Una expresión aislada de frustración no es lo mismo que una discusión sostenida con insultos o conductas de hostigamiento. Cada situación se evalúa según su contexto y las evidencias disponibles.</p>
+    <p>Una mala partida, un KDA negativo o una racha de derrotas no son, por sí solos, una infracción.</p>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+<!-- 6 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Sanciones y control de DuoQ</h1>
+    <div class="sub">La detección automática ayuda, pero la sanción siempre requiere revisión</div>
+  </div>
+  <div class="content">
+    <h2>09 | Sanciones generales</h2>
+    <p>La organización evalúa cada caso. Para el flameo se aplica un sistema progresivo; el DuoQ tiene una sanción fija:</p>
+    <table>
+      <thead><tr><th>Situación</th><th>Sanción</th></tr></thead>
+      <tbody>
+        <tr><td>Primera infracción de flameo</td><td>Advertencia</td></tr>
+        <tr><td>Reincidencia</td><td>Suspensión de un día</td></tr>
+        <tr><td>Nuevas reincidencias</td><td>Suspensiones progresivamente mayores</td></tr>
+        <tr><td>DuoQ intencional confirmado</td><td>Suspensión de un día (los LP no se descuentan)</td></tr>
+        <tr><td>Infracciones graves</td><td>Posible pérdida del derecho a premios o descalificación</td></tr>
+      </tbody>
+    </table>
+    <p>No se aplican sanciones automáticas basadas únicamente en estadísticas o en coincidencias de partidas.</p>
+
+    <h2>10 | Prohibición de DuoQ durante el torneo</h2>
+    <p>La cuenta inscrita debe competir de forma individual durante todo el periodo oficial del torneo.</p>
+    <ul>
+      <li>Está prohibido ingresar a la cola clasificatoria formando <b>dúo</b> con cualquier otro jugador usando la cuenta inscrita, participe o no en SoloGae 2.</li>
+      <li>El sistema puede detectar cuando dos participantes aparecen en una misma partida. Aparecer en una, dos o hasta tres partidas seguidas <b>no constituye sanción automática</b>: la coincidencia puede ser casual.</li>
+      <li>Si se detectan coincidencias reiteradas o sospechosas, la organización puede realizar una revisión manual, incluidos VODs de streams u otras evidencias disponibles, para determinar si existió DuoQ real o una casualidad.</li>
+      <li>Si la revisión confirma DuoQ con la cuenta inscrita durante el torneo, se aplica una <b>suspensión de un día</b>. Si la coincidencia fue casual, no hay sanción.</li>
+      <li>Los LP obtenidos y las partidas disputadas se mantienen: no se restan LP ni se invalidan partidas por esta causa, aunque exista sanción.</li>
+      <li>Jugar DuoQ con otra cuenta, o fuera del periodo del torneo, está permitido: la prohibición solo afecta a la cuenta inscrita durante la competición.</li>
+      <li>El sitio no marca partidas como válidas o inválidas por DuoQ: la revisión y la sanción son manuales.</li>
+    </ul>
+
+    <h2>11 | Efecto de las suspensiones</h2>
+    <ul>
+      <li>Las partidas que comienzan durante una suspensión no cuentan para ninguna categoría, total ni requisito del torneo.</li>
+      <li>Esas partidas no se borran del registro de la competición.</li>
+      <li>El rango y los LP se mantienen tal como los informa Riot Games.</li>
+      <li>Una suspensión, por sí sola, no quita el derecho a premios.</li>
+    </ul>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+<!-- 7 -->
+<section class="page">
+  <div class="banner">
+    <div class="kicker">SOLOGAE 2 / REGLAMENTO</div>
+    <h1>Cierre de la competencia</h1>
+    <div class="sub">Abandonos, consultas y aceptación del reglamento</div>
+  </div>
+  <div class="content">
+    <h2>12 | Abandonos y descalificaciones</h2>
+    <ul>
+      <li>Quien abandona formalmente, es descalificado o pierde el derecho a premios no puede ganar las categorías con premio.</li>
+      <li>Sus estadísticas pueden seguir visibles como parte del historial de la competición.</li>
+      <li>En las clasificaciones de premios aparece identificado como no elegible.</li>
+    </ul>
+
+    <h2>13 | Consultas</h2>
+    <ul>
+      <li data-web-differs="enlace en la web">Si tienes dudas sobre el reglamento, escríbenos mediante el formulario de contacto del sitio, el medio oficial definido por la organización.</li>
+      <li>Para denuncias o revisiones, se recomienda adjuntar evidencia completa: identificación de la partida, fecha, contexto y, cuando exista, capturas o VODs.</li>
+    </ul>
+
+    <h2>14 | Aceptación y situaciones excepcionales</h2>
+    <ul>
+      <li>La inscripción implica aceptar íntegramente este reglamento.</li>
+      <li>La organización puede resolver situaciones no previstas, errores de sincronización, empates persistentes o incidencias técnicas con criterios transparentes y verificables, sin alterar de forma retroactiva la competición en perjuicio de los participantes.</li>
+      <li>SoloGae es una competición independiente y no cuenta con el respaldo de Riot Games.</li>
+    </ul>
+    <p class="note" data-web-differs="nota del documento">Documento actualizado el 19 de diciembre de 2026. Su contenido coincide con el reglamento publicado en el sitio de SoloGae, incluidas las decisiones de la organización del ciclo 6.</p>
+  </div>
+  <div class="footer"><span>SOLOGAE 2 • Edición 2027 | Reglamento actualizado</span><span class="pn"></span></div>
+</section>
+
+</body>
+</html>
