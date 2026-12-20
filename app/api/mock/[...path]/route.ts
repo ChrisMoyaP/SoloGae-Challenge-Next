@@ -58,6 +58,8 @@ async function details() {
     sanctions: w.sanctions,
     draws: w.draws,
     streams: w.data.streams.map((s) => s.twitchUsername),
+    streamPlatforms: w.data.streams.map((s) => ({ channel: s.twitchUsername, platform: s.platform ?? "twitch" })),
+    failPlatforms: w.state.twitch.failPlatforms ?? [],
     // RF-C6-14: cierre simulado (mismo procedimiento que /api/admin/closure, en memoria).
     closure: await getClosureSummary(mockClosureRepository(), cfg),
     // Ciclo 7: trabajos programados, capturas, línea base y pozo simulados (en memoria).
@@ -73,9 +75,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
   if (action === "state") return NextResponse.json(await details(), { headers: { "Cache-Control": "no-store" } })
   if (action === "player") {
     const channel = (qs.get("channel") ?? "").toLowerCase()
-    if (!/^[a-z0-9_]{2,25}$/.test(channel)) return bad("Canal inválido")
-    const live = world().data.streams.find((s) => s.twitchUsername === channel)
-    return new NextResponse(mockPlayerHtml(channel, live?.title ?? channel), {
+    if (!/^@?[a-z0-9_.-]{2,30}$/.test(channel)) return bad("Canal inválido")
+    const platform = qs.get("platform") ?? "twitch"
+    if (!["twitch", "kick", "youtube"].includes(platform)) return bad("Plataforma inválida")
+    const live = world().data.streams.find((s) => s.twitchUsername === channel.replace(/^@/, ""))
+    return new NextResponse(mockPlayerHtml(channel, live?.title ?? channel, platform), {
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
     })
   }
@@ -156,7 +160,13 @@ function patchState(body: Body): NextResponse | null {
       s.twitch.count = n
       s.twitch.ended = []
     }
-    if (typeof t.end === "string") s.twitch.ended = [...new Set([...s.twitch.ended, t.end.toLowerCase()])]
+    if (typeof t.end === "string") s.twitch.ended = [...new Set([...s.twitch.ended, t.end.toLowerCase().replace(/^@/, "")])]
+    // Ciclo 8: fallo independiente por plataforma (las demás siguen respondiendo).
+    if (t.failPlatforms !== undefined) {
+      const list = t.failPlatforms
+      if (!Array.isArray(list) || list.some((x) => !["twitch", "kick", "youtube"].includes(x as string))) return bad("Plataformas inválidas")
+      s.twitch.failPlatforms = [...new Set(list as string[])]
+    }
   }
   if (body.contact !== undefined) {
     const c = body.contact as Body

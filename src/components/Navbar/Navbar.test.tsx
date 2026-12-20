@@ -8,7 +8,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn() }),
 }))
-vi.mock("@/components/RightPanel", () => ({ default: () => null }))
 
 import Navbar from "./index"
 
@@ -45,9 +44,18 @@ describe("Navbar (RF-03: sitio público sin login)", () => {
     for (const nav of [desktop, mobile]) {
       const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"))
       // Torneos (/live) oculto temporalmente vía FEATURES.tournamentsPage
-      expect(hrefs).toEqual(["/", "/ranking", "/stats"])
+      expect(hrefs).toEqual(["/", "/ranking", "/stats", "/premios", "/reglamento"])
     }
     expect(screen.queryByText("Torneos")).toBeNull()
     expect(screen.getByRole("button", { name: "Buscar jugador" })).toBeDefined()
+  })
+
+  it("Ciclo 8: sin «Comunidad» ni contador de directos en escritorio y móvil", () => {
+    render(<Navbar />)
+    expect(screen.queryByText(/comunidad/i)).toBeNull()
+    expect(screen.queryByText(/^Streams/)).toBeNull()
+    for (const name of ["Navegación principal", "Navegación móvil"]) {
+      expect(screen.getByRole("navigation", { name }).querySelectorAll("button")).toHaveLength(0)
+    }
   })
 })

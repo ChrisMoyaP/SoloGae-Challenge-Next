@@ -63,7 +63,7 @@ test.describe("REQ-RF-C6-11 reglamento revisado contra el PDF", () => {
     expect(res.headers()["content-type"]).toContain("application/pdf")
     const pdf = (await res.body()).toString("latin1")
     expect(pdf.startsWith("%PDF-")).toBe(true)
-    expect(pdf).toContain("/Count 7")
+    expect(pdf).toContain("/Count 8") // Ciclo 8: + página de juego limpio
     expect(pdf).toContain("/Title (Reglamento SoloGae 2)")
     const section = page.locator("#descarga")
     await expect(section).toContainText("El documento contiene las mismas reglas de esta página")
@@ -90,6 +90,37 @@ test.describe("REQ-RF-C6-11 reglamento revisado contra el PDF", () => {
     expect(sentences.length).toBeGreaterThan(100)
     const missing = sentences.filter((t) => !web.includes(t))
     expect(missing).toEqual([])
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+})
+
+test.describe("REQ-RF-C8-04 reglamento: verificación de identidad competitiva y juego limpio", () => {
+  test("sección 9 con las tres modalidades en orden; el resto se renumera sin otros cambios", async ({ page, evidence, errorLog }) => {
+    await page.goto("/reglamento")
+    const section = page.locator("#juego-limpio")
+    await expect(section.getByRole("heading", { name: "9. Verificación de identidad competitiva y juego limpio" })).toBeVisible()
+    await expect(section).toContainText("quedando prohibido permitir que terceros jueguen en su nombre")
+    const items = section.locator("ol > li")
+    await expect(items).toHaveCount(3)
+    await expect(items.nth(0)).toContainText("Transmisión pública: transmitir sus partidas a través del canal de Twitch, Kick o YouTube")
+    await expect(items.nth(1)).toContainText("Transmisión mediante Discord")
+    await expect(items.nth(2)).toContainText("check-in antes de comenzar su sesión de juego y un check-out al finalizarla")
+    await expect(section).toContainText("por sesión de juego, no por cada partida")
+    await expect(page.locator("#sanciones h2")).toHaveText("10. Sanciones generales")
+    await expect(page.locator("#aceptacion h2")).toHaveText("15. Aceptación y situaciones excepcionales")
+    await expect(page.locator("#conducta")).toContainText("(ver la sección 11)")
+    await section.scrollIntoViewIfNeeded()
+    await evidence("reglamento-juego-limpio")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+})
+
+test.describe("REQ-RF-C8-05 Inicio: predicción resumida", () => {
+  test("el enlace de la predicción lleva a la sección de predicción en Ranking", async ({ page, errorLog }) => {
+    await page.goto("/")
+    await page.getByRole("link", { name: "Ver la predicción en Ranking" }).click()
+    await expect(page).toHaveURL(/\/ranking#prediccion$/)
+    await expect(page.locator("#prediccion")).toBeVisible()
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })

@@ -269,5 +269,8 @@ export async function GET(req: NextRequest) {
   // RF-78: el orden y la equivalencia con scripts/sql están en docs/MIGRACIONES.md y se verifican
   // en app/api/setup/schemaConsistency.test.ts.
 
+  // Ciclo 8: ver scripts/sql/2027-02-c8-stream-url.sql (enlace de streaming genérico; twitch_username se conserva;
+  // el CHECK del formato, como los de RF-02/RF-71, solo está en la migración).
+  await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS stream_url TEXT`
   return NextResponse.json({ message: "Esquema verificado (idempotente). No se insertaron datos." })
 }

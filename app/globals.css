@@ -890,3 +890,6 @@ body {
 /* Reserva de espacio mientras carga el módulo de streams (evita saltos de diseño). */
 .hs-placeholder { min-height: 298px; }
 @media (max-width: 860px) { .hs-placeholder { min-height: 200px; } }
+
+/* Inicio → /ranking#prediccion: el ancla no queda bajo la barra fija. */
+.sg-prediction { scroll-margin-top: 88px; }

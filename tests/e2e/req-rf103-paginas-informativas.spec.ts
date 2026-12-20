@@ -11,8 +11,8 @@ test.describe("REQ-RF-103 Reglamento", () => {
     const main = page.locator("main")
     const toc = main.getByRole("navigation", { name: "Contenido" })
     // Ciclo 6 (revisión contra el PDF): 14 secciones como el documento oficial (sanciones, DuoQ, suspensiones y
-    // aceptación separadas) más la descarga del PDF. Antes: 11.
-    await expect(toc.getByRole("link")).toHaveCount(15)
+    // aceptación separadas) más la descarga del PDF. Antes: 11. Ciclo 8: + juego limpio (sección 9) → 16.
+    await expect(toc.getByRole("link")).toHaveCount(16)
 
     for (const text of [
       "15 de enero de 2027", "15 de febrero de 2027", "10 de enero de 2027", "$15.000 CLP", "America/Santiago",

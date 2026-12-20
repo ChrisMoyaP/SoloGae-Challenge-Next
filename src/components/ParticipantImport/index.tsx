@@ -1,5 +1,6 @@
 "use client"
 
+import { PLATFORM_LABEL } from "@/lib/streams/streamUrl"
 import { useState, type ChangeEvent } from "react"
 import { PLATFORMS } from "@/constants/regions"
 import { IMPORT_TEMPLATE_CSV, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, MAX_RIOT_VERIFY_ROWS, utf8ByteLength } from "@/lib/participantImport"
@@ -195,7 +196,7 @@ export default function ParticipantImport() {
               setFileName(null)
               resetPreview()
             }}
-            placeholder="riot_id,alias,region,twitch,cuenta_principal,estado"
+            placeholder="riot_id,alias,region,stream,cuenta_principal,estado"
           />
         </label>
 
@@ -252,7 +253,7 @@ export default function ParticipantImport() {
                   <th>Riot ID</th>
                   <th>Alias</th>
                   <th>Región</th>
-                  <th>Twitch</th>
+                  <th>Stream</th>
                   <th>Cuenta principal</th>
                   <th>Activo</th>
                   <th>Observaciones</th>
@@ -270,7 +271,7 @@ export default function ParticipantImport() {
                     <td>{row.riotId || "—"}</td>
                     <td>{row.alias || "—"}</td>
                     <td>{row.region ? PLATFORMS[row.region].label : row.regionInput || "—"}</td>
-                    <td>{row.twitchUsername ?? "—"}</td>
+                    <td>{row.streamUrl ? <span title={row.streamUrl}>{row.streamPlatform ? `${PLATFORM_LABEL[row.streamPlatform]} · ` : ""}{row.streamUrl.replace(/^https:\/\/(www\.)?/, "")}</span> : "—"}</td>
                     <td>{row.cuentaPrincipal ?? "—"}</td>
                     <td>{row.active ? "Sí" : "No"}</td>
                     <td>

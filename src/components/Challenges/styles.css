@@ -418,3 +418,21 @@
 .chl-amount-reduced {
   color: #f0b429;
 }
+
+/* Página /premios: condiciones, reparto y acumulación. */
+.chl-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.chl-cond-wide { grid-column: 1 / -1; }
+.chl-cond-card { display: flex; flex-direction: column; gap: 0.75rem; }
+.chl-cond-list dl, .chl-cond-item dl { margin: 0; display: grid; gap: 0.55rem; }
+.chl-cond-list dt, .chl-cond-item dt { font-weight: 700; color: var(--ivory); font-size: 0.82rem; }
+.chl-cond-list dd, .chl-cond-item dd { margin: 0.1rem 0 0; color: var(--text-muted); font-size: 0.84rem; line-height: 1.45; }
+.chl-cond-bullets { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; color: var(--text-muted); font-size: 0.86rem; line-height: 1.45; }
+.chl-cond-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 1024px) { .chl-cond-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .chl-cond-grid { grid-template-columns: minmax(0, 1fr); } }
+.chl-cond-item { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.85rem 0.95rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg2); }
+.chl-cond-item .chl-card-desc { margin: 0; }
+.chl-note a { color: var(--teal); }
+@media (max-width: 768px) {
+  .chl-conditions { grid-template-columns: minmax(0, 1fr); }
+}

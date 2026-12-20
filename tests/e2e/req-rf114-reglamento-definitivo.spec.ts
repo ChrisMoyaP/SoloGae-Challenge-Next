@@ -46,8 +46,8 @@ test.describe("REQ-RF-114 reglamento definitivo, REQ-RF-124 inscripción y pagos
       await expect(main).not.toContainText(old)
     }
     await expect(main.locator(".sg-legal-pending")).toHaveCount(0)
-    // Sin datos bancarios publicados.
-    await expect(main).not.toContainText(/RUT|N[°º] de cuenta|cuenta corriente|cuenta vista/i)
+    // Sin datos bancarios publicados. «RUT» como palabra: el texto de juego limpio (ciclo 8) dice «disfrutar».
+    await expect(main).not.toContainText(/\bRUT\b|N[°º] de cuenta|cuenta corriente|cuenta vista/i)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow).toBeLessThanOrEqual(1)
     await page.locator("#inscripcion").scrollIntoViewIfNeeded()

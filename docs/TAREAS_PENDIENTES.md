@@ -291,7 +291,7 @@ Detalle completo, dependencias, criterios y trazabilidad de la renumeración: `d
 |---|---|---|---|---|
 | 6 | Reglamento, premios y cierre del torneo | — | RF-C6-01…16 | COMPLETADO (pendiente `test:db` y Riot real) |
 | 7 | Automatización y estabilidad operativa | 6 | RF-C7-01…11 | **APROBADO** por la organización (20-dic); pendientes de configuración y validación productiva → Ciclo 9 (ver `docs/CYCLE_7_REPORT.md`) |
-| 8 | Streaming multiplataforma y Multistream | 6 | RF-C8-01…03, RF-MS-01…16 | PENDIENTE |
+| 8 | Streaming multiplataforma y Multistream | 6 | RF-C8-01…03, RF-MS-01…16 | COMPLETADO (pendiente aprobación; ver `docs/CYCLE_8_REPORT.md`) |
 | 9 | Integración y salida a producción | 6, 7 (y 8) | RF-C9-01…07 | PENDIENTE |
 | 10 | Panel administrativo | 6, 7 | RF-C10-01…09 | PENDIENTE |
 
@@ -317,29 +317,31 @@ Acciones manuales de la organización (ciclo 7): aplicar las migraciones en prod
 configurar `SCHEDULER_SECRET` en Vercel y Cloudflare, `ALERT_EMAIL_TO`/Resend, desplegar el Worker,
 activar los crons antes del 15-ene-2027 y retirar el cron de Vercel. Checklist: `docs/CLOUDFLARE_SCHEDULER.md` §10.
 
-### Ciclo 8 — Streaming multiplataforma y Multistream
+### Ciclo 8 — Streaming multiplataforma y Multistream · COMPLETADO (20-dic-2026, pendiente de aprobación)
+
+Informe: `docs/CYCLE_8_REPORT.md`.
 
 | # | ID | Requerimiento | Estado |
 |---|---|---|---|
-| 1 | RF-C8-01 | Importación de participantes mediante CSV, con el enlace de streaming (antiguo RF-C7-03) | PENDIENTE |
-| 2 | RF-C8-02 | Modelo de datos de streaming (`stream_url`, compatible con `twitch_username`) (antiguo RF-C7-12) | PENDIENTE |
-| 3 | RF-C8-03 | Detección de plataforma, validación y normalización del enlace (antiguo RF-C7-13) | PENDIENTE |
-| 4 | RF-MS-01 | Página `/multistream` desde el botón Modo Cine (sin reactivar `/live`) | PENDIENTE |
-| 5 | RF-MS-02 | Stream principal conservado desde Inicio y modificable | PENDIENTE |
-| 6 | RF-MS-03 | Modo cuadrícula | PENDIENTE |
-| 7 | RF-MS-04 | Modo lateral | PENDIENTE |
-| 8 | RF-MS-05 | Modo inferior | PENDIENTE |
-| 9 | RF-MS-06 | Una única transmisión a pantalla completa en cualquier modo | PENDIENTE |
-| 10 | RF-MS-07 | Selector unificado de transmisiones (`Directos 3/5`) | PENDIENTE |
-| 11 | RF-MS-08 | Carga selectiva de reproductores | PENDIENTE |
-| 12 | RF-MS-09 | Integración oficial con Twitch, Kick y YouTube | PENDIENTE |
-| 13 | RF-MS-10 | Audio | PENDIENTE |
-| 14 | RF-MS-11 | Estados sin transmisiones (`SleepingTv`) | PENDIENTE |
-| 15 | RF-MS-12 | Actualización dinámica | PENDIENTE |
-| 16 | RF-MS-13 | Navegación y controles | PENDIENTE |
-| 17 | RF-MS-14 | Compatibilidad (escritorio, móvil, simulación, DEMO, producción) | PENDIENTE |
-| 18 | RF-MS-15 | Rendimiento | PENDIENTE |
-| 19 | RF-MS-16 | Validaciones | PENDIENTE |
+| 1 | RF-C8-01 | Importación de participantes mediante CSV, con el enlace de streaming (antiguo RF-C7-03) | COMPLETADO (columna única `stream`; acepta los encabezados antiguos de Twitch) |
+| 2 | RF-C8-02 | Modelo de datos de streaming (`stream_url`, compatible con `twitch_username`) (antiguo RF-C7-12) | COMPLETADO (migración `2027-02-c8-stream-url.sql` validada en `sologae-testing`; producción pendiente; `twitch_username` se elimina en el ciclo 9) |
+| 3 | RF-C8-03 | Detección de plataforma, validación y normalización del enlace (antiguo RF-C7-13) | COMPLETADO |
+| 4 | RF-MS-01 | Página `/multistream` desde el botón Modo Cine (sin reactivar `/live`) | COMPLETADO |
+| 5 | RF-MS-02 | Stream principal conservado desde Inicio y modificable | COMPLETADO |
+| 6 | RF-MS-03 | Modo cuadrícula | COMPLETADO |
+| 7 | RF-MS-04 | Modo lateral | COMPLETADO |
+| 8 | RF-MS-05 | Modo inferior | COMPLETADO |
+| 9 | RF-MS-06 | Una única transmisión a pantalla completa en cualquier modo | COMPLETADO |
+| 10 | RF-MS-07 | Selector unificado de transmisiones (`Directos 3/5`) | COMPLETADO |
+| 11 | RF-MS-08 | Carga selectiva de reproductores | COMPLETADO |
+| 12 | RF-MS-09 | Integración oficial con Twitch, Kick y YouTube | COMPLETADO en código y simulación (APIs reales de Kick y YouTube sin probar: faltan credenciales) |
+| 13 | RF-MS-10 | Audio | COMPLETADO (YouTube y Twitch con sus API oficiales; Kick con control nativo) |
+| 14 | RF-MS-11 | Estados sin transmisiones (`SleepingTv`) | COMPLETADO |
+| 15 | RF-MS-12 | Actualización dinámica | COMPLETADO |
+| 16 | RF-MS-13 | Navegación y controles | COMPLETADO |
+| 17 | RF-MS-14 | Compatibilidad (escritorio, móvil, simulación, DEMO, producción) | COMPLETADO (producción: ciclo 9) |
+| 18 | RF-MS-15 | Rendimiento | COMPLETADO (máx. 4 al entrar y 9 simultáneos) |
+| 19 | RF-MS-16 | Validaciones | COMPLETADO |
 
 ### Ciclo 9 — Integración y salida a producción
 

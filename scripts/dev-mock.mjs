@@ -33,6 +33,10 @@ export const INERT_ENV = {
   RIOT_API_KEY: "RGAPI-simulacion-inerte-00000000-0000",
   TWITCH_CLIENT_ID: "simulacion-inerte-client-id",
   TWITCH_CLIENT_SECRET: "simulacion-inerte-client-secret",
+  // Ciclo 8: Kick y YouTube simulados (el interceptor responde; nunca se llama a los servicios reales).
+  KICK_CLIENT_ID: "simulacion-inerte-kick-id",
+  KICK_CLIENT_SECRET: "simulacion-inerte-kick-secret",
+  YOUTUBE_API_KEY: "simulacion-inerte-youtube-key",
   SNAPSHOT_SECRET: "simulacion-inerte-snapshot-secret-no-usar",
   CRON_SECRET: "simulacion-inerte-cron-secret-no-usar-0000",
   ADMIN_IMPORT_SECRET: "simulacion-local-clave-de-prueba-inerte",

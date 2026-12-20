@@ -143,7 +143,7 @@ export default function HomePage() {
               {formatClp(ENTRY_FEE_CLP)} c/u
             </span>
             <Link
-              href="/stats"
+              href="/premios"
               className="sg-arrow-circle"
               aria-label="Ver distribución de premios"
             >
@@ -158,7 +158,7 @@ export default function HomePage() {
             <div className="sg-summary-icon coral">⚡</div>
             <div>
               <div className="sg-summary-kicker">PREDICCIÓN</div>
-              <h2 className="sg-summary-heading">Desafíos y predicción</h2>
+              <h2 className="sg-summary-heading">Predicción de ganador</h2>
               <div className="sg-summary-meta">
                 {topPrediction
                   ? `Favorito actual: ${topPrediction.alias} (${topPrediction.pct.toFixed(1)}%)`
@@ -167,11 +167,11 @@ export default function HomePage() {
             </div>
           </div>
           <div className="sg-summary-footer">
-            <span>Premios, clasificaciones y estadísticas</span>
+            <span>Predicción completa en Ranking</span>
             <Link
-              href="/stats"
+              href="/ranking#prediccion"
               className="sg-arrow-circle"
-              aria-label="Ver desafíos y estadísticas"
+              aria-label="Ver la predicción en Ranking"
             >
               →
             </Link>

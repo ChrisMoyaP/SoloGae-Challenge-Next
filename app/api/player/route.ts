@@ -197,6 +197,7 @@ export async function GET(req: NextRequest) {
         region:         platform,
         alias:          dbRow.alias          ?? null,
         twitchUsername: dbRow.twitch_username ?? null,
+        streamUrl:      dbRow.stream_url      ?? null,
         matches,
         topChamps,
       },

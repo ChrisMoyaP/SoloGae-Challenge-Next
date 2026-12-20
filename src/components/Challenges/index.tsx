@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useMemo } from "react"
 import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
 import { formatEventDate, getEventConfig, getEventPhase } from "@/constants/events"
-import { getPrizeCategory, PRIZE_CATEGORIES, PRIZE_STATUS_LABEL, type PrizeCategory, type PrizeCategoryId } from "@/constants/prizes"
+import { getPrizeCategory, PRIZE_ACCUMULATION_RULES, PRIZE_CATEGORIES, PRIZE_STATUS_LABEL, type PrizeCategory, type PrizeCategoryId } from "@/constants/prizes"
 import { platformLabel } from "@/constants/regions"
 import { useChallengesQuery, useLeaderboardQuery } from "@/hooks/useSharedQueries"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
@@ -121,9 +121,6 @@ export function PrizePoolSummary() {
       <div className="sg-section-header">
         <div className="chl-pool-titlerow">
           <h2 id="chl-pool-title" className="sg-section-title">Distribución de premios</h2>
-          <InfoTooltip label="Cómo se reparte el pozo" title="Cómo se reparte el pozo">
-            <PrizePoolRules basis={basis} />
-          </InfoTooltip>
         </div>
         <span className={basis === "frozen" ? "sg-badge sg-badge-teal" : "sg-badge sg-badge-challenge"} data-testid="prize-pool-basis" data-basis={basis}>
           {basis === "frozen" ? "Pozo congelado" : "Pozo estimado"}
@@ -228,6 +225,52 @@ export function PrizePoolSummary() {
         </table>
       </div>
     </section>
+  )
+}
+
+/**
+ * Página /premios — Condiciones de obtención, reparto, redistribución y acumulación de premios.
+ * Mismo contenido que antes estaba en Desafíos (tooltip del pozo) y en las reglas de cada categoría:
+ * las reglas salen de las fuentes únicas (src/constants/prizes.ts, src/utils/prizePool.ts) sin cambios.
+ */
+export function PrizeConditions() {
+  const { basis } = usePrizeAllocation()
+  return (
+    <div className="chl-conditions">
+      <section className="sg-card chl-cond-card" aria-labelledby="chl-pool-rules-title">
+        <h2 id="chl-pool-rules-title" className="sg-section-title">Reparto y redistribución del pozo</h2>
+        <div className="chl-cond-list">
+          <PrizePoolRules basis={basis} />
+        </div>
+      </section>
+
+      <section className="sg-card chl-cond-card" aria-labelledby="chl-accum-title">
+        <h2 id="chl-accum-title" className="sg-section-title">Acumulación de premios</h2>
+        <ul className="chl-cond-bullets">
+          {PRIZE_ACCUMULATION_RULES.map((r) => <li key={r}>{r}</li>)}
+        </ul>
+      </section>
+
+      <section className="sg-card chl-cond-card chl-cond-wide" aria-labelledby="chl-req-title">
+        <h2 id="chl-req-title" className="sg-section-title">Condiciones de obtención por categoría</h2>
+        <div className="chl-cond-grid">
+          {PRIZE_CATEGORIES.map((c) => (
+            <article key={c.id} className="chl-cond-item" data-condition={c.id}>
+              <h3 className="chl-card-title">{c.name}</h3>
+              <p className="chl-card-desc">{c.summary}</p>
+              <dl>
+                <div><dt>Cómo se gana</dt><dd>{c.rules.ranking}</dd></div>
+                <div><dt>Requisitos</dt><dd>{c.rules.eligibility}</dd></div>
+                {c.rules.special && <div><dt>Condiciones especiales</dt><dd>{c.rules.special}</dd></div>}
+              </dl>
+            </article>
+          ))}
+        </div>
+        <p className="chl-note">
+          Clasificaciones en vivo en <Link href="/stats">Desafíos</Link>. Reglas completas en el <Link href="/reglamento">Reglamento</Link>.
+        </p>
+      </section>
+    </div>
   )
 }
 

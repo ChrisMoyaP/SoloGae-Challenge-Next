@@ -20,6 +20,7 @@ const PAGES = [
   { name: "inicio", path: "/" },
   { name: "ranking", path: "/ranking" },
   { name: "desafios", path: "/stats" },
+  { name: "premios", path: "/premios" },
   { name: "perfil", path: buildPlayerUrl("MockAlfa", "E2E") },
   { name: "reglamento", path: "/reglamento" },
   { name: "terminos", path: "/terminos-y-condiciones" },

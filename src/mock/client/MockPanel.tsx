@@ -30,7 +30,7 @@ interface PanelData {
     frozen: boolean
     overlays: string[]
     apiErrors: boolean
-    twitch: { mode: string; count: number; ended: string[] }
+    twitch: { mode: string; count: number; ended: string[]; failPlatforms?: string[] }
     contact: { mode: string }
     jobs: { riotFault: string; requestBudget: number | null }
     scenario: string
@@ -302,6 +302,16 @@ export default function MockPanel() {
                   <button type="button" disabled={busy} aria-pressed={s.twitch.mode === "error"} onClick={() => twitch({ mode: "error" }, "Twitch responde con error.")}>Error de Twitch</button>
                   <button type="button" disabled={busy} aria-pressed={s.twitch.mode === "loading"} onClick={() => twitch({ mode: "loading" }, "Twitch tarda 8 s en responder.")}>Cargando</button>
                   <button type="button" disabled={busy} onClick={endSelectedStream}>Finalizar stream seleccionado</button>
+                </div>
+                <p className="mockp-muted">Ciclo 8: las transmisiones ficticias alternan Twitch, Kick y YouTube. «Error de Twitch» hace fallar las tres; aquí falla solo una.</p>
+                <div className="mockp-row">
+                  <span className="mockp-label">Falla solo:</span>
+                  {(["twitch", "kick", "youtube"] as const).map((p) => (
+                    <button key={p} type="button" disabled={busy} aria-pressed={s.twitch.failPlatforms?.includes(p) ?? false} onClick={() => twitch({ failPlatforms: [p], mode: "live" }, `Solo ${p} responde con error.`)}>
+                      {p === "twitch" ? "Twitch" : p === "kick" ? "Kick" : "YouTube"}
+                    </button>
+                  ))}
+                  <button type="button" disabled={busy} aria-pressed={!s.twitch.failPlatforms?.length} onClick={() => twitch({ failPlatforms: [] }, "Todas las plataformas responden.")}>Ninguna</button>
                 </div>
               </details>
 

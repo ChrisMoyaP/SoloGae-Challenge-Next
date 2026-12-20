@@ -12,9 +12,20 @@ function hue(channel: string) {
   return h
 }
 
-export function mockPlayerHtml(channel: string, title: string): string {
+const PLATFORM_STYLE: Record<string, { label: string; color: string }> = {
+  twitch: { label: "Twitch", color: "#9146ff" },
+  kick: { label: "Kick", color: "#53fc18" },
+  youtube: { label: "YouTube", color: "#ff0033" },
+}
+
+/**
+ * Reproductor local de prueba. Ciclo 8: indica la plataforma y, como el reproductor oficial de
+ * YouTube, acepta los comandos `mute`/`unMute` por postMessage (para probar el control de audio).
+ */
+export function mockPlayerHtml(channel: string, title: string, platform = "twitch"): string {
   const h = hue(channel)
   const name = escapeHtml(channel)
+  const ps = PLATFORM_STYLE[platform] ?? PLATFORM_STYLE.twitch
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex">
 <title>Reproductor simulado · ${name}</title>
@@ -31,14 +42,15 @@ export function mockPlayerHtml(channel: string, title: string): string {
   .tag{position:absolute;top:.6rem;left:.6rem;background:#e91916;font-weight:700;font-size:.7rem;padding:.15rem .45rem;border-radius:3px}
   .sim{position:absolute;top:.6rem;right:.6rem;background:#f5a524;color:#111;font-weight:800;font-size:.65rem;padding:.15rem .45rem;border-radius:3px;letter-spacing:.06em}
   .muted{position:absolute;bottom:.6rem;left:.6rem;font-size:.72rem;opacity:.85;background:#0008;padding:.2rem .5rem;border-radius:3px}
-  .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff2}.bar i{display:block;height:100%;width:30%;background:#9146ff;animation:load 6s linear infinite}
+  .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff2}.bar i{display:block;height:100%;width:30%;background:${ps.color};animation:load 6s linear infinite}
   @keyframes load{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
   @media (prefers-reduced-motion:reduce){.stage,.orb,.bar i{animation:none}}
 </style></head>
-<body data-channel="${name}"><div class="stage"></div><div class="orb"></div><div class="orb b"></div>
-<span class="tag">EN DIRECTO</span><span class="sim">SIMULACIÓN</span>
+<body data-channel="${name}" data-platform="${escapeHtml(platform)}" data-muted="true"><div class="stage"></div><div class="orb"></div><div class="orb b"></div>
+<span class="tag">EN DIRECTO · ${ps.label}</span><span class="sim">SIMULACIÓN</span>
 <div class="center"><div class="channel">${name}</div><div class="title">${escapeHtml(title)}</div></div>
-<span class="muted">🔇 Silenciado · reproductor local de prueba</span><div class="bar"><i></i></div>
+<span class="muted" id="audio">🔇 Silenciado · reproductor local de prueba</span><div class="bar"><i></i></div>
+<script>addEventListener("message",function(e){try{var d=typeof e.data==="string"?JSON.parse(e.data):e.data;if(!d||d.event!=="command")return;var m=d.func==="mute";if(!m&&d.func!=="unMute")return;document.body.dataset.muted=String(m);document.getElementById("audio").textContent=m?"🔇 Silenciado · reproductor local de prueba":"🔊 Con audio · reproductor local de prueba"}catch(_){}})</script>
 </body></html>`
 }
 

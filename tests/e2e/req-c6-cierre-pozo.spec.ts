@@ -14,6 +14,9 @@ test.describe("REQ-RF-C6-14 cierre del torneo", () => {
     await page.goto("/stats")
     await expect(page.getByTestId("closure-notice")).toContainText("congelados")
     await expect(page.getByTestId("result-champion")).toHaveAttribute("data-outcome", "final")
+    // Montos asignados: página Premios.
+    await page.goto("/premios")
+    await expect(page.getByTestId("closure-notice")).toContainText("congelados")
     await expect(page.getByTestId("prize-assigned-pending")).toContainText("Asignado a ganadores definitivos")
     await evidence("stats-cierre-aprobado")
     expect(relevantErrors(errorLog)).toEqual([])
@@ -26,6 +29,8 @@ test.describe("REQ-RF-C6-14 cierre del torneo", () => {
     await expect(page.getByTestId("closure-notice")).toContainText("provisionales")
     await expect(page.getByTestId("result-champion")).toHaveAttribute("data-outcome", "provisional")
     await expect(page.getByTestId("result-runner_up")).toContainText("Candidato provisional")
+    await page.goto("/premios")
+    await expect(page.getByTestId("closure-notice")).toHaveAttribute("data-closure", "open")
     await expect(page.getByTestId("prize-assigned-pending")).toHaveCount(0)
     await evidence("stats-cierre-pendiente")
     expect(relevantErrors(errorLog)).toEqual([])
@@ -42,9 +47,9 @@ test.describe("REQ-RF-C6-14 cierre del torneo", () => {
 test.describe("REQ-RF-C6-07 pozo insuficiente y reglamento", () => {
   test("cierre aprobado con pozo fijado: usa los pagos de los resultados persistidos", async ({ page, mockApi, errorLog }) => {
     mockApi("/api/challenges", { ...challenges, closure: { status: "approved", approvedAt: "2026-12-01T15:00:00.000Z", pool: { participants: 20, basis: "confirmed" } } })
-    await page.goto("/stats")
+    await page.goto("/premios")
     await expect(page.getByTestId("prize-pool-total")).toHaveText("$300.000")
-    await expect(page.locator('[data-category="champion"] .chl-card-amount')).toHaveText("$150.000")
+    await expect(page.locator('[data-category-row="champion"] td[data-label="Premio"]')).toHaveText("$150.000")
     await expect(page.getByTestId("prize-reduced")).toHaveCount(0)
     expect(relevantErrors(errorLog)).toEqual([])
   })

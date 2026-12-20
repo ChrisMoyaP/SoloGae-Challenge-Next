@@ -191,6 +191,18 @@ const HANDLERS: Handler[] = [
     run: () => [{ present: 1 }],
   },
   {
+    name: "import-insert-stream",
+    test: has("INSERT INTO participants (game_name, tag_line, alias, twitch_username, stream_url, active, region, puuid)"),
+    run: (_w, v) => {
+      const id = insertImportedParticipant({
+        gameName: str(v[0]), tagLine: str(v[1]), alias: str(v[2]),
+        twitchUsername: v[3] == null ? null : str(v[3]), streamUrl: v[4] == null ? null : str(v[4]),
+        active: Boolean(v[5]), region: str(v[6]), puuid: v[7] == null ? null : str(v[7]),
+      })
+      return id ? [{ id }] : []
+    },
+  },
+  {
     name: "import-insert",
     test: has("INSERT INTO participants (game_name, tag_line, alias, twitch_username, active, region, puuid)"),
     run: (_w, v) => {
@@ -290,17 +302,19 @@ const HANDLERS: Handler[] = [
     run: (w) => activeParticipants(w).map((p) => ({ alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, puuid: p.puuid, region: p.region })),
   },
   {
-    name: "twitch-participantes",
-    test: has("SELECT alias, game_name, tag_line, twitch_username FROM participants WHERE active = true AND twitch_username IS NOT NULL"),
+    name: "streams-participantes",
+    test: has("SELECT alias, game_name, tag_line, twitch_username, to_jsonb(participants) ->> 'stream_url' AS stream_url, to_jsonb(participants) ->> 'competition_status' AS competition_status FROM participants WHERE active = true"),
     run: (w) =>
-      activeParticipants(w)
-        .filter((p) => p.twitchUsername && p.twitchUsername !== "RETIRADO")
-        .map((p) => ({ alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, twitch_username: p.twitchUsername })),
+      activeParticipants(w).map((p) => ({
+        alias: p.alias, game_name: p.gameName, tag_line: p.tagLine, twitch_username: p.twitchUsername,
+        stream_url: p.streamUrl ?? null, competition_status: p.competitionStatus,
+      })),
   },
+
   {
     name: "participante-lookup",
-    test: has("SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid FROM participants p WHERE LOWER(game_name) = LOWER(?)"),
-    run: (w, v) => w.participants.filter((p) => riotIdMatch(p, v[0], v[1])).slice(0, 1).map((p) => ({ alias: p.alias, twitch_username: p.twitchUsername, region: p.region, puuid: p.puuid })),
+    test: has("SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid, to_jsonb(p) ->> 'stream_url' AS stream_url FROM participants p WHERE LOWER(game_name) = LOWER(?)"),
+    run: (w, v) => w.participants.filter((p) => riotIdMatch(p, v[0], v[1])).slice(0, 1).map((p) => ({ alias: p.alias, twitch_username: p.twitchUsername, region: p.region, puuid: p.puuid, stream_url: p.streamUrl ?? null })),
   },
   {
     name: "historial-id",

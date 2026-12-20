@@ -19,6 +19,10 @@ export const DEMO_STREAMER = {
 /** Canal de la demo cuando no se puede comprobar su estado (sin espectadores ni hora de inicio). */
 export function demoUnverifiedStream(): LiveStream {
   return {
+    key: `twitch:${DEMO_STREAMER.twitch}`,
+    platform: "twitch",
+    channelUrl: `https://www.twitch.tv/${DEMO_STREAMER.twitch}`,
+    videoId: null,
     username: DEMO_STREAMER.twitch,
     alias: DEMO_STREAMER.alias,
     gameName: DEMO_STREAMER.gameName,

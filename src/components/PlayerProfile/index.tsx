@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import type { PlayerSnapshots } from "@/types/Snapshot"
 import LiveBadge from "./LiveBadge"
+import { PLATFORM_LABEL, resolveParticipantStream } from "@/lib/streams/streamUrl"
 import "./styles.css"
 import { useFavoritePlayers } from "@/hooks/useFavoritePlayers"
 import { buildOpggUrl } from "@/utils/OpGG"
@@ -247,6 +248,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
     matches.length > 0
       ? Math.round(avg(matches.map((m) => m.totalMinionsKilled)))
       : null
+  // Ciclo 8: canal de streaming (stream_url o, si falta, el usuario de Twitch heredado).
+  const streamChannel = data ? resolveParticipantStream(data.streamUrl, data.twitchUsername) : null
   const topPos =
     matches.length > 0 ? mode(matches.map((m) => m.teamPosition)) : ""
   const secPos =
@@ -348,9 +351,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
 
                 <div className="sg-prof-status-row">
                   <span className="sg-prof-online-dot">● Jugador activo</span>
-                  {data.twitchUsername && (
-                    <LiveBadge twitch={data.twitchUsername} />
-                  )}
+                  {streamChannel && <LiveBadge channel={streamChannel} />}
                 </div>
 
                 <p className="sg-prof-bio">
@@ -358,8 +359,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 </p>
 
                 <div className="sg-prof-chips">
-                  {data.twitchUsername && data.twitchUsername !== "RETIRADO" && (
-                    <span className="sg-prof-chip">Creador de contenido</span>
+                  {streamChannel && (
+                    <span className="sg-prof-chip" title={`Transmite en ${PLATFORM_LABEL[streamChannel.platform]}`}>Creador de contenido</span>
                   )}
                   <span className="sg-prof-chip">SoloQ</span>
                   <span className="sg-prof-chip">

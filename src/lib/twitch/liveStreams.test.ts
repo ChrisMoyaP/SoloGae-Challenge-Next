@@ -6,6 +6,7 @@ import {
 import type { LiveStream } from "@/types/TwitchLive"
 
 const s = (username: string, viewers: number, alias = username): LiveStream => ({
+  key: `twitch:${username}`, platform: "twitch", channelUrl: `https://www.twitch.tv/${username}`, videoId: null,
   username, alias, gameName: null, tagLine: null, thumbnailUrl: "", title: "", viewers, startedAt: null, avatarUrl: null,
 })
 
@@ -29,8 +30,8 @@ describe("RF-73 utilidades de streams", () => {
   it("ordena por espectadores y mantiene la selección mientras sigue en directo", () => {
     const list = orderStreams([s("bbbb", 10), s("aaaa", 50), s("cccc", 10)])
     expect(list.map((x) => x.username)).toEqual(["aaaa", "bbbb", "cccc"])
-    expect(resolveSelectedStream(list, "cccc")?.username).toBe("cccc")
-    expect(resolveSelectedStream(list, "ya_no_esta")?.username).toBe("aaaa")
+    expect(resolveSelectedStream(list, "twitch:cccc")?.username).toBe("cccc")
+    expect(resolveSelectedStream(list, "twitch:ya_no_esta")?.username).toBe("aaaa")
     expect(resolveSelectedStream([], "aaaa")).toBeNull()
   })
 

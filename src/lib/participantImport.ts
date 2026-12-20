@@ -5,6 +5,7 @@
  * cada fila, y detecta duplicados dentro del archivo y contra los participantes ya
  * registrados. Lo usan tanto la API de administración como la página de importación.
  */
+import { parseStreamUrl } from "@/lib/streams/streamUrl"
 import { parsePlatform, PLATFORMS, PLATFORM_IDS } from "@/constants/regions"
 import type {
   ExistingParticipantKey,
@@ -24,16 +25,15 @@ export const ALIAS_MAX_LENGTH = 40
 export const GAME_NAME_MIN = 3
 export const GAME_NAME_MAX = 16
 
-const TWITCH_USERNAME_RE = /^[a-zA-Z0-9_]{4,25}$/
 const TAG_LINE_RE = /^[\p{L}\p{N}]{3,5}$/u
 const CONTROL_CHARS_RE = /\p{C}/u
 
-export const TEMPLATE_HEADER = "riot_id,alias,region,twitch,cuenta_principal,estado"
+export const TEMPLATE_HEADER = "riot_id,alias,region,stream,cuenta_principal,estado"
 
 /** Plantilla descargable (mismo contenido que public/plantillas/participantes.csv). */
 export const IMPORT_TEMPLATE_CSV = [
   TEMPLATE_HEADER,
-  "EjemploUno#LAS1,Jugador Ejemplo Uno,LAS,canal_ejemplo_uno,si,activo",
+  "EjemploUno#LAS1,Jugador Ejemplo Uno,LAS,https://www.twitch.tv/canal_ejemplo_uno,si,activo",
   "EjemploDos#EUW,Jugador Ejemplo Dos,EUW,,no,activo",
   "",
 ].join("\n")
@@ -161,7 +161,7 @@ export type ImportColumn =
   | "tag_line"
   | "alias"
   | "region"
-  | "twitch"
+  | "stream"
   | "cuenta_principal"
   | "estado"
 
@@ -182,10 +182,21 @@ const HEADER_ALIASES: Record<string, ImportColumn> = {
   servidor: "region",
   server: "region",
   plataforma: "region",
-  twitch: "twitch",
-  twitch_username: "twitch",
-  usuario_twitch: "twitch",
-  canal_twitch: "twitch",
+  // Ciclo 8: un único enlace de streaming (Twitch, Kick o YouTube); la plataforma se deduce del enlace.
+  stream: "stream",
+  stream_url: "stream",
+  streaming: "stream",
+  enlace_stream: "stream",
+  enlace_streaming: "stream",
+  enlace_de_streaming: "stream",
+  enlace_de_stream: "stream",
+  link_stream: "stream",
+  canal_de_streaming: "stream",
+  // Encabezados anteriores (solo Twitch), aceptados por compatibilidad.
+  twitch: "stream",
+  twitch_username: "stream",
+  usuario_twitch: "stream",
+  canal_twitch: "stream",
   cuenta_principal: "cuenta_principal",
   principal: "cuenta_principal",
   estado: "estado",
@@ -279,22 +290,6 @@ export function splitRiotId(value: string): { gameName: string; tagLine: string 
   return { gameName: trimmed.slice(0, index).trim(), tagLine: trimmed.slice(index + 1).trim() }
 }
 
-/** Acepta "usuario", "@usuario" o "https://twitch.tv/usuario". null si está vacío. */
-export function normalizeTwitchInput(value: string): { username: string | null; error: string | null } {
-  let v = value.trim()
-  if (!v) return { username: null, error: null }
-  v = v.replace(/^(https?:\/\/)?(www\.|m\.)?twitch\.tv\//i, "")
-  v = v.replace(/^@/, "")
-  v = v.split(/[/?#]/)[0] ?? ""
-  if (!TWITCH_USERNAME_RE.test(v)) {
-    return {
-      username: null,
-      error: "Usuario de Twitch no válido: 4 a 25 caracteres (letras, números o guion bajo).",
-    }
-  }
-  return { username: v, error: null }
-}
-
 const ACTIVE_VALUES = new Set(["activo", "activa", "active", "true", "si", "s", "1", "yes", "y"])
 const INACTIVE_VALUES = new Set(["inactivo", "inactiva", "inactive", "false", "no", "n", "0"])
 
@@ -372,9 +367,10 @@ function buildRow(record: CsvRecord, headerLength: number, mapping: HeaderMappin
   const region = parsePlatform(regionInput)
   if (!region) errors.push({ field: "region", message: regionError(regionInput) })
 
-  // Twitch
-  const twitch = normalizeTwitchInput(cell(f, columns.twitch))
-  if (twitch.error) errors.push({ field: "twitch", message: twitch.error })
+  // Enlace de streaming (Ciclo 8): Twitch, Kick o YouTube; vacío = sin canal.
+  const stream = parseStreamUrl(cell(f, columns.stream))
+  if (!stream.ok) errors.push({ field: "stream", message: stream.error })
+  const channel = stream.ok ? stream.value : null
 
   // Estado
   const estado = parseActiveInput(cell(f, columns.estado))
@@ -395,7 +391,10 @@ function buildRow(record: CsvRecord, headerLength: number, mapping: HeaderMappin
     alias,
     region,
     regionInput,
-    twitchUsername: twitch.username,
+    streamUrl: channel?.url ?? null,
+    streamPlatform: channel?.platform ?? null,
+    // Compatibilidad: la columna histórica solo guarda canales de Twitch (se elimina en el ciclo 9).
+    twitchUsername: channel?.platform === "twitch" ? channel.channel : null,
     cuentaPrincipal,
     active: estado.active,
     puuid: null,
@@ -540,6 +539,6 @@ export function applyRiotVerification(
 export function canonicalImportPayload(rows: ImportRow[], verifyRiot: boolean): string {
   const valid = rows
     .filter((r) => r.status === "valid")
-    .map((r) => [r.line, r.gameName, r.tagLine, r.alias, r.region, r.twitchUsername, r.active, r.puuid])
-  return JSON.stringify({ v: 1, verifyRiot, rows: valid })
+    .map((r) => [r.line, r.gameName, r.tagLine, r.alias, r.region, r.streamUrl, r.active, r.puuid])
+  return JSON.stringify({ v: 2, verifyRiot, rows: valid })
 }

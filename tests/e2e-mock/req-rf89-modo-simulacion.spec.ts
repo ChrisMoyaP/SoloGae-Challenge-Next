@@ -109,14 +109,14 @@ test.describe("REQ-RF-89 modo simulación", () => {
   // confirmados (inscripción no retirada) hasta que se congela al inicio.
   test("Pozo: participantes confirmados y congelamiento", async ({ page, sim, evidence }) => {
     await sim.scenario("middle")
-    await open(page, "/stats")
+    await open(page, "/premios")
     const total = page.getByTestId("prize-pool-total")
     await expect(total).toBeVisible()
     const before = await total.textContent()
     const state = await (await page.request.get("/api/mock/state")).json()
     const victim = state.participants.find((p: { competitionStatus: string }) => p.competitionStatus === "active")
     await sim.admin({ action: "status", participantId: victim.id, value: "withdrawn" })
-    await open(page, "/stats")
+    await open(page, "/premios")
     await expect(total).not.toHaveText(before ?? "")
     await evidence("09-pozo-participantes-confirmados")
   })

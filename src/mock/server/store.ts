@@ -34,7 +34,8 @@ export interface MockState {
   frozen: boolean
   overlays: MockOverlay[]
   apiErrors: boolean
-  twitch: { mode: TwitchMode; count: number; ended: string[] }
+  /** `failPlatforms` (Ciclo 8): plataformas que fallan por separado (Twitch, Kick o YouTube). */
+  twitch: { mode: TwitchMode; count: number; ended: string[]; failPlatforms?: string[] }
   contact: { mode: ContactMockMode }
   /** Ciclo 7: falla de Riot y tope de solicitudes por ejecución (ingesta parcial / deadline). */
   jobs: { riotFault: RiotFault; requestBudget: number | null }
@@ -70,7 +71,26 @@ export function loadDataset(): MockDataset {
   // RF-101: en DEMO, Flyypy y sin streams ficticios. Si los JSON no se pueden leer, el error se
   // propaga (la ruta responde 500): nunca se recurre a otra fuente de datos.
   if (isDemoMode()) return applyDemoOverrides(readDataset())
-  return readDataset()
+  return withStreamPlatforms(readDataset())
+}
+
+const PLATFORM_CYCLE = ["twitch", "kick", "youtube"] as const
+
+/**
+ * Ciclo 8 — Transmisiones ficticias de las tres plataformas (Twitch, Kick, YouTube, alternadas). Cada
+ * participante con stream recibe su `streamUrl` canónico; los de Kick y YouTube no tienen Twitch.
+ */
+export function withStreamPlatforms(data: MockDataset): MockDataset {
+  data.streams.forEach((s, i) => {
+    const platform = s.platform ?? PLATFORM_CYCLE[i % PLATFORM_CYCLE.length]
+    s.platform = platform
+    const p = data.participants.find((x) => x.id === s.participantId)
+    if (!p) return
+    const ch = s.twitchUsername.toLowerCase()
+    p.streamUrl = platform === "twitch" ? `https://www.twitch.tv/${ch}` : platform === "kick" ? `https://kick.com/${ch}` : `https://www.youtube.com/@${ch}`
+    if (platform !== "twitch") p.twitchUsername = null
+  })
+  return data
 }
 
 function readDataset(): MockDataset {
@@ -266,14 +286,14 @@ export function addSanction(id: string, kind: MockSanction["kind"], reason: stri
 
 /** Inserción del importador (ON CONFLICT DO NOTHING sobre Riot ID sin mayúsculas). */
 export function insertImportedParticipant(row: {
-  gameName: string; tagLine: string; alias: string; twitchUsername: string | null; active: boolean; region: string; puuid: string | null
+  gameName: string; tagLine: string; alias: string; twitchUsername: string | null; streamUrl?: string | null; active: boolean; region: string; puuid: string | null
 }): string | null {
   const w = world()
   const key = `${row.gameName.toLowerCase()}#${row.tagLine.toLowerCase()}`
   if (w.participants.some((p) => `${p.gameName.toLowerCase()}#${p.tagLine.toLowerCase()}` === key)) return null
   const id = `00000000-0000-4000-9000-${String(w.participants.length + 1).padStart(12, "0")}`
   w.participants.push({
-    id, gameName: row.gameName, tagLine: row.tagLine, alias: row.alias, twitchUsername: row.twitchUsername,
+    id, gameName: row.gameName, tagLine: row.tagLine, alias: row.alias, twitchUsername: row.twitchUsername, streamUrl: row.streamUrl ?? null,
     active: row.active, region: row.region, puuid: row.puuid ?? `sim-puuid-import-${id.slice(-6)}`,
     competitionStatus: "active", prizeEligible: true, createdAt: new Date(simNow(w)).toISOString(),
     startRank: null, seasonRecord: { wins: 0, losses: 0 }, mainRole: "MIDDLE", mainChampion: null,

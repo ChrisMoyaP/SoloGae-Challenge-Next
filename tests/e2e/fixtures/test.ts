@@ -44,7 +44,7 @@ type Fixtures = {
 function requirementId(testInfo: TestInfo): string {
   // "REQ-003" → "REQ-003"; "REQ-RF-09" → "RF-09" (el primero que aparezca en el título).
   // Ciclo 6: también "REQ-RF-C6-14" → "RF-C6-14".
-  const match = testInfo.titlePath.join(" ").match(/\bREQ-(RF-(?:C\d+-)?\d+|\d{3,})\b/)
+  const match = testInfo.titlePath.join(" ").match(/\bREQ-(RF-(?:C\d+-|MS-)?\d+|\d{3,})\b/)
   if (!match) return "infra"
   return match[1].startsWith("RF-") ? match[1] : match[0]
 }

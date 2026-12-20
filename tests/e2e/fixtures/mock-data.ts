@@ -210,6 +210,10 @@ export function liveStreamsMock(n: number): TwitchLiveResponse {
   const streamers: LiveStream[] = Array.from({ length: n }, (_, i) => {
     const s = SEEDS[i % SEEDS.length]
     return {
+      key: `twitch:mock_canal_${i + 1}`,
+      platform: "twitch",
+      channelUrl: `https://www.twitch.tv/mock_canal_${i + 1}`,
+      videoId: null,
       username: `mock_canal_${i + 1}`,
       alias: i < SEEDS.length ? s.alias : `${s.alias} ${i + 1}`,
       gameName: s.alias,

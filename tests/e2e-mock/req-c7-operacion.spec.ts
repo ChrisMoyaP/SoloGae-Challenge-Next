@@ -101,7 +101,7 @@ test.describe("REQ-RF-C7-08 operación automática (simulación)", () => {
   })
 
   test("pozo: calculado → congelado; un retiro posterior no lo cambia", async ({ page, sim, evidence }) => {
-    await open(page, "/stats")
+    await open(page, "/premios")
     await expect(page.getByTestId("prize-pool-basis")).toHaveAttribute("data-basis", "calculated")
     const panel = await openPanel(page)
     const poolSection = panel.getByTestId("mock-pool")
@@ -109,7 +109,7 @@ test.describe("REQ-RF-C7-08 operación automática (simulación)", () => {
     await expect(poolSection.getByTestId("mock-pool-status")).toContainText("Pozo sin congelar")
     await poolSection.getByRole("button", { name: "Congelar pozo" }).click()
     await expect(poolSection.getByTestId("mock-pool-status")).toContainText("Pozo congelado")
-    await open(page, "/stats")
+    await open(page, "/premios")
     await expect(page.getByTestId("prize-pool-basis")).toHaveAttribute("data-basis", "frozen")
     const total = await page.getByTestId("prize-pool-total").textContent()
     await evidence("05-pozo-congelado")
@@ -117,7 +117,7 @@ test.describe("REQ-RF-C7-08 operación automática (simulación)", () => {
     const state = (await (await page.request.get("/api/mock/state")).json()) as OpsState
     const victim = state.participants.find((p) => p.competitionStatus === "active")!
     await sim.admin({ action: "status", participantId: victim.id, value: "withdrawn" })
-    await open(page, "/stats")
+    await open(page, "/premios")
     await expect(page.getByTestId("prize-pool-total")).toHaveText(total ?? "")
     await open(page, "/")
     await expect(page.locator(".sg-summary-meta").getByText(/Pozo congelado:/)).toBeVisible()

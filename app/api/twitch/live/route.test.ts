@@ -107,3 +107,76 @@ describe("GET /api/twitch/live (RF-73)", () => {
     expect((await (await GET()).json()).status).toBe("error")
   })
 })
+
+describe("REQ-RF-MS-09 GET /api/twitch/live con Twitch, Kick y YouTube", () => {
+  const mixed = [
+    { alias: "Tw", game_name: "tw", tag_line: "T", twitch_username: "canal_tw", stream_url: "https://www.twitch.tv/canal_tw", competition_status: "active" },
+    { alias: "Ki", game_name: "ki", tag_line: "T", twitch_username: null, stream_url: "https://kick.com/canal-ki", competition_status: "active" },
+    { alias: "Yt", game_name: "yt", tag_line: "T", twitch_username: null, stream_url: "https://www.youtube.com/@canal.yt", competition_status: "active" },
+    { alias: "Retirado", game_name: "re", tag_line: "T", twitch_username: null, stream_url: "https://kick.com/retirada", competition_status: "withdrawn" },
+    { alias: "Viejo", game_name: "vi", tag_line: "T", twitch_username: "canal_viejo", competition_status: "active" },
+  ]
+  const handler = (fail: string | null): Handler => (url) => {
+    if (fail && url.hostname.includes(fail)) return json({ error: "x" }, 503)
+    if (url.hostname === "id.twitch.tv" || url.hostname === "id.kick.com") return json({ access_token: "tok", expires_in: 3600 })
+    if (url.pathname === "/helix/streams") return json({ data: [{ user_login: "canal_tw", title: "Tw", viewer_count: 10, started_at: "2026-11-29T20:00:00Z", thumbnail_url: "https://x/{width}x{height}.jpg" }] })
+    if (url.pathname === "/helix/users") return json({ data: [] })
+    if (url.pathname === "/public/v1/channels") return json({ data: [{ slug: "canal-ki", broadcaster_user_id: 7, stream_title: "Ki", stream: { is_live: true, viewer_count: 30 } }] })
+    if (url.pathname === "/public/v1/users") return json({ data: [] })
+    if (url.pathname.endsWith("/channels")) return json({ items: [{ contentDetails: { relatedPlaylists: { uploads: "UU1" } }, snippet: {} }] })
+    if (url.pathname.endsWith("/playlistItems")) return json({ items: [{ contentDetails: { videoId: "vid1" } }] })
+    if (url.pathname.endsWith("/videos")) return json({ items: [{ id: "vid1", snippet: { title: "Yt", liveBroadcastContent: "live" }, liveStreamingDetails: { concurrentViewers: "20" } }] })
+    return json({}, 404)
+  }
+
+  beforeEach(() => {
+    vi.resetModules()
+    sqlMock.mockReset()
+    for (const [k, v] of Object.entries({ TWITCH_CLIENT_ID: "a", TWITCH_CLIENT_SECRET: "b", KICK_CLIENT_ID: "c", KICK_CLIENT_SECRET: "d", YOUTUBE_API_KEY: "e" })) vi.stubEnv(k, v)
+    vi.spyOn(console, "error").mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("una sola lista mezclada y ordenada; sin consultar a los retirados ni usar search.list de YouTube", async () => {
+    sqlMock.mockResolvedValue(mixed)
+    const spy = stubFetch(handler(null))
+    const { GET } = await import("./route")
+    const body = await (await GET()).json()
+    expect(body.status).toBe("ok")
+    expect(body.platforms).toEqual({ twitch: "ok", kick: "ok", youtube: "ok" })
+    expect(body.streamers.map((s: { key: string; viewers: number }) => [s.key, s.viewers])).toEqual([["kick:canal-ki", 30], ["youtube:@canal.yt", 20], ["twitch:canal_tw", 10]])
+    expect(body.streamers.find((s: { platform: string }) => s.platform === "youtube")).toMatchObject({ videoId: "vid1", channelUrl: "https://www.youtube.com/@canal.yt" })
+    const urls = spy.mock.calls.map(([u]) => String(u))
+    expect(urls.some((u) => u.includes("retirada"))).toBe(false)
+    expect(urls.some((u) => u.includes("/search"))).toBe(false)
+    // El usuario de Twitch heredado (sin stream_url) se consulta en el mismo lote de Helix.
+    expect(urls.filter((u) => u.includes("/helix/streams"))).toHaveLength(1)
+    expect(urls.find((u) => u.includes("/helix/streams"))).toContain("user_login=canal_viejo")
+  })
+
+  it("el fallo de una plataforma no oculta las demás", async () => {
+    sqlMock.mockResolvedValue(mixed)
+    stubFetch(handler("kick"))
+    const { GET } = await import("./route")
+    const res = await GET()
+    const body = await res.json()
+    expect(body.status).toBe("ok")
+    expect(body.platforms).toEqual({ twitch: "ok", kick: "error", youtube: "ok" })
+    expect(body.streamers.map((s: { platform: string }) => s.platform).sort()).toEqual(["twitch", "youtube"])
+    expect(res.headers.get("Cache-Control")).toBe("no-store")
+  })
+
+  it("plataforma sin credenciales → unconfigured, sin llamarla", async () => {
+    vi.stubEnv("YOUTUBE_API_KEY", "")
+    sqlMock.mockResolvedValue(mixed)
+    const spy = stubFetch(handler(null))
+    const { GET } = await import("./route")
+    const body = await (await GET()).json()
+    expect(body.platforms.youtube).toBe("unconfigured")
+    expect(spy.mock.calls.some(([u]) => String(u).includes("googleapis"))).toBe(false)
+  })
+})

@@ -36,12 +36,13 @@ const TOC: readonly LegalTocItem[] = [
   { id: "categorias", title: "6. Categorías de premios" },
   { id: "asignacion", title: "7. Asignación de premios" },
   { id: "conducta", title: "8. Conducta competitiva" },
-  { id: "sanciones", title: "9. Sanciones generales" },
-  { id: "duoq", title: "10. Prohibición de DuoQ" },
-  { id: "suspensiones", title: "11. Efecto de las suspensiones" },
-  { id: "abandonos", title: "12. Abandonos y descalificaciones" },
-  { id: "consultas", title: "13. Consultas" },
-  { id: "aceptacion", title: "14. Aceptación y situaciones excepcionales" },
+  { id: "juego-limpio", title: "9. Verificación de identidad competitiva y juego limpio" },
+  { id: "sanciones", title: "10. Sanciones generales" },
+  { id: "duoq", title: "11. Prohibición de DuoQ" },
+  { id: "suspensiones", title: "12. Efecto de las suspensiones" },
+  { id: "abandonos", title: "13. Abandonos y descalificaciones" },
+  { id: "consultas", title: "14. Consultas" },
+  { id: "aceptacion", title: "15. Aceptación y situaciones excepcionales" },
   { id: "descarga", title: "Descargar el reglamento (PDF)" },
 ]
 
@@ -178,7 +179,7 @@ export default function RulesPage() {
           <li>El día de cada partida se determina por su hora de inicio en Chile.</li>
           <li>
             No cuentan para ninguna categoría ni total del torneo las partidas que comienzan durante una{" "}
-            <strong>suspensión</strong> (ver la sección 11).
+            <strong>suspensión</strong> (ver la sección 12).
           </li>
         </ul>
 
@@ -421,7 +422,7 @@ export default function RulesPage() {
           </li>
           <li>Manipulación de resultados.</li>
           <li>Coordinar derrotas o victorias con otras personas.</li>
-          <li>Jugar DuoQ con la cuenta inscrita durante el torneo (ver la sección 10).</li>
+          <li>Jugar DuoQ con la cuenta inscrita durante el torneo (ver la sección 11).</li>
           <li>Trolear deliberadamente.</li>
           <li>Abandonar partidas deliberadamente.</li>
           <li>Sabotear intencionalmente el rendimiento del equipo.</li>
@@ -437,7 +438,33 @@ export default function RulesPage() {
 
       </LegalSection>
 
-      <LegalSection id="sanciones" title="9. Sanciones generales">
+      {/* Ciclo 8: prevención del eloboosting. Gestión manual en Discord; sin sanciones nuevas ni registros automáticos. */}
+      <LegalSection id="juego-limpio" title="9. Verificación de identidad competitiva y juego limpio">
+        <p>
+          SoloGae es un torneo basado en la confianza, la honestidad y el respeto entre sus participantes. Cada jugador deberá disputar personalmente sus partidas en la cuenta registrada, quedando prohibido permitir que terceros jueguen en su nombre.
+        </p>
+        <p>
+          Con el objetivo de prevenir el eloboosting, evitar malos entendidos y garantizar una buena experiencia competitiva, los participantes deberán cumplir con alguna de las siguientes modalidades, en orden de preferencia:
+        </p>
+        <ol>
+          <li>
+            <strong>Transmisión pública:</strong> transmitir sus partidas a través del canal de Twitch, Kick o YouTube registrado en el torneo.
+          </li>
+          <li>
+            <strong>Transmisión mediante Discord:</strong> si no puede transmitir públicamente, podrá conectarse al servidor de Discord que proporcionará la organización y compartir allí sus partidas.
+          </li>
+          <li>
+            <strong>Registro de actividad:</strong> si su equipo no permite jugar y transmitir simultáneamente, deberá realizar un check-in antes de comenzar su sesión de juego y un check-out al finalizarla, utilizando el canal de Discord habilitado para este propósito.
+          </li>
+        </ol>
+        <p>El check-in y el check-out se realizan por sesión de juego, no por cada partida. La organización proporcionará posteriormente el servidor y los canales de Discord.</p>
+        <p>Estas medidas buscan fomentar la transparencia y prevenir irregularidades, entendiendo las distintas posibilidades técnicas de cada participante.</p>
+        <p>
+          Confiamos en la buena fe de todos los jugadores y esperamos que nadie aproveche estas facilidades para obtener ventajas indebidas. Nuestro objetivo es disfrutar de una competencia sana, justa y entretenida.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="sanciones" title="10. Sanciones generales">
         <p>La organización evalúa cada caso. Para el flameo se aplica un sistema progresivo; el DuoQ tiene una sanción fija:</p>
         <div className="sg-legal-table-wrap">
           <table className="sg-legal-table">
@@ -456,7 +483,7 @@ export default function RulesPage() {
         <p>No se aplican sanciones automáticas basadas únicamente en estadísticas o en coincidencias de partidas.</p>
       </LegalSection>
 
-      <LegalSection id="duoq" title="10. Prohibición de DuoQ durante el torneo">
+      <LegalSection id="duoq" title="11. Prohibición de DuoQ durante el torneo">
         <p>La cuenta inscrita debe competir de forma individual durante todo el periodo oficial del torneo.</p>
         <ul>
           <li>
@@ -489,7 +516,7 @@ export default function RulesPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="suspensiones" title="11. Efecto de las suspensiones">
+      <LegalSection id="suspensiones" title="12. Efecto de las suspensiones">
         <ul>
           <li>
             Las partidas que comienzan durante una suspensión no cuentan para ninguna categoría, total ni requisito del
@@ -501,7 +528,7 @@ export default function RulesPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="abandonos" title="12. Abandonos y descalificaciones">
+      <LegalSection id="abandonos" title="13. Abandonos y descalificaciones">
         <ul>
           <li>
             Quien abandona formalmente, es descalificado o pierde el derecho a premios no puede ganar las categorías con
@@ -512,7 +539,7 @@ export default function RulesPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="consultas" title="13. Consultas">
+      <LegalSection id="consultas" title="14. Consultas">
         <p>
           Si tienes dudas sobre el reglamento, escríbenos mediante el{" "}
           <Link href={`${LEGAL_ROUTES.contact}?motivo=reglamento`}>formulario de contacto</Link>, el medio oficial
@@ -524,7 +551,7 @@ export default function RulesPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="aceptacion" title="14. Aceptación y situaciones excepcionales">
+      <LegalSection id="aceptacion" title="15. Aceptación y situaciones excepcionales">
         <ul>
           <li>La inscripción implica aceptar íntegramente este reglamento.</li>
           <li>

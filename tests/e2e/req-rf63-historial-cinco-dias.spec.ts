@@ -51,6 +51,17 @@ test.describe("REQ-RF-63 histórico de 5 días con sincronización tardía", () 
     await expect(activity.locator('[data-status="none"]')).toHaveCount(2) // 23 y 26 (27 tiene 1 → parcial)
     await expect(activity.locator('[data-status="partial"]')).toHaveCount(1)
     await activity.scrollIntoViewIfNeeded()
+    // Ciclo 8: el calendario ocupa todo el ancho de su sección; 7 columnas iguales alineadas con los días.
+    const cal = (await activity.locator(".ta-calendar").boundingBox())!
+    const section = (await activity.locator("section").first().boundingBox())!
+    expect(Math.abs(cal.width - section.width)).toBeLessThanOrEqual(2)
+    const heads = await activity.locator(".ta-weekdays span").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, w: r.width } }))
+    const cells = await activity.locator(".ta-calendar > li").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, w: r.width, h: r.height } }))
+    cells.forEach((c, i) => {
+      expect(Math.abs(c.x - heads[i % 7].x)).toBeLessThanOrEqual(1) // misma columna que su día
+      expect(Math.abs(c.w - heads[0].w)).toBeLessThanOrEqual(1) // columnas iguales
+      expect(c.h).toBeLessThan(c.w + 1) // rectangulares (no más altas que anchas)
+    })
     await evidence("perfil-actividad-calendario")
     expect(relevantErrors(errorLog)).toEqual([])
   })
