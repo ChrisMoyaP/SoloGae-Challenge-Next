@@ -154,3 +154,48 @@ describe("REQ-RF-MS-12 selección y actualización dinámica", () => {
     expect(reconcileSelection(["twitch:a"], "twitch:a", [])).toEqual({ selected: [], primary: null })
   })
 })
+
+describe("OBS-03 — cuadrícula que prioriza el ancho (2, 3 y 4 transmisiones)", () => {
+  // Escenario típico con el panel de selección: ~1100 px de ancho y ~700 px de alto.
+  const STAGE = { width: 1100, height: 700 }
+  const rowsOf = (p: LayoutPlan) => {
+    const m = new Map<number, TileRect[]>()
+    for (const t of Object.values(p.tiles)) m.set(Math.round(t.y), [...(m.get(Math.round(t.y)) ?? []), t])
+    return [...m.values()]
+  }
+  it("2 transmisiones: lado a lado (antes quedaban apiladas en una columna)", () => {
+    for (const box of [STAGE, DESK]) {
+      const p = planLayout(keys(2), null, "grid", box)
+      sane(p, box)
+      const rows = rowsOf(p)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toHaveLength(2)
+      const total = rows[0].reduce((a, t) => a + t.w, 0) + GAP
+      expect(near(total, box.width)).toBe(true) // usa todo el ancho
+    }
+  })
+  it("3 transmisiones: 2 + 1 centrado; 4: 2×2; todos del mismo tamaño", () => {
+    const p3 = planLayout(keys(3), null, "grid", STAGE)
+    const r3 = rowsOf(p3)
+    expect(r3.map((r) => r.length)).toEqual([2, 1])
+    expect(near(cx(r3[1][0]), STAGE.width / 2)).toBe(true)
+    const p4 = planLayout(keys(4), null, "grid", STAGE)
+    expect(rowsOf(p4).map((r) => r.length)).toEqual([2, 2])
+    const ws = Object.values(p4.tiles).map((t) => t.w)
+    expect(Math.max(...ws) - Math.min(...ws)).toBeLessThan(0.5)
+    sane(p3, STAGE)
+    sane(p4, STAGE)
+  })
+  it("sin ancho para dos reproductores de 534 px: una columna (vertical); móvil: una columna", () => {
+    const tight = { width: 900, height: 700 }
+    expect(rowsOf(planLayout(keys(2), null, "grid", tight))).toHaveLength(2)
+    const phone = planLayout(keys(3), null, "grid", PHONE, { narrow: true })
+    expect(rowsOf(phone)).toHaveLength(3)
+  })
+  it("nunca baja del mínimo oficial de ancho en escritorio", () => {
+    for (let n = 2; n <= 9; n++) for (const w of [1100, 1400, 1920]) {
+      const p = planLayout(keys(Math.min(n, 6)), null, "grid", { width: w, height: 700 })
+      for (const t of Object.values(p.tiles)) expect(t.w).toBeGreaterThanOrEqual(MIN_TILE_WIDTH - 0.5)
+    }
+  })
+})

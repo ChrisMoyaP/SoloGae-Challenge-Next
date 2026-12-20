@@ -258,6 +258,27 @@ test.describe("REQ-RF-MS-01 Multistream", () => {
     await expect(page.getByRole("button", { name: /audio de Directo 2/ })).toHaveCount(0)
   })
 
+  test("OBS-03: dos transmisiones en cuadrícula quedan lado a lado en escritorio y apiladas en móvil", async ({ page, mockApi, evidence }) => {
+    const desktop = test.info().project.name === "desktop"
+    mockApi("/api/twitch/live", live(2))
+    await stubPlayers(page)
+    await page.goto("/multistream")
+    await expect(cells(page)).toHaveCount(2)
+    await page.getByTestId("ms-layout-grid").click()
+    await expect(root(page)).toHaveAttribute("data-layout", "grid")
+    const [a, b] = await frameBoxes(page, ["twitch:canal_ms_1", "kick:canal_ms_2"])
+    expect(near(a.width, b.width)).toBe(true)
+    if (desktop) {
+      expect(near(a.y, b.y)).toBe(true) // misma fila
+      const stage = (await page.locator(".ms-stage").boundingBox())!
+      expect(b.x + b.width - a.x).toBeGreaterThan(stage.width - 20) // ocupan todo el ancho
+    } else {
+      expect(b.y).toBeGreaterThan(a.y + a.height - 1) // móvil: uno bajo el otro
+    }
+    await noOverflow(page)
+    await evidence("multistream-2-cuadricula")
+  })
+
   test("tres transmisiones: cuadrícula 2 + 1 centrada, lateral agrupado arriba y franja inferior centrada", async ({ page, mockApi, evidence }) => {
     const desktop = test.info().project.name === "desktop"
     mockApi("/api/twitch/live", live(3))

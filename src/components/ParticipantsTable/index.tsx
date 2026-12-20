@@ -16,6 +16,8 @@ const RowDetail = dynamic(() => import("./RowDetail"), {
 import "./styles.css"
 import { Fragment, useEffect, useMemo } from "react"
 import FallbackImage from "@/components/FallbackImage"
+import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
+import StreamCell from "./StreamCell"
 import { leaderboardAdminFlags, prizeIneligibilityReason } from "@/lib/eligibility"
 import { useRankingUiStore, type SortKey } from "@/stores/useRankingUiStore"
 import { PLATFORMS, platformLabel, resolvePlatform as resolvePlatformSafe } from "@/constants/regions"
@@ -58,6 +60,8 @@ const ParticipantsTable = ({
     setSort, setSearch, setTierFilter, setRegionFilter, setRoleFilter, setOnlyFavorites, setOnlyInGame, setExpandedKey,
   } = useRankingUiStore()
   const { favorites, toggleFavorite } = useFavoritePlayers()
+  // OBS-02: estado «En directo» desde la consulta compartida (misma caché que Inicio, Perfil y Multistream).
+  const liveStreams = useTwitchLiveQuery()
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -322,7 +326,7 @@ const ParticipantsTable = ({
                 Tendencia{renderArrow("lpToday")}
               </th>
               <th>Racha</th>
-              <th>Twitch</th>
+              <th>Directos</th>
               <th>Enlaces</th>
             </tr>
           </thead>
@@ -533,20 +537,11 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="Twitch">
+                      <td data-label="Directos">
                         {item.base.twitch === "RETIRADO" ? (
                           <span className="status-retired">RETIRADO</span>
-                        ) : item.base.twitch ? (
-                          <a
-                            href={`https://twitch.tv/${item.base.twitch}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className={`twitch-pill ${item.online ? "online" : "offline"}`}
-                          >
-                            <span className="twitch-dot" />
-                            {item.online ? "En vivo" : "Desconectado"}
-                          </a>
+                        ) : item.base.stream ? (
+                          <StreamCell channel={item.base.stream} live={liveStreams.data} />
                         ) : (
                           <span style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
                             —

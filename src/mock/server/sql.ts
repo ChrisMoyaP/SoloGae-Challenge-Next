@@ -312,8 +312,8 @@ const HANDLERS: Handler[] = [
   // ── Participantes.
   {
     name: "leaderboard-participantes",
-    test: has(`COALESCE(to_jsonb(participants) ->> 'twitch_username', substring(to_jsonb(participants) ->> 'stream_url' from '^https://www\\.twitch\\.tv/([a-z0-9_]+)$'), '') AS twitch, puuid, to_jsonb(participants) ->> 'region' AS region, to_jsonb(participants) ->> 'competition_status' AS competition_status, to_jsonb(participants) ->> 'prize_eligible' AS prize_eligible FROM participants WHERE active = true`),
-    run: (w) => activeParticipants(w).map((p) => ({ id: p.id, gameName: p.gameName, tagLine: p.tagLine, alias: p.alias, twitch: p.twitchUsername ?? "", puuid: p.puuid, region: p.region, competition_status: p.competitionStatus, prize_eligible: p.prizeEligible ? "true" : "false" })),
+    test: has(`COALESCE(to_jsonb(participants) ->> 'twitch_username', substring(to_jsonb(participants) ->> 'stream_url' from '^https://www\\.twitch\\.tv/([a-z0-9_]+)$'), '') AS twitch, puuid, to_jsonb(participants) ->> 'region' AS region, to_jsonb(participants) ->> 'competition_status' AS competition_status, to_jsonb(participants) ->> 'prize_eligible' AS prize_eligible, to_jsonb(participants) ->> 'stream_url' AS stream_url FROM participants WHERE active = true`),
+    run: (w) => activeParticipants(w).map((p) => ({ id: p.id, gameName: p.gameName, tagLine: p.tagLine, alias: p.alias, twitch: p.twitchUsername ?? "", puuid: p.puuid, region: p.region, competition_status: p.competitionStatus, prize_eligible: p.prizeEligible ? "true" : "false", stream_url: p.streamUrl ?? null })),
   },
   {
     name: "participantes",
