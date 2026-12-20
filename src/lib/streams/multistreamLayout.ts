@@ -77,18 +77,23 @@ function placeRows(keys: string[], cols: number, w: number, width: number, top: 
   return rows === 0 ? 0 : rows * h + (rows - 1) * gap
 }
 
-/** Columnas de la cuadrícula que dan el reproductor más grande dentro del espacio disponible. */
+/** OBS-03: columnas preferidas de la cuadrícula: 2 → 2; 3–4 → 2 (2+1 centrado, 2×2); 5–9 → 3. */
+export function preferredGridColumns(n: number): number {
+  return n <= 2 ? Math.max(1, n) : Math.ceil(Math.sqrt(n))
+}
+
+/**
+ * Columnas y ancho de la cuadrícula. OBS-03 (ciclo 9): prioriza el ANCHO disponible. Antes se elegía el
+ * reproductor más grande que cupiera en el alto de la ventana, y con 2 transmisiones en un escenario de
+ * ~1100 px una columna (limitada por el alto, ~613 px) "ganaba" a dos (~545 px): quedaban apiladas con los
+ * costados vacíos. Ahora se usan las columnas preferidas y solo se reducen si el reproductor quedaría bajo
+ * el mínimo oficial; el escenario crece hacia abajo (desplazamiento vertical), nunca hacia los lados.
+ */
 export function bestGrid(n: number, box: LayoutBox, gap: number, minWidth: number): { cols: number; w: number } {
-  let best = { cols: 1, w: 0 }
-  for (let c = 1; c <= n; c++) {
-    const rows = Math.ceil(n / c)
-    const w = Math.min((box.width - (c - 1) * gap) / c, ((box.height - (rows - 1) * gap) / rows) * RATIO)
-    if (w > best.w + 0.5) best = { cols: c, w }
-  }
-  if (best.w >= minWidth) return best
-  // No cabe en el alto con el mínimo: tantas columnas como permita el ancho; el escenario crece hacia abajo.
-  const cols = Math.max(1, Math.min(n, Math.floor((box.width + gap) / (minWidth + gap))))
-  return { cols, w: Math.min((box.width - (cols - 1) * gap) / cols, Math.max(minWidth, best.w)) }
+  const widthFor = (c: number) => (box.width - (c - 1) * gap) / c
+  let cols = Math.min(n, preferredGridColumns(n))
+  while (cols > 1 && widthFor(cols) < minWidth) cols--
+  return { cols, w: Math.max(0, widthFor(cols)) }
 }
 
 /**

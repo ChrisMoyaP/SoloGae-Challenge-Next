@@ -1,4 +1,5 @@
 import type { PublicRiotPlayer } from "./RiotPlayer"
+import type { StreamChannel } from "@/lib/streams/streamUrl"
 
 export type ParticipantRow = {
   base: {
@@ -12,9 +13,12 @@ export type ParticipantRow = {
     competitionStatus?: string
     /** Derecho a premios (RF-71/RF-92). Ausente antes de la migración → true. */
     prizeEligible?: boolean
+    /** OBS-01: canal de directos (Twitch, Kick o YouTube); null sin canal. Ausente en datos antiguos. */
+    stream?: StreamChannel | null
   }
   /** RF-109: sin PUUID. */
   data: PublicRiotPlayer
+  /** Obsoleto: el estado «En directo» sale de la consulta compartida /api/twitch/live (OBS-02). */
   online: boolean
   lpToday: number | null
   role: string | null

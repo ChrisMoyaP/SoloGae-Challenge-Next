@@ -1,4 +1,5 @@
 import sql from "@/lib/db"
+import { resolveParticipantStream } from "@/lib/streams/streamUrl"
 import { mapWithConcurrency } from "@/lib/serverCache"
 import { getStoredActiveGame, getStoredSoloQ } from "@/lib/liveStatus"
 import { resolvePlatform } from "@/constants/regions"
@@ -53,6 +54,7 @@ interface ParticipantDBRow {
   region: string | null
   competition_status: string | null
   prize_eligible: string | null
+  stream_url?: string | null
 }
 
 interface TodayRow {
@@ -110,7 +112,8 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
         puuid,
         to_jsonb(participants) ->> 'region' AS region,
         to_jsonb(participants) ->> 'competition_status' AS competition_status,
-        to_jsonb(participants) ->> 'prize_eligible' AS prize_eligible
+        to_jsonb(participants) ->> 'prize_eligible' AS prize_eligible,
+        to_jsonb(participants) ->> 'stream_url' AS stream_url
       FROM participants
       WHERE active = true
       ORDER BY created_at ASC
@@ -258,6 +261,7 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
           region: platform,
           competitionStatus: p.competition_status ?? "active",
           prizeEligible: p.prize_eligible !== "false",
+          stream: resolveParticipantStream(p.stream_url, p.twitch),
         },
         // RF-109: sin PUUID (dato técnico interno, no lo usa el frontend).
         data: {

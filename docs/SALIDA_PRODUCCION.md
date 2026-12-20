@@ -396,6 +396,18 @@ administración). El Worker **sologae-scheduler** (modo adaptativo) llama a `/ap
 protección de Vercel y las rutas siguen exigiendo su propio Bearer. Período de prueba: 13-dic-2026 → 14-ene-2027;
 al terminar, los trabajos quedan en `skipped` solos. `main` (producción) y `sologae-demo` no cambian.
 
+### 13.1.1 Estado (20-dic-2026)
+- **URL:** https://sologae-preprod.vercel.app (Vercel Authentication, *All Deployments*; sin sesión, todas las
+  páginas y APIs redirigen al inicio de sesión de Vercel). Commit desplegado: `1d8fd69` (desarrollo, PR #18).
+- Variables (solo Production): `DATABASE_URL` (rol `sologae_app`), `RIOT_API_KEY`, `SCHEDULER_SECRET`,
+  `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` (secretas) y `NEXT_PUBLIC_EVENT_START/END/NAME`,
+  `NEXT_PUBLIC_SOLOGAE_REVIEW`. Cron Jobs de Vercel desactivados; solo se compila `desarrollo`.
+- Rol `sologae_app` en revision-real: SELECT/INSERT/UPDATE/DELETE; sin DDL, sin `neon_superuser`.
+- Worker: versión `66416717`, cron `*/2 * * * *`, secretos `SCHEDULER_SECRET` y `VERCEL_BYPASS_SECRET`. Cloudflare
+  tardó ~8 min en activar el cron nuevo (primer disparo efectivo 17:00).
+- Latencia real con Cloudflare: partida de Diego terminada 17:25:58, guardada 17:26:50 (0,9 min) con el LP actualizado en el mismo ciclo y visible en la web a las 17:27:07 (~1,2 min tras el fin).
+- Secretos de operación local en `.env.revision.local` (`PREPROD_SCHEDULER_SECRET`, `PREPROD_BYPASS_SECRET`).
+
 ### 13.2 Transición desde la ingesta local
 1. Configurar Vercel y comprobar la protección **antes** de cargar credenciales.
 2. Detener `node scripts/review-local.mjs auto` (y el sitio local `start`, si ya no se usa).
