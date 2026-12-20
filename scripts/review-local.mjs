@@ -162,6 +162,70 @@ async function auto() {
   }
 }
 
+/**
+ * `status [horas]`: monitoreo de solo lectura de revision-real (la base que usan la revisión local y
+ * sologae-preprod). Reutiliza el registro de trabajos (scheduled_job_runs) y el consumo de Neon.
+ */
+async function status() {
+  const hours = Math.max(1, Math.min(720, Number(process.argv[3]) || 24))
+  const { sql } = await verifiedDb()
+  const since = new Date(Date.now() - hours * 3600_000).toISOString()
+  const fmt = (d) => (d ? new Date(d).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : "—")
+  console.log(`\n== Trabajos (últimas ${hours} h, hora de Chile) ==`)
+  const jobs = await sql`
+    SELECT job,
+      max(finished_at) FILTER (WHERE status = 'success') AS last_ok,
+      count(*)::int AS total,
+      count(*) FILTER (WHERE status = 'success')::int AS ok,
+      count(*) FILTER (WHERE status = 'incomplete')::int AS incomplete,
+      count(*) FILTER (WHERE status = 'failed')::int AS failed,
+      count(*) FILTER (WHERE status = 'running' AND lease_until < now())::int AS stuck,
+      COALESCE(sum((summary->'riot'->>'requests')::int), 0)::int AS riot,
+      COALESCE(sum((summary->'riot'->>'retries429')::int), 0)::int AS r429,
+      COALESCE(sum((summary->'riot'->>'budgetWaits')::int), 0)::int AS waits,
+      round(avg(extract(epoch FROM finished_at - started_at))::numeric, 1) AS avg_s,
+      round(max(extract(epoch FROM finished_at - started_at))::numeric, 1) AS max_s,
+      count(*) FILTER (WHERE source = 'scheduler')::int AS by_scheduler,
+      count(*) FILTER (WHERE source <> 'scheduler')::int AS other_sources
+    FROM scheduled_job_runs WHERE started_at >= ${since} GROUP BY job ORDER BY job`
+  for (const j of jobs) {
+    console.log(`${j.job.padEnd(8)} último OK ${fmt(j.last_ok)} | ${j.total} ejecuciones (OK ${j.ok}, incompletas ${j.incomplete}, fallidas ${j.failed}, colgadas ${j.stuck}) | Cloudflare ${j.by_scheduler}, otras ${j.other_sources}`)
+    console.log(`${"".padEnd(8)} Riot ${j.riot} solicitudes, 429: ${j.r429}, esperas de presupuesto: ${j.waits} | duración media ${j.avg_s ?? "—"} s, máxima ${j.max_s ?? "—"} s`)
+  }
+  const errs = await sql`
+    SELECT job, status, error_code, count(*)::int AS n, max(started_at) AS last
+    FROM scheduled_job_runs WHERE started_at >= ${since} AND status <> 'success'
+    GROUP BY 1, 2, 3 ORDER BY last DESC LIMIT 10`
+  console.log(`\n== No exitosas ==${errs.length ? "" : " ninguna"}`)
+  for (const e of errs) console.log(`${e.job} ${e.status} ${e.error_code ?? ""} ×${e.n} (última ${fmt(e.last)})`)
+  const [peak] = await sql`
+    SELECT COALESCE(max(s), 0)::int AS peak FROM (
+      SELECT host, sum(used) OVER (PARTITION BY host ORDER BY bucket RANGE BETWEEN interval '119 seconds' PRECEDING AND CURRENT ROW) AS s
+      FROM riot_request_budget) w`
+  const [alerts] = await sql`SELECT count(*) FILTER (WHERE state = 'firing')::int AS firing FROM scheduled_job_alerts`.catch(() => [{ firing: "?" }])
+  const [dup] = await sql`SELECT count(*)::int AS n FROM (SELECT 1 FROM match_participants GROUP BY match_id, participant_id HAVING count(*) > 1) d`
+  const [cap] = await sql`SELECT max(slot) AS last_slot, count(*)::int AS n FROM rank_snapshot_captures WHERE slot >= ${since}`
+  const live = await sql`
+    SELECT p.alias, ls.tier, ls.rank, ls.lp, ls.rank_checked_at, ls.live_checked_at,
+      (SELECT count(*) FROM match_participants mp WHERE mp.participant_id = p.id)::int AS matches
+    FROM participants p LEFT JOIN participant_live_status ls ON ls.participant_id = p.id WHERE p.active ORDER BY p.alias`
+  console.log(`\n== Riot y datos ==`)
+  console.log(`Pico de solicitudes en 120 s por región (últimos 15 min retenidos): ${peak.peak} (límite interno 80) | alertas activas: ${alerts.firing}`)
+  console.log(`Partidas duplicadas (misma partida y participante): ${dup.n} | snapshots en el período: ${cap.n} capturas, última franja ${fmt(cap.last_slot)}`)
+  for (const r of live) console.log(`  ${String(r.alias).padEnd(17)} ${r.tier ? `${r.tier} ${r.rank} ${r.lp} LP` : "sin rango"} | ${r.matches} partidas | rango ${fmt(r.rank_checked_at)} | en partida revisado ${fmt(r.live_checked_at)}`)
+  const neon = spawnSync(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["dlx", "neonctl@latest", "projects", "get", "lively-firefly-37871890", "--output", "json"], { encoding: "utf8", shell: process.platform === "win32" })
+  try {
+    const p = JSON.parse(neon.stdout.slice(neon.stdout.indexOf("{")))
+    const proj = p.project ?? p
+    const cuh = (Number(proj.compute_time_seconds ?? 0) / 3600).toFixed(1)
+    console.log(`\n== Neon (proyecto sologae-testing, período actual desde ${fmt(proj.consumption_period_start)}) ==`)
+    console.log(`Cómputo ${cuh} CU-h de 100 | activo ${(Number(proj.active_time_seconds ?? 0) / 3600).toFixed(1)} h | almacenamiento ${(Number(proj.synthetic_storage_size ?? 0) / 1048576).toFixed(1)} MB`)
+  } catch {
+    console.log("\n== Neon == consumo no disponible (neonctl sin sesión): revisar la consola de Neon")
+  }
+  console.log("\nVercel, Cloudflare y la cuota de YouTube: ver docs/SALIDA_PRODUCCION.md §12.8.")
+}
+
 const cmd = process.argv[2]
 if (cmd === "verify") await verifiedDb()
 else if (cmd === "migrate") {
@@ -173,4 +237,5 @@ else if (cmd === "migrate") {
 else if (cmd === "start") await start()
 else if (cmd === "ingest" || cmd === "snapshot") await trigger(cmd)
 else if (cmd === "auto") await auto()
-else fail("Uso: node scripts/review-local.mjs verify|migrate|seed|start|ingest|snapshot|auto")
+else if (cmd === "status") await status()
+else fail("Uso: node scripts/review-local.mjs verify|migrate|seed|start|ingest|snapshot|auto|status [horas]")

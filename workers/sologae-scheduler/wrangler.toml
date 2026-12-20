@@ -1,32 +1,35 @@
-# RF-C7-01 — Worker existente "sologae-scheduler" (plan gratuito de Cloudflare).
-# Guía completa: docs/CLOUDFLARE_SCHEDULER.md. El despliegue lo hace la organización
-# (`pnpm dlx wrangler deploy` desde este directorio); este repositorio nunca despliega.
+# RF-C7-01 / Ciclo 9 — Worker "sologae-scheduler" (plan gratuito de Cloudflare).
+# Guía: docs/CLOUDFLARE_SCHEDULER.md y docs/SALIDA_PRODUCCION.md §12–13. El despliegue lo hace la
+# organización (`pnpm dlx wrangler deploy` desde este directorio); este repositorio nunca despliega.
+#
+# DICIEMBRE 2026: apunta EXCLUSIVAMENTE a preproducción (sologae-preprod, rama desarrollo, Neon
+# sologae-testing/revision-real). Para el torneo oficial (enero) solo cambia TARGET_BASE_URL y los
+# secretos (SALIDA_PRODUCCION.md §13).
 name = "sologae-scheduler"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
-workers_dev = true
+# El Worker no expone nada por HTTP (fetch → 404): sin subdominio público.
+workers_dev = false
 
 [vars]
-# URL base del sitio en Vercel (Preview para pruebas aisladas; producción solo al activar).
-TARGET_BASE_URL = "https://REEMPLAZAR.vercel.app"
-# Deben coincidir EXACTAMENTE con las expresiones de [triggers] crons.
-INGEST_CRON = "*/15 * * * *"
-SNAPSHOT_CRON = "*/30 * * * *"
+TARGET_BASE_URL = "https://sologae-preprod.vercel.app"
+# Modo adaptativo (§12.6): UN cron cada 2 min decide las tareas en hora de Chile.
+#  - snapshot a los :00 y :30 todo el día (independiente de la franja), siempre antes de la ingesta;
+#  - ingesta en cada disparo entre las 16:00 y las 02:00 (FAST_WINDOW, configurable);
+#  - fuera de la franja, ingesta cada IDLE_EVERY_MIN minutos (:00, :16, :30, :46).
+ADAPTIVE_CRON = "*/2 * * * *"
+FAST_WINDOW = "16-02"
+IDLE_EVERY_MIN = "15"
+TIME_ZONE = "America/Santiago"
 # Vercel corta la función a los 300 s.
 REQUEST_TIMEOUT_MS = "290000"
-# Ciclo 9 — Modo adaptativo (recomendado; ver docs/SALIDA_PRODUCCION.md §12). NO activo: para usarlo,
-# descomentar estas variables y usar UN solo cron ["*/2 * * * *"] en [triggers].
-# ADAPTIVE_CRON = "*/2 * * * *"
-# FAST_WINDOW = "16-02"      # horas de Chile con ingesta cada 2 min
-# IDLE_EVERY_MIN = "15"      # fuera de la ventana, ingesta cada 15 min (Neon puede suspenderse)
+# Modo anterior (sin ADAPTIVE_CRON): no se usa.
+INGEST_CRON = "*/15 * * * *"
+SNAPSHOT_CRON = "*/30 * * * *"
 
-# SCHEDULER_SECRET es un SECRETO: nunca va aquí. La organización lo configura con
-#   pnpm dlx wrangler secret put SCHEDULER_SECRET
-# (mismo valor que SCHEDULER_SECRET en Vercel; >= 32 caracteres y distinto de los demás secretos).
+# SECRETOS (nunca aquí):
+#   pnpm dlx wrangler secret put SCHEDULER_SECRET       (mismo valor que SCHEDULER_SECRET en Vercel, >= 32 caracteres)
+#   pnpm dlx wrangler secret put VERCEL_BYPASS_SECRET   (Protection Bypass for Automation de sologae-preprod)
 
-# Cron Triggers DESACTIVADOS a propósito (ciclo 7: no se activa la automatización).
-# Para activarlos (organización, después de validar en un ambiente aislado), descomentar:
-# [triggers]
-# crons = ["*/15 * * * *", "*/30 * * * *"]
 [triggers]
-crons = []
+crons = ["*/2 * * * *"]

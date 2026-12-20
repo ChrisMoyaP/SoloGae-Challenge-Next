@@ -166,6 +166,13 @@ Supuestos: N participantes, ~8 partidas/día por participante activo, PUUID ya g
    ambos existan no hay conflicto: comparten el lease. (`vercel.json` no se modificó en este ciclo.)
 8. Al terminar el torneo, los endpoints responden `skipped`; desactivar los crons (`crons = []`) y desplegar.
 
+## 10.1 Ciclo 9: modo adaptativo y protección de Vercel
+- `wrangler.toml` usa el modo adaptativo (un cron `*/2 * * * *`, ver `SALIDA_PRODUCCION.md` §12.6 y §13).
+- Si el sitio está protegido por Vercel Authentication, el Worker envía `x-vercel-protection-bypass` con el secreto
+  `VERCEL_BYPASS_SECRET` (`wrangler secret put VERCEL_BYPASS_SECRET`). Solo atraviesa la protección de Vercel: las rutas
+  siguen exigiendo `Authorization: Bearer <SCHEDULER_SECRET>`. Un 401 sin JSON se registra como "bloqueado por la
+  protección de Vercel".
+
 ## 11. Problemas frecuentes
 
 | Síntoma | Causa probable | Acción |

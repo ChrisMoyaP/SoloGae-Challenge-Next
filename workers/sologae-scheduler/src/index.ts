@@ -34,6 +34,12 @@ export interface Env {
   FAST_WINDOW?: string
   IDLE_EVERY_MIN?: string
   TIME_ZONE?: string
+  /**
+   * Ciclo 9 — Secreto "Protection Bypass for Automation" de Vercel (`wrangler secret put VERCEL_BYPASS_SECRET`).
+   * Solo atraviesa la protección de despliegue de Vercel (cabecera x-vercel-protection-bypass): las rutas
+   * /api/jobs/* siguen exigiendo su propio Bearer SCHEDULER_SECRET. Opcional (sin protección, no se envía).
+   */
+  VERCEL_BYPASS_SECRET?: string
 }
 
 /** Subconjunto de los tipos de Workers que se usa (evita depender de @cloudflare/workers-types). */
@@ -96,7 +102,10 @@ export async function runTask(task: Task, env: Env, fetchImpl: typeof fetch = fe
   try {
     const res = await fetchImpl(`${base}/api/jobs/${task}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${env.SCHEDULER_SECRET}`, "X-SoloGae-Source": "scheduler", "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${env.SCHEDULER_SECRET}`, "X-SoloGae-Source": "scheduler", "Content-Type": "application/json",
+        ...(env.VERCEL_BYPASS_SECRET ? { "x-vercel-protection-bypass": env.VERCEL_BYPASS_SECRET } : {}),
+      },
       body: "{}",
       signal: controller.signal,
     })
@@ -109,7 +118,10 @@ export async function runTask(task: Task, env: Env, fetchImpl: typeof fetch = fe
       return { task, outcome, status: res.status, durationMs }
     }
     const code = typeof body?.errorCode === "string" ? body.errorCode : `http_${res.status}`
-    return { task, outcome: "error", status: res.status, durationMs, reason: res.status === 401 ? "no autorizado (revisa SCHEDULER_SECRET en Vercel y Cloudflare)" : code }
+    const reason = res.status === 401 && !body
+      ? "bloqueado por la protección de Vercel (revisa VERCEL_BYPASS_SECRET)"
+      : res.status === 401 ? "no autorizado (revisa SCHEDULER_SECRET en Vercel y Cloudflare)" : code
+    return { task, outcome: "error", status: res.status, durationMs, reason }
   } catch (err) {
     const aborted = controller.signal.aborted
     return { task, outcome: "error", status: null, durationMs: now() - started, reason: aborted ? "timeout" : err instanceof Error ? err.name : "error de red" }
@@ -143,16 +155,29 @@ function localTime(ms: number, timeZone: string): { hour: number; minute: number
   return { hour: get("hour") % 24, minute: get("minute") }
 }
 
-/** Tareas del disparo adaptativo (en orden: el snapshot primero, luego la ingesta). */
+/** Minutos entre disparos del cron adaptativo ("*\/N * * * *"); por defecto 2. */
+function tickMinutes(env: Env): number {
+  const m = /^\*\/(\d{1,2})\s/.exec(norm(env.ADAPTIVE_CRON ?? "") + " ")
+  const n = m ? Number(m[1]) : 2
+  return n >= 1 && n <= 30 ? n : 2
+}
+
+/**
+ * Tareas del disparo adaptativo (en orden: el snapshot primero, luego la ingesta).
+ * Un período se ejecuta en el PRIMER disparo que cae dentro de él (`minute % período < tick`): con disparos
+ * cada 2 min, `minute % 15 === 0` solo ocurriría a los :00 y :30 (la ingesta de reposo sería cada 30 min).
+ * El snapshot no depende de la ventana rápida: cada 30 min todo el día.
+ */
 export function adaptiveTasks(scheduledTime: number, env: Env): Task[] {
   const { hour, minute } = localTime(scheduledTime, env.TIME_ZONE || DEFAULT_TIME_ZONE)
   const [from, to] = parseWindow(env.FAST_WINDOW)
   const fast = from <= to ? hour >= from && hour < to : hour >= from || hour < to
   const idleN = Number(env.IDLE_EVERY_MIN)
   const idle = Number.isInteger(idleN) && idleN >= 2 && idleN <= 60 ? idleN : DEFAULT_IDLE_EVERY_MIN
+  const tick = tickMinutes(env)
   const tasks: Task[] = []
-  if (minute % 30 === 0) tasks.push("snapshot")
-  if (fast || minute % idle === 0) tasks.push("ingest")
+  if (minute % 30 < tick) tasks.push("snapshot")
+  if (fast || minute % idle < tick) tasks.push("ingest")
   return tasks
 }
 

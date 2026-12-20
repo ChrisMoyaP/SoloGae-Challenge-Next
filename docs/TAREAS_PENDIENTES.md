@@ -390,6 +390,7 @@ Pruebas actualizadas por reglas reemplazadas (justificadas):
 | 12 | RF-C9-12 | Detección por spectator, listado incremental y rango tras cada partida; el snapshot reutiliza el rango | COMPLETADO |
 | 13 | RF-C9-13 | Worker adaptativo (2 min en la ventana rápida, 15 min fuera de ella) | IMPLEMENTADO, **no activado**: recomendación en la guía §12.6 |
 | 14 | RF-C9-14 | Reserva atómica del presupuesto de Riot en Neon antes de cada solicitud (migración 12 `2027-02-c9-riot-budget.sql`). La captura reutilizada conserva la fecha real del dato. `review-local auto` | COMPLETADO |
+| 15 | RF-C9-15 | Preproducción autónoma: sologae-preprod (rama desarrollo, All Deployments, bypass, crons de Vercel desactivados), rol `sologae_app` en revision-real, Worker adaptativo (corrección de la ingesta de reposo y cabecera de bypass) y `review-local status` | EN CURSO: falta el despliegue tras el punto de control y la activación del Worker |
 
 Cuentas reales (rama `revision-real`): Diego#LASa, Meeex#LAS y Flyypy#6969, las tres de LAS. Se recuperaron 41 partidas (20 + 1 + 20) con 49 solicitudes. La segunda ingesta hizo 3 solicitudes y no repitió descargas. Una partida real nueva (Diego y Meeex juntos) se detectó y se guardó en la ejecución siguiente, con el LP actualizado.
 

@@ -190,9 +190,8 @@ pnpm dlx wrangler deploy --dry-run            # revisa sin publicar
 pnpm dlx wrangler dev --test-scheduled        # local: curl "http://localhost:8787/__scheduled?cron=*/15+*+*+*+*"
 pnpm dlx wrangler deploy                      # publica (aún sin crons)
 # 2. Verificar GET https://<preview>/api/jobs/status → ejecuciones "success"
-# 3. Producción (antes del 15-ene-2027 00:00):
+# 3. Producción (antes del 15-ene-2027 00:00): ver §13.3 (modo adaptativo, un cron "*/2 * * * *").
 #    wrangler.toml: TARGET_BASE_URL = "https://<dominio de producción>"
-#                   [triggers] crons = ["*/15 * * * *", "*/30 * * * *"]
 pnpm dlx wrangler deploy
 pnpm dlx wrangler tail                        # observar las primeras ejecuciones
 ```
@@ -352,19 +351,20 @@ Supuestos, a partir de lo medido con las cuentas reales:
 | Neon: almacenamiento (partidas, capturas, registros, presupuesto) | ~16 MB | ~22 MB | 0,5 GB | Sí |
 | Neon: escrituras extra del ciclo 9 | ~10.000 filas/día de reservas (se borran a los 15 min) y 20 filas de estado | ~14.500 y 30 | — | Sí (tabla de pocas filas) |
 
-### 12.6 Frecuencia recomendada (no activada)
+### 12.6 Frecuencia definitiva (modo adaptativo; en preproducción desde diciembre, §13)
 Cada 2 min las 24 h **no es sostenible** en el plan gratuito de Neon. Neon solo se suspende tras 5 min sin consultas;
 cualquier frecuencia menor a 5 min lo mantiene despierto y, en enero, superaría las 100 CU-h.
 
 La alternativa más rápida viable es el **modo adaptativo del Worker**:
 - un cron `*/2 * * * *`;
 - ingesta cada 2 min entre las 16:00 y las 02:00 de Chile (`FAST_WINDOW = "16-02"`);
-- fuera de esa ventana, cada 15 min (`IDLE_EVERY_MIN = "15"`), para que Neon se suspenda alrededor del 65 % de ese tiempo;
+- fuera de esa ventana, cada 15 min (`IDLE_EVERY_MIN = "15"`; disparos a los :00, :16, :30 y :46), para que Neon se
+  suspenda alrededor del 65 % de ese tiempo. Corregido en el ciclo 9: con disparos pares, `minuto % 15 === 0` solo
+  ocurría a los :00 y :30 (la ingesta de reposo habría sido cada 30 min);
 - snapshots a los :00 y :30, antes de la ingesta.
 
-Activación (organización): descomentar `ADAPTIVE_CRON`, `FAST_WINDOW` e `IDLE_EVERY_MIN` en
-`workers/sologae-scheduler/wrangler.toml` y usar `[triggers] crons = ["*/2 * * * *"]` (§7.2). Revisar las CU-h la
-primera semana. Si suben más de lo estimado, acortar la ventana (p. ej. `"18-01"`).
+`workers/sologae-scheduler/wrangler.toml` ya trae esta configuración (apuntando a preproducción). Revisar las CU-h
+la primera semana. Si suben más de lo estimado, acortar la ventana (p. ej. `"18-01"`).
 
 ### 12.7 Revisión local con datos reales
 `node scripts/review-local.mjs verify|migrate|seed|start|ingest|snapshot|auto` (`auto` reproduce el Worker: ingesta cada 2 min y snapshot a los :00 y :30):
@@ -376,3 +376,43 @@ primera semana. Si suben más de lo estimado, acortar la ventana (p. ej. `"18-01
 - corre en http://127.0.0.1:3121.
 
 La simulación (`dev:mock`) y la DEMO no cambian de propósito.
+
+### 12.8 Monitoreo (sin panel nuevo)
+| Qué | Dónde |
+|---|---|
+| Última ingesta y último snapshot correctos, fallidos, pendientes o colgados, solicitudes a Riot, 429, esperas de presupuesto, duración, origen (Cloudflare u otro), duplicados, rango y partidas por participante, CU-h y almacenamiento de Neon | `node scripts/review-local.mjs status [horas]` (solo lectura sobre revision-real) |
+| Lease, capturas, línea base, pozo y alertas | `GET /api/jobs/status` con `Authorization: Bearer <SCHEDULER_SECRET>` y, en preproducción, `x-vercel-protection-bypass` |
+| Vercel (invocaciones, CPU activa, GB-h) | Panel de Vercel → *Usage* (cuenta completa: preproducción y DEMO suman) |
+| Cloudflare (disparos, errores, duración) | `pnpm dlx wrangler tail sologae-scheduler` en vivo, o panel → Workers → sologae-scheduler → *Metrics* |
+| Cuota de YouTube | Google Cloud → APIs → YouTube Data API v3 → *Quotas* (10.000 unidades/día por proyecto de Google) |
+
+## 13. Preproducción autónoma (diciembre 2026) y paso al torneo oficial
+
+### 13.1 Arquitectura
+`desarrollo` → Vercel **sologae-preprod** (rama de producción del proyecto; protegido con Vercel Authentication →
+*All Deployments*) → Neon **sologae-testing / revision-real** (rol `sologae_app` de lectura y escritura, sin
+administración). El Worker **sologae-scheduler** (modo adaptativo) llama a `/api/jobs/*` con el Bearer
+`SCHEDULER_SECRET` y la cabecera `x-vercel-protection-bypass` (`VERCEL_BYPASS_SECRET`): el bypass solo atraviesa la
+protección de Vercel y las rutas siguen exigiendo su propio Bearer. Período de prueba: 13-dic-2026 → 14-ene-2027;
+al terminar, los trabajos quedan en `skipped` solos. `main` (producción) y `sologae-demo` no cambian.
+
+### 13.2 Transición desde la ingesta local
+1. Configurar Vercel y comprobar la protección **antes** de cargar credenciales.
+2. Detener `node scripts/review-local.mjs auto` (y el sitio local `start`, si ya no se usa).
+3. Desplegar el Worker con el cron. Desde ese momento solo Cloudflare consulta Riot con la clave personal.
+4. Confirmar con `status 1` que las ejecuciones nuevas tienen origen Cloudflare y "otras" = 0.
+
+### 13.3 Torneo oficial (antes del 15-ene-2027 00:00)
+1. Respaldo y migraciones 5–12 en producción (§4.1–4.2): la organización aplica los SQL en la consola de Neon del
+   proyecto oficial, verificando el endpoint. Los scripts de `scripts/testing-db/` nunca se usan contra producción.
+2. Vercel de producción (rama `main`): variables de §3 con las fechas oficiales, `RIOT_API_KEY`, `SCHEDULER_SECRET`
+   nuevo, rol de lectura y escritura propio, sin `DEMO_MODE`. Deshabilitar sus Cron Jobs de Vercel (el Worker los
+   reemplaza) y verificar que el sitio muestre la fecha de inicio oficial.
+3. Importar el CSV definitivo (`IMPORTACION_CSV.md`), congelar el pozo y capturar y aprobar la línea base el 14-ene
+   (§10).
+4. **Apagar la automatización de preproducción**: quitar `RIOT_API_KEY` de sologae-preprod (una sola clave = un solo
+   consumidor) y, en el Worker, cambiar `TARGET_BASE_URL` al dominio oficial, actualizar los secretos
+   (`wrangler secret put SCHEDULER_SECRET`; `VERCEL_BYPASS_SECRET` solo si producción está protegida) y
+   `pnpm dlx wrangler deploy`.
+5. Primeras horas: `wrangler tail` y `/api/jobs/status` de producción. Recuperación: §4.4 y
+   `scripts/admin/run-job.mjs`. Cierre: `CIERRE_TORNEO.md` y §10 "Al final".
