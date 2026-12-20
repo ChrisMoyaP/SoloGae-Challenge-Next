@@ -138,14 +138,15 @@ async function verifyRows(
 }
 
 /**
- * Ciclo 8: guarda el enlace genérico `stream_url` y, si es de Twitch, también la columna histórica.
- * Sin la migración 2027-02-c8-stream-url.sql (columna inexistente, 42703) inserta como antes.
+ * Ciclo 8/9: guarda solo el enlace genérico `stream_url` (la columna histórica `twitch_username` se
+ * elimina en el ciclo 9; las lecturas obtienen el usuario de Twitch desde el enlace). Sin la migración
+ * 2027-02-c8-stream-url.sql (columna inexistente, 42703) inserta como antes, en `twitch_username`.
  */
 async function insertParticipant(row: ImportRow): Promise<unknown> {
   try {
     return await sql`
-      INSERT INTO participants (game_name, tag_line, alias, twitch_username, stream_url, active, region, puuid)
-      VALUES (${row.gameName}, ${row.tagLine}, ${row.alias}, ${row.twitchUsername}, ${row.streamUrl}, ${row.active}, ${row.region}, ${row.puuid})
+      INSERT INTO participants (game_name, tag_line, alias, stream_url, active, region, puuid)
+      VALUES (${row.gameName}, ${row.tagLine}, ${row.alias}, ${row.streamUrl}, ${row.active}, ${row.region}, ${row.puuid})
       ON CONFLICT DO NOTHING
       RETURNING id
     `

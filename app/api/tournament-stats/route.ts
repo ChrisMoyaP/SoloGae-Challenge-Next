@@ -4,8 +4,7 @@ import sql from "@/lib/db"
 import { compareByRank } from "@/utils/sortByRank"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
-import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
-import { resolvePlatform } from "@/constants/regions"
+import { getStoredSoloQ } from "@/lib/liveStatus"
 import type { Rank } from "@/types/Rank"
 import { eventCacheKey, getEventConfig, getEventSnapshotDateRange } from "@/constants/events"
 
@@ -68,7 +67,7 @@ export async function GET() {
         const losses = tournamentGames - tournamentWins
         const wr = calcWinrate(wins, losses)
         try {
-          const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, puuid, resolvePlatform(row.region))
+          const riotData = await getStoredSoloQ(row.gameName, row.tagLine, puuid)
           const soloQ = riotData.soloQ
 
           if (!soloQ) return { ...row, tier: null, rank: null, lp: 0, wins, losses, wr, rankValue: 0 }

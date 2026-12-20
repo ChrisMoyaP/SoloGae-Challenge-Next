@@ -15,6 +15,9 @@ export function ingestOutcome(r: IngestReport): JobOutcome {
     incomplete: r.incomplete,
     syncStatus: r.syncStatus ?? null,
     durationMs: r.durationMs,
+    // Ciclo 9: consumo de Riot (presupuesto compartido) y detección en vivo.
+    riot: r.riot ?? null,
+    live: r.live ?? null,
   }
   if (r.aborted) return { status: "failed", errorCode: "riot_key_invalid", summary }
   if (r.incomplete) return { status: "incomplete", errorCode: "deadline", summary }

@@ -150,6 +150,8 @@ Supuestos: N participantes, ~8 partidas/día por participante activo, PUUID ya g
 
 ## 10. Activación (acciones manuales de la organización)
 
+> Ciclo 9: los comandos exactos (secreto, ensayo en Preview, `--dry-run`, despliegue, crons y retiro del cron de Vercel) están en `docs/SALIDA_PRODUCCION.md` §7.2–7.4.
+
 1. Aplicar las migraciones del ciclo 7 en una rama Neon aislada y validar (`pnpm db:migrate:testing`,
    `pnpm test:db`); luego, con respaldo y autorización, en producción (`docs/MIGRACIONES.md`).
 2. Generar `SCHEDULER_SECRET` y configurarlo en Vercel (Preview y Production) y redeploy.

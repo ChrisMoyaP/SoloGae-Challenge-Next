@@ -268,7 +268,7 @@ export function sqlOpsRepository(sql: SqlTag): OpsRepository {
     async listPoolCandidates() {
       // Sin filtrar por `active` (visibilidad): no indica pago ni confirmación.
       const rows = (await sql`
-        SELECT to_jsonb(p) ->> 'competition_status' AS competition_status, p.twitch_username FROM participants p
+        SELECT to_jsonb(p) ->> 'competition_status' AS competition_status, to_jsonb(p) ->> 'twitch_username' AS twitch_username FROM participants p
       `) as { competition_status: string | null; twitch_username: string | null }[]
       return rows.map((r) => ({ competitionStatus: r.competition_status, twitchUsername: r.twitch_username }))
     },

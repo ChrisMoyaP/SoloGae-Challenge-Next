@@ -5,6 +5,14 @@ const sqlMock = vi.fn()
 vi.mock("@/lib/db", () => ({
   default: (strings: TemplateStringsArray, ...values: unknown[]) => sqlMock(strings, ...values),
 }))
+// Ciclo 9: rango actual desde Neon (mismos valores que antes devolvía Riot en este test).
+vi.mock("@/lib/liveStatus", () => ({
+  getStoredSoloQ: async (gameName: string, tagLine: string) => ({
+    puuid: "", riotId: `${gameName}#${tagLine}`,
+    soloQ: gameName === "Nico" ? { tier: "GOLD", rank: "I", lp: 50, wins: 10, losses: 10 }
+      : gameName === "Solo" ? { tier: "SILVER", rank: "II", lp: 20, wins: 5, losses: 15 } : null,
+  }),
+}))
 
 const participants = [
   // winrate del TORNEO (match_participants en el periodo), no de Riot

@@ -19,12 +19,17 @@ export const LAYOUT_LABEL: Record<MultistreamLayout, string> = {
 
 /** Separación uniforme entre reproductores (px). */
 export const TILE_GAP = 10
+/** Mínimos oficiales del reproductor de Twitch: 400 px de ancho Y 300 px de alto (YouTube: 200×200). */
+export const TWITCH_MIN_WIDTH = 400
+export const TWITCH_MIN_HEIGHT = 300
 /**
- * Ancho mínimo de un reproductor en escritorio (px): el mínimo de ancho del reproductor de Twitch
- * (400 px; YouTube exige 200×200). En 16:9 equivale a 225 px de alto. Si no caben, el escenario crece
- * hacia abajo (desplazamiento vertical de la página), nunca hacia los lados.
+ * Ancho mínimo de un reproductor en escritorio (px). Ciclo 9: los reproductores son 16:9 (sin deformar el
+ * video), así que cumplir a la vez 400 px de ancho y 300 px de alto exige ⌈300 × 16/9⌉ = 534 px de ancho.
+ * Si no caben, el escenario crece hacia abajo (desplazamiento vertical de la página), nunca hacia los lados.
+ * En móvil (pantallas más angostas que 534 px) se usa una sola columna a todo el ancho: lo más cercano al
+ * mínimo que permite la pantalla.
  */
-export const MIN_TILE_WIDTH = 400
+export const MIN_TILE_WIDTH = Math.ceil(TWITCH_MIN_HEIGHT * (16 / 9))
 
 const RATIO = 16 / 9
 
@@ -52,7 +57,7 @@ export interface LayoutBox {
 
 export interface LayoutOptions {
   gap?: number
-  /** Pantallas angostas (móvil): ancho completo, como máximo 2 columnas, sin mínimo de ancho. */
+  /** Pantallas angostas (móvil): una columna a todo el ancho (lo más grande que permite la pantalla). */
   narrow?: boolean
   minWidth?: number
 }
@@ -111,17 +116,8 @@ export function planLayout(keys: string[], primary: string | null, layout: Multi
   const m = others.length
 
   if (narrow) {
-    // Móvil: cuadrícula de 1 o 2 columnas; lateral e inferior → principal a todo el ancho y el resto debajo.
-    if (layout === "grid") {
-      const cols = n <= 2 ? 1 : 2
-      const w = (W - (cols - 1) * gap) / cols
-      return { mode: "grid", height: placeRows([main, ...others], cols, w, W, 0, gap, tiles), tiles }
-    }
-    tiles[main] = { x: 0, y: 0, w: W, h: hOf(W) }
-    const cols = Math.min(m, 2)
-    const w = (W - (cols - 1) * gap) / cols
-    const strip = placeRows(others, cols, w, W, hOf(W) + gap, gap, tiles)
-    return { mode: layout, height: hOf(W) + gap + strip, tiles }
+    // Móvil (ciclo 9, mínimos de Twitch): una sola columna a todo el ancho, principal primero, en todos los modos.
+    return { mode: layout, height: placeRows([main, ...others], 1, W, W, 0, gap, tiles), tiles }
   }
 
   if (layout === "grid") {

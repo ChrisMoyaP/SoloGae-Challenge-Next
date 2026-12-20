@@ -2,8 +2,7 @@ import { NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
-import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
-import { resolvePlatform } from "@/constants/regions"
+import { getStoredSoloQ } from "@/lib/liveStatus"
 import { eventCacheKey, getEventConfig, getPredictionSnapshotWindow, toEventDateString } from "@/constants/events"
 
 // ===== DB types =====
@@ -68,7 +67,7 @@ export async function GET() {
       participants,
       4,
       async (p) => {
-        const riotData = await fetchRiotPlayerSoloQ(p.game_name, p.tag_line, p.puuid, resolvePlatform(p.region)).catch(() => null)
+        const riotData = await getStoredSoloQ(p.game_name, p.tag_line, p.puuid).catch(() => null)
         const ranked = riotData?.soloQ ?? null
 
         const currentRankValue = ranked

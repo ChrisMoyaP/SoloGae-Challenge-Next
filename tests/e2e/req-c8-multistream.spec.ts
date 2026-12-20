@@ -161,7 +161,10 @@ test.describe("REQ-RF-MS-01 Multistream", () => {
       for (const k of others) {
         const o = await box(k)
         expect(o.x).toBeGreaterThan(p.x + p.width - 2) // columna derecha
-        expect(o.width).toBeLessThan(p.width / 2)
+        // Ciclo 9: los secundarios no bajan del mínimo de Twitch (400×300 en 16:9 → 534 px); siguen más chicos.
+        expect(o.width).toBeLessThan(p.width)
+        expect(o.width).toBeGreaterThanOrEqual(533)
+        expect(o.height).toBeGreaterThanOrEqual(299)
       }
     }
     await evidence("multistream-4-lateral")
@@ -171,7 +174,9 @@ test.describe("REQ-RF-MS-01 Multistream", () => {
     for (const k of others) {
       const o = await box(k)
       expect(o.y).toBeGreaterThan(p.y + p.height - 2) // franja inferior
-      expect(o.width).toBeLessThan(p.width)
+      // Escritorio: más chicos que el principal; móvil (ciclo 9): una columna, todos a todo el ancho.
+      if (desktop) expect(o.width).toBeLessThan(p.width)
+      else expect(Math.abs(o.width - p.width)).toBeLessThanOrEqual(2)
     }
     await noOverflow(page)
     await evidence("multistream-4-inferior")
@@ -287,9 +292,14 @@ test.describe("REQ-RF-MS-01 Multistream", () => {
 
     await page.getByTestId("ms-layout-bottom").click()
     ;[a, b, c] = await frameBoxes(page, keys)
-    expect(near(b.y, c.y)).toBe(true)
     expect(b.y - (a.y + a.height)).toBeLessThanOrEqual(14)
-    expect(c.x - (b.x + b.width)).toBeLessThanOrEqual(14) // juntos, no en los extremos
+    if (desktop) {
+      expect(near(b.y, c.y)).toBe(true)
+      expect(c.x - (b.x + b.width)).toBeLessThanOrEqual(14) // juntos, no en los extremos
+    } else {
+      // Móvil (ciclo 9, mínimos de Twitch): una sola columna, uno bajo el otro.
+      expect(c.y - (b.y + b.height)).toBeLessThanOrEqual(14)
+    }
     expect(near(centerX([b, c]), mid)).toBe(true) // franja centrada
     expect(near(b.width, c.width)).toBe(true)
     await noOverflow(page)

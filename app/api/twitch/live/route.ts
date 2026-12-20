@@ -5,7 +5,7 @@ import { chunk, orderStreams } from "@/lib/twitch/liveStreams"
 import type { LiveStream, PlatformCheckStatus, StreamPlatform, TwitchLiveResponse } from "@/types/TwitchLive"
 import { resolveParticipantStream, streamKey } from "@/lib/streams/streamUrl"
 import { StreamPlatformNotConfiguredError, fetchKickLive } from "@/lib/streams/kick"
-import { fetchYouTubeLive } from "@/lib/streams/youtube"
+import { fetchYouTubeLive, youtubeLiveTtlSeconds } from "@/lib/streams/youtube"
 import { isDemoMode } from "@/mock/guard"
 import { demoUnverifiedStream } from "@/mock/demo"
 import { realNow } from "@/mock/clock"
@@ -92,8 +92,6 @@ interface ParticipantRow {
 }
 
 const KICK_TTL_SECONDS = 60
-/** YouTube: caché más larga para cuidar la cuota diaria de la API (ver src/lib/streams/youtube.ts). */
-const YOUTUBE_TTL_SECONDS = 120
 
 interface HelixStream {
   user_login: string
@@ -146,7 +144,7 @@ async function fetchAvatars(logins: string[]): Promise<Map<string, string>> {
  */
 async function loadParticipants(): Promise<ParticipantRow[]> {
   const rows = (await sql`
-    SELECT alias, game_name, tag_line, twitch_username, to_jsonb(participants) ->> 'stream_url' AS stream_url, to_jsonb(participants) ->> 'competition_status' AS competition_status
+    SELECT alias, game_name, tag_line, to_jsonb(participants) ->> 'twitch_username' AS twitch_username, to_jsonb(participants) ->> 'stream_url' AS stream_url, to_jsonb(participants) ->> 'competition_status' AS competition_status
     FROM participants
     WHERE active = true
   `) as unknown as (ParticipantRow & { competition_status: string | null })[]
@@ -204,7 +202,7 @@ async function kickStreams(bySlug: ByChannel): Promise<LiveStream[]> {
 
 async function youtubeStreams(byChannel: ByChannel): Promise<LiveStream[]> {
   if (byChannel.size === 0) return []
-  return withServerCache(`api:youtube:live:${[...byChannel.keys()].sort().join(",")}`, YOUTUBE_TTL_SECONDS, async () =>
+  return withServerCache(`api:youtube:live:${[...byChannel.keys()].sort().join(",")}`, youtubeLiveTtlSeconds(byChannel.size), async () =>
     (await fetchYouTubeLive([...byChannel.keys()])).map((y): LiveStream => {
       const url = y.channel.startsWith("@") ? `https://www.youtube.com/${y.channel}` : `https://www.youtube.com/channel/${y.channel}`
       return {

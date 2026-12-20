@@ -1,8 +1,7 @@
 import sql from "@/lib/db"
 import { mapWithConcurrency } from "@/lib/serverCache"
-import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { getStoredActiveGame, getStoredSoloQ } from "@/lib/liveStatus"
 import { resolvePlatform } from "@/constants/regions"
-import { fetchActiveGame } from "@/lib/spectator"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { compareByRank } from "@/utils/sortByRank"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
@@ -106,7 +105,8 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
         game_name        AS "gameName",
         tag_line         AS "tagLine",
         alias,
-        COALESCE(twitch_username, '') AS twitch,
+        -- Ciclo 9: tolera la eliminación de twitch_username (usuario de Twitch desde stream_url).
+        COALESCE(to_jsonb(participants) ->> 'twitch_username', substring(to_jsonb(participants) ->> 'stream_url' from '^https://www\\.twitch\\.tv/([a-z0-9_]+)$'), '') AS twitch,
         puuid,
         to_jsonb(participants) ->> 'region' AS region,
         to_jsonb(participants) ->> 'competition_status' AS competition_status,
@@ -216,12 +216,13 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
       const [riotData, inGame] = frozen
         ? [{ puuid: p.puuid ?? "", riotId: key, soloQ: frozenSoloQ(frozen.get(p.id) ?? null) }, false]
         : await Promise.all([
-            fetchRiotPlayerSoloQ(p.gameName, p.tagLine, p.puuid, platform).catch(() => ({
+            // Ciclo 9: rango y "en partida" desde Neon (los escriben los trabajos); nunca Riot por visita.
+            getStoredSoloQ(p.gameName, p.tagLine, p.puuid).catch(() => ({
               puuid: p.puuid ?? "",
               riotId: key,
               soloQ: null,
             })),
-            fetchActiveGame(p.puuid, platform).then((g) => g !== null),
+            getStoredActiveGame(p.puuid).then((g) => g !== null),
           ])
 
       let lpToday: number | null = null

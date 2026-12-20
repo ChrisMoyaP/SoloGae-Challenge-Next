@@ -64,7 +64,7 @@ export async function computeChallengesResponse(cfg: EventConfig): Promise<Chall
       p.alias,
       p.game_name,
       p.tag_line,
-      p.twitch_username,
+      to_jsonb(p) ->> 'twitch_username' AS twitch_username,
       to_jsonb(p) ->> 'region' AS region,
       to_jsonb(p) ->> 'competition_status' AS competition_status,
       to_jsonb(p) ->> 'prize_eligible' AS prize_eligible,

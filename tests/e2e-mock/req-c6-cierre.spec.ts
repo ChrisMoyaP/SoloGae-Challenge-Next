@@ -33,7 +33,8 @@ test.describe("REQ-RF-C6-14 cierre del torneo (simulación)", () => {
     await expect(page.getByTestId("closure-notice")).toHaveAttribute("data-closure", "approved")
     const before = await page.locator("tr.participant-row").allTextContents()
     await evidence("03-ranking-congelado")
-    await open(page, "/stats")
+    // Ciclo 8: el pozo y su asignación se muestran en /premios (antes en /stats).
+    await open(page, "/premios")
     await expect(page.getByTestId("prize-assigned-pending")).toContainText("Asignado a ganadores definitivos")
     await evidence("04-resultados-aprobados")
 

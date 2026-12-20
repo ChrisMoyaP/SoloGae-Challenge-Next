@@ -46,7 +46,7 @@ describe("RF-78 esquema de /api/setup = migraciones", () => {
     // Ciclo 6: + tournament_closures, tournament_final_standings y tournament_results.
     // Ciclo 7: + scheduled_job_leases, scheduled_job_runs, scheduled_job_alerts, rank_snapshot_captures,
     //           tournament_baselines y tournament_pool.
-    expect(setup.tables.size).toBe(15)
+    expect(setup.tables.size).toBe(17) // ciclo 9: participant_live_status y riot_request_budget
   })
 
   it("mismas columnas agregadas e índices", () => {

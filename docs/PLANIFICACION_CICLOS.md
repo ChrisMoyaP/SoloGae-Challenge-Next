@@ -59,7 +59,7 @@
 
 Detalle: `docs/CYCLE_7_PLAN.md` y `docs/CYCLE_7_REPORT.md`.
 
-## 4. Ciclo 8 — Streaming multiplataforma y Multistream (no iniciado)
+## 4. Ciclo 8 — Streaming multiplataforma y Multistream (APROBADO 20-dic-2026)
 
 | RF nuevo | Origen | Requerimiento |
 |---|---|---|

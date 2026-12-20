@@ -40,6 +40,19 @@ function apiKey(): string {
  * durante un tiempo en esta instancia, en vez de reintentar en cada sondeo. Mientras tanto la
  * plataforma figura como "error" y Twitch y Kick siguen funcionando (fallos aislados por plataforma).
  */
+/**
+ * Ciclo 9 — Caché de directos de YouTube según la cantidad de canales: cada consulta cuesta
+ * (canales + 1) unidades (playlistItems por canal + videos.list). Con 120 s fijos, 30 canales
+ * gastarían 31 × 720 ≈ 22.300 unidades/día (> 10.000). El TTL crece para no pasar de
+ * YOUTUBE_DAILY_BUDGET por instancia (margen para 1–2 instancias de Vercel y la caché de 24 h).
+ */
+export const YOUTUBE_DAILY_BUDGET = 4_000
+export const YOUTUBE_MIN_TTL_SECONDS = 120
+export function youtubeLiveTtlSeconds(channels: number): number {
+  const unitsPerPoll = Math.max(0, channels) + 1
+  return Math.max(YOUTUBE_MIN_TTL_SECONDS, Math.ceil((unitsPerPoll * 86_400) / YOUTUBE_DAILY_BUDGET))
+}
+
 export const YOUTUBE_BACKOFF_MS = { quota: 60 * 60_000, rateLimit: 5 * 60_000, server: 2 * 60_000 } as const
 let blockedUntil = 0
 

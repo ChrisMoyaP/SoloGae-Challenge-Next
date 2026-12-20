@@ -52,16 +52,18 @@ describe("REQ-RF-MS-03..06 distribuciones de Multistream", () => {
   })
 
   it("cuadrícula con 5 (3 columnas): la fila inferior de dos queda centrada", () => {
-    const p = planLayout(keys(5), null, "grid", DESK)
-    sane(p, DESK)
+    // Ciclo 9: con el mínimo de 534 px, 3 columnas solo caben en pantallas anchas (1920 px).
+    const WIDE = { width: 1920, height: 700 }
+    const p = planLayout(keys(5), null, "grid", WIDE)
+    sane(p, WIDE)
     const rows = new Map<number, TileRect[]>()
     for (const t of Object.values(p.tiles)) rows.set(Math.round(t.y), [...(rows.get(Math.round(t.y)) ?? []), t])
     const [top, bottom] = [...rows.values()]
     expect(top).toHaveLength(3)
     expect(bottom).toHaveLength(2)
     const mid = (r: TileRect[]) => (Math.min(...r.map((t) => t.x)) + Math.max(...r.map((t) => t.x + t.w))) / 2
-    expect(near(mid(bottom), DESK.width / 2)).toBe(true)
-    expect(near(mid(top), DESK.width / 2)).toBe(true)
+    expect(near(mid(bottom), WIDE.width / 2)).toBe(true)
+    expect(near(mid(top), WIDE.width / 2)).toBe(true)
   })
 
   it("principal a la izquierda: secundarios alineados arriba, consecutivos, iguales y con gap pequeño", () => {
@@ -87,13 +89,13 @@ describe("REQ-RF-MS-03..06 distribuciones de Multistream", () => {
       const main = p.tiles["twitch:a"]
       const others = keys(n).filter((k) => k !== "twitch:a").map((k) => p.tiles[k])
       expect(near(others[0].y, main.y + main.h + GAP)).toBe(true)
-      // Filas de la franja (con 5 secundarios y el mínimo de 400 px no caben en una sola fila: 3 + 2).
+      // Filas de la franja (ciclo 9: con el mínimo de 534 px caben 2 por fila; 3 secundarios → 2 + 1).
       const rows = new Map<number, TileRect[]>()
       for (const o of others) {
         expect(near(o.w, others[0].w)).toBe(true)
         rows.set(Math.round(o.y), [...(rows.get(Math.round(o.y)) ?? []), o])
       }
-      if (n <= 4) expect(rows.size).toBe(1)
+      if (n <= 3) expect(rows.size).toBe(1)
       for (const row of rows.values()) {
         row.slice(1).forEach((o, i) => expect(near(o.x - (row[i].x + row[i].w), GAP)).toBe(true))
         const mid = (row[0].x + row[row.length - 1].x + row[row.length - 1].w) / 2
@@ -104,24 +106,32 @@ describe("REQ-RF-MS-03..06 distribuciones de Multistream", () => {
     }
   })
 
-  it("escritorio: ningún reproductor baja del mínimo oficial de Twitch (400 px de ancho)", () => {
+  it("escritorio: ningún reproductor baja del mínimo oficial de Twitch (400 × 300 px, en 16:9)", () => {
     for (const l of MULTISTREAM_LAYOUTS)
       for (const n of [2, 3, 4, 6, 9]) {
         const p = planLayout([...keys(5), "twitch:f", "kick:g", "youtube:@h", "twitch:i"].slice(0, n), null, l, DESK)
         sane(p, DESK)
-        for (const t of Object.values(p.tiles)) expect(t.w).toBeGreaterThanOrEqual(MIN_TILE_WIDTH - 0.5)
+        for (const t of Object.values(p.tiles)) {
+          expect(t.w).toBeGreaterThanOrEqual(MIN_TILE_WIDTH - 0.5)
+          expect(t.w).toBeGreaterThanOrEqual(400)
+          expect(t.h).toBeGreaterThanOrEqual(300 - 0.5)
+          expect(Math.abs(t.w / t.h - 16 / 9)).toBeLessThan(0.01) // sin deformar el video
+        }
       }
   })
 
-  it("móvil: ancho completo, máximo 2 columnas y el lateral pasa a principal arriba", () => {
+  it("móvil: una columna a todo el ancho en todos los modos (lo más cercano al mínimo de Twitch)", () => {
     const g = planLayout(keys(2), null, "grid", PHONE, { narrow: true })
     sane(g, PHONE)
     expect(Object.values(g.tiles).every((t) => near(t.w, PHONE.width))).toBe(true)
     const side = planLayout(keys(4), "twitch:a", "side", PHONE, { narrow: true })
     sane(side, PHONE)
     expect(near(side.tiles["twitch:a"].w, PHONE.width)).toBe(true)
-    const three = planLayout(keys(3), null, "grid", PHONE, { narrow: true })
-    expect(near(cx(three.tiles["youtube:@c"]), PHONE.width / 2)).toBe(true) // fila incompleta centrada
+    for (const l of MULTISTREAM_LAYOUTS) {
+      const three = planLayout(keys(3), "twitch:a", l, PHONE, { narrow: true })
+      expect(Object.values(three.tiles).every((t) => near(t.w, PHONE.width) && near(t.x, 0))).toBe(true)
+      expect(three.tiles["twitch:a"].y).toBe(0) // principal primero
+    }
   })
 
   it("cambiar de modo o de principal no cambia el conjunto de reproductores", () => {

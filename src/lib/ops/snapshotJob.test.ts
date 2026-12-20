@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/db", () => ({ default: vi.fn() }))
+const storedRanks = vi.hoisted(() => ({ value: null as Map<string, { soloQ: { tier: string; rank: string; lp: number; wins: number; losses: number } | null; checkedAtMs: number }> | null }))
+vi.mock("@/lib/ingest/liveDetection", async (orig) => ({
+  ...(await orig<typeof import("@/lib/ingest/liveDetection")>()),
+  loadStoredRanks: async () => storedRanks.value,
+  saveRank: async () => undefined,
+}))
 import { DeadlineReachedError, RiotAuthError, type RiotClient } from "@/lib/ingest/riotClient"
 import { runSnapshotJob, snapshotOutcome } from "./snapshotJob"
 import { makeMemoryOps, participant } from "./testUtils"
@@ -33,7 +39,7 @@ function fakeRiot(opts: { lp?: number; since?: Record<string, string[]>; fail?: 
   }
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => { vi.restoreAllMocks(); storedRanks.value = null })
 
 describe("REQ-RF-C7-03/04 snapshot por franja y línea base", () => {
   it("antes del inicio y después del fin: skipped sin consultar Riot", async () => {
@@ -144,5 +150,35 @@ describe("REQ-RF-C7-03/04 snapshot por franja y línea base", () => {
     const r = await runSnapshotJob({ cfg, nowMs: now, riot, repo, clock: () => now })
     expect(r.saved).toBe(1)
     expect(state.puuids.get("p1")).toBe("nuevo")
+  })
+})
+
+describe("Ciclo 9 — snapshot que reutiliza el rango guardado", () => {
+  it("conserva la fecha real de obtención (captured_at) y no consulta Riot", async () => {
+    const now = Date.parse("2027-01-20T12:00:00-03:00") // fuera del día de línea base
+    const fetchedAt = now - 2 * 60 * 60_000 // rango obtenido hace 2 h (por la ingesta)
+    storedRanks.value = new Map([["p1", { soloQ: { tier: "GOLD", rank: "I", lp: 33, wins: 5, losses: 4 }, checkedAtMs: fetchedAt }]])
+    const { repo, state } = makeMemoryOps({ now, participants: [participant("p1")] })
+    // Línea base ya aprobada: fuera de ella el snapshot puede reutilizar el rango.
+    repo.listBaselines = async () => [{ participantId: "p1", locked: true } as Awaited<ReturnType<typeof repo.listBaselines>>[number]]
+    const riot = fakeRiot()
+    const r = await runSnapshotJob({ cfg, nowMs: now, riot, repo, clock: () => now })
+    expect(r.reusedRanks).toBe(1)
+    expect(riot.urls.filter((u) => u.includes("/league/"))).toHaveLength(0)
+    const [cap] = [...state.captures.values()]
+    expect(cap.slot).toBe("2027-01-20T15:00:00.000Z") // franja del snapshot
+    expect(Date.parse(cap.capturedAt)).toBe(fetchedAt) // fecha real del dato, no la del snapshot
+    expect(cap.lp).toBe(33)
+  })
+
+  it("rango guardado de más de 6 h: se consulta Riot y captured_at es la hora de la consulta", async () => {
+    const now = Date.parse("2027-01-20T12:00:00-03:00")
+    storedRanks.value = new Map([["p1", { soloQ: { tier: "GOLD", rank: "I", lp: 33, wins: 5, losses: 4 }, checkedAtMs: now - 7 * 60 * 60_000 }]])
+    const { repo, state } = makeMemoryOps({ now, participants: [participant("p1")] })
+    const r = await runSnapshotJob({ cfg, nowMs: now, riot: fakeRiot({ lp: 61 }), repo, clock: () => now })
+    expect(r.reusedRanks).toBe(0)
+    const [cap] = [...state.captures.values()]
+    expect(Date.parse(cap.capturedAt)).toBe(now)
+    expect(cap.lp).toBe(61)
   })
 })

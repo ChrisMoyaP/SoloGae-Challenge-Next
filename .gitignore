@@ -41,3 +41,5 @@ next-env.d.ts
 
 # Ciclo 7: registro local de procedimientos administrativos (scripts/admin)
 .admin-logs/
+.env.revision.local
+/.next-review/

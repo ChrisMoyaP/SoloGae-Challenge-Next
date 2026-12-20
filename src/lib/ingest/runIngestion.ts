@@ -12,6 +12,10 @@ import {
 } from "./matchDetail"
 import { DeadlineReachedError, RiotAuthError, type RiotClient } from "./riotClient"
 import { recordPendingMatches, recordSyncResults, type SyncErrorCode } from "@/lib/syncStatus"
+import {
+  MAX_STALE_RANK_REFRESH_PER_RUN, checkSpectator, fetchSoloQRank, listingDecision, loadLiveRows, rankIsStale,
+  saveListed, saveRank, saveSpectator, type LiveRow,
+} from "./liveDetection"
 
 import { accountRouteHost, matchHostForMatchId, matchRouteHost, resolvePlatform, type PlatformId } from "@/constants/regions"
 /** Tope defensivo de páginas por participante (100 ids c/u) para evitar bucles. */
@@ -24,7 +28,12 @@ interface ParticipantForIngest {
   tag_line: string
   puuid: string | null
   region?: string | null
+  /** Ciclo 9: inicio de la última partida guardada (ms), para listar solo lo reciente. */
+  last_ts?: number | string | null
 }
+
+/** Ciclo 9: al listar de forma incremental se retrocede 1 h desde la última partida guardada. */
+const INCREMENTAL_OVERLAP_SECONDS = 3600
 
 interface PendingRow {
   participantId: string
@@ -45,6 +54,19 @@ export interface RunIngestionOptions {
   riot: RiotClient
   /** Reloj para medir la duración (inyectable en tests). */
   clock?: () => number
+  /**
+   * Ciclo 9: detección en vivo (spectator) y rango tras partidas nuevas (`liveDetection.ts`). Sin la
+   * tabla `participant_live_status` vuelve al modo anterior (listar a todos).
+   */
+  live?: boolean
+  /** Ciclo 9: tope de partidas nuevas por participante y ejecución (las más recientes). */
+  maxNewMatchesPerParticipant?: number | null
+}
+
+/** INGEST_MAX_NEW_MATCHES (opcional, entero > 0): tope de partidas nuevas por participante y ejecución. */
+export function readMaxNewMatches(env: Record<string, string | undefined> = process.env): number | null {
+  const v = env.INGEST_MAX_NEW_MATCHES?.trim()
+  return v && /^\d+$/.test(v) && Number(v) > 0 ? Number(v) : null
 }
 
 function emptyRejected(): Record<MatchRejectReason, number> {
@@ -120,7 +142,7 @@ async function insertMatchRow(participantId: string, r: ValidatedMatchRow): Prom
  * 4. Nada se inserta sin detalle válido; un fallo temporal se reintenta en la siguiente
  *    ejecución. Si se agota el presupuesto se responde incomplete: true con pendientes.
  */
-export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIngestionOptions): Promise<IngestReport> {
+export async function runIngestion({ cfg, nowMs, riot, clock = Date.now, live = false, maxNewMatchesPerParticipant = readMaxNewMatches() }: RunIngestionOptions): Promise<IngestReport> {
   const startedAt = clock()
   const { phase, window } = computeIngestWindow(nowMs, cfg)
   const report: IngestReport = {
@@ -151,7 +173,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   }
 
   const participants = (await sql`
-    SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region
+    SELECT p.id, p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region, m.last_ts
     FROM participants p
     LEFT JOIN LATERAL (
       SELECT MAX(game_start_timestamp) AS last_ts
@@ -165,6 +187,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
 
   // ── Fase 1: listar ids y calcular faltantes ──
   const needs = new Map<string, PendingRow[]>()
+  const needsPuuid = new Map<string, string>()
   let deadlineHit = false
   // RF-75: resultado por participante (solo quienes tuvieron un intento real).
   const sync = new Map<string, { attemptMs: number; error: SyncErrorCode | null }>()
@@ -182,8 +205,41 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
     report.participants.pending = [...new Set([...report.participants.pending, ...list.slice(i).map((x) => x.alias)])]
   }
 
+  // ── Ciclo 9, fase 0: ¿quién terminó una partida? (spectator, 1 solicitud por participante) ──
+  const liveRows: Map<string, LiveRow> | null = live ? await loadLiveRows() : null
+  const due = new Set<string>(participants.map((p) => p.id))
+  const liveStats = { checked: 0, inGame: 0, listed: 0, ranksRefreshed: 0, skippedListing: 0 }
+  if (liveRows) {
+    for (let i = 0; i < participants.length; i++) {
+      const p = participants[i]
+      if (!p.puuid) continue // se resuelve y lista en la fase 1
+      try {
+        const spec = await checkSpectator(riot, p.puuid, resolvePlatform(p.region))
+        liveStats.checked++
+        if (spec.inGame) liveStats.inGame++
+        const decision = listingDecision(liveRows.get(p.id), spec, clock())
+        if (!decision.due) due.delete(p.id)
+        await saveSpectator(p.id, spec, decision.recheckUntil, clock())
+      } catch (err) {
+        if (err instanceof DeadlineReachedError) {
+          deadlineHit = true
+          report.participants.pending = participants.slice(i).map((x) => x.alias)
+          break
+        }
+        if (err instanceof RiotAuthError) {
+          abortForKey(i, participants)
+          break
+        }
+        console.error("[ingest-matches] Error consultando spectator", p.alias, err instanceof Error ? err.name : "desconocido")
+      }
+    }
+    liveStats.skippedListing = participants.length - due.size
+  }
+
   for (let i = 0; i < participants.length; i++) {
+    if (deadlineHit || report.aborted) break
     const p = participants[i]
+    if (!due.has(p.id)) continue
     sync.set(p.id, { attemptMs: clock(), error: null })
     try {
       const platform = resolvePlatform(p.region)
@@ -197,16 +253,30 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
           continue
         }
         await sql`UPDATE participants SET puuid = ${puuid} WHERE id = ${p.id}`
+        needsPuuid.set(p.id, puuid)
       }
 
-      const listed = await listAllMatchIds(riot, puuid, window, platform)
+      // Ciclo 9: solo desde la última partida guardada (menos 1 h), no todo el torneo en cada ejecución.
+      const lastSec = p.last_ts != null ? Math.floor(Number(p.last_ts) / 1000) - INCREMENTAL_OVERLAP_SECONDS : NaN
+      const listWindow = live && Number.isFinite(lastSec) ? { ...window, startTime: Math.max(window.startTime, lastSec) } : window
+      const listed = await listAllMatchIds(riot, puuid, listWindow, platform)
       const existingRows = (await sql`
         SELECT match_id FROM match_participants WHERE participant_id = ${p.id}
       `) as { match_id: string }[]
-      const missing = missingMatchIds(listed, new Set(existingRows.map((r) => r.match_id)))
+      let missing = missingMatchIds(listed, new Set(existingRows.map((r) => r.match_id)))
+      const storedCount = listed.length - missing.length
+      // Riot devuelve los ids del más reciente al más antiguo: el tope conserva los más recientes.
+      if (maxNewMatchesPerParticipant && missing.length > maxNewMatchesPerParticipant) {
+        report.matches.beyondCap = (report.matches.beyondCap ?? 0) + missing.length - maxNewMatchesPerParticipant
+        missing = missing.slice(0, maxNewMatchesPerParticipant)
+      }
+      if (liveRows) {
+        liveStats.listed++
+        await saveListed(p.id, clock(), missing.length > 0)
+      }
 
       report.matches.listed += listed.length
-      report.matches.alreadyStored += listed.length - missing.length
+      report.matches.alreadyStored += storedCount
       for (const matchId of missing) {
         const list = needs.get(matchId) ?? []
         list.push({ participantId: p.id, alias: p.alias, puuid, platform })
@@ -238,6 +308,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
     }
   }
 
+  const withNewMatches = new Set<string>()
   // ── Fase 2: detalle de faltantes, de más antiguo a más reciente ──
   const ordered = report.aborted ? [] : sortMatchIdsOldestFirst([...needs.keys()])
   for (let i = 0; i < ordered.length; i++) {
@@ -282,7 +353,10 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
         continue
       }
       try {
-        if (await insertMatchRow(row.participantId, result.row)) report.matches.inserted++
+        if (await insertMatchRow(row.participantId, result.row)) {
+          report.matches.inserted++
+          withNewMatches.add(row.participantId)
+        }
         else report.matches.duplicatesSkipped++
       } catch (err) {
         console.error("[ingest-matches] Error guardando partida", matchId, row.alias, err)
@@ -294,6 +368,27 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
     }
   }
 
+  // ── Ciclo 9, fase 3: rango/LP de quienes sumaron partidas (y, de a pocos, los desactualizados) ──
+  if (liveRows && !report.aborted) {
+    const stale = participants.filter((p) => !withNewMatches.has(p.id) && p.puuid && rankIsStale(liveRows.get(p.id), clock())).slice(0, MAX_STALE_RANK_REFRESH_PER_RUN)
+    const targets = [...participants.filter((p) => withNewMatches.has(p.id)), ...stale]
+    for (const p of targets) {
+      const puuid = p.puuid ?? needsPuuid.get(p.id)
+      if (!puuid) continue
+      try {
+        const rank = await fetchSoloQRank(riot, puuid, resolvePlatform(p.region))
+        if (rank === "error") continue
+        await saveRank(p.id, rank, clock())
+        liveStats.ranksRefreshed++
+      } catch (err) {
+        if (err instanceof DeadlineReachedError) { deadlineHit = true; break }
+        if (err instanceof RiotAuthError) { report.aborted = "riot_key_invalid"; break }
+        console.error("[ingest-matches] Error actualizando rango", p.alias, err instanceof Error ? err.name : "desconocido")
+      }
+    }
+    report.live = liveStats
+  }
+
   report.incomplete = deadlineHit || Boolean(report.aborted)
   report.syncStatus = await recordSyncResults(
     [...sync.entries()].map(([participantId, r]) => ({ participantId, attemptMs: r.attemptMs, ok: r.error === null, error: r.error })),
@@ -301,6 +396,8 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now }: RunIn
   if (report.syncStatus === "recorded") {
     await recordPendingMatches([...sync.keys()].map((participantId) => ({ participantId, pending: pendingMatches.get(participantId) ?? 0 })))
   }
+  const riotStats = riot.stats?.()
+  if (riotStats) report.riot = riotStats
   report.durationMs = clock() - startedAt
   return report
 }

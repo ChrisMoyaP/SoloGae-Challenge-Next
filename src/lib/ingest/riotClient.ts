@@ -21,11 +21,25 @@ export const DEFAULT_MAX_RETRIES = 3
 const DEFAULT_RETRY_AFTER_SEC = 5
 /** Margen reservado para que la propia request termine antes del deadline. */
 export const REQUEST_RESERVE_MS = 5000
+/** Ciclo 9: espera entre intentos de reserva cuando el presupuesto compartido está agotado. */
+export const BUDGET_RETRY_MS = 1000
 
 export class DeadlineReachedError extends Error {
-  constructor() {
-    super("Presupuesto de tiempo agotado")
+  constructor(message = "Presupuesto de tiempo agotado") {
+    super(message)
     this.name = "DeadlineReachedError"
+  }
+}
+
+/**
+ * Ciclo 9 — Presupuesto compartido de Riot (riot_request_budget) no disponible en un entorno real.
+ * Extiende DeadlineReachedError para que cada trabajo lo trate igual: deja de consultar Riot y
+ * pospone lo pendiente (estado `incomplete`) sin perderlo.
+ */
+export class RiotBudgetUnavailableError extends DeadlineReachedError {
+  constructor() {
+    super("Presupuesto compartido de Riot no disponible: consultas detenidas")
+    this.name = "RiotBudgetUnavailableError"
   }
 }
 
@@ -42,6 +56,8 @@ export interface RiotClientState {
   lastRequestAt: number
   /** Instantes de las últimas solicitudes (ventanas de límite). */
   history?: number[]
+  /** Ciclo 9: ritmo y ventanas por host de Riot (los límites de Riot son por región/ruteo). */
+  hosts?: Record<string, { lastRequestAt: number; history: number[] }>
 }
 
 // Compartido entre ejecuciones de la misma instancia para no duplicar el ritmo si se solapan.
@@ -72,10 +88,23 @@ export interface RiotClientOptions {
   abortOnAuthError?: boolean
   /** RF-C7-06: tope de solicitudes de esta ejecución (null = sin tope). */
   maxRequests?: number | null
+  /** Ciclo 9: ritmo y ventanas independientes por host (región); sin valor, globales como antes. */
+  perHost?: boolean
+  /**
+   * Ciclo 9: reserva atómica del presupuesto compartido (Neon) antes de cada solicitud. "denied" →
+   * espera y reintenta hasta el deadline (luego se pospone); "unavailable" → solo el límite local.
+   */
+  reserve?: (host: string) => Promise<"granted" | "denied" | "unavailable" | "blocked">
 }
 
 export interface RiotClientStats {
   requests: number
+  /** Ciclo 9: solicitudes por host (presupuesto compartido entre ejecuciones e instancias). */
+  byHost?: Record<string, number>
+  /** Ciclo 9: esperas porque el presupuesto compartido estaba agotado. */
+  budgetWaits?: number
+  /** Ciclo 9: el presupuesto compartido no estaba disponible (entorno real): consultas detenidas. */
+  budgetUnavailable?: boolean
   retries429: number
   retriesServer: number
   timeouts: number
@@ -106,12 +135,25 @@ export function createRiotClient(opts: RiotClientOptions): RiotClient {
   const sleep = opts.sleep ?? defaultSleep
   const doFetch = opts.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init))
   const state = opts.state ?? sharedState
-  const stats: RiotClientStats = { requests: 0, retries429: 0, retriesServer: 0, timeouts: 0 }
+  const stats: RiotClientStats = { requests: 0, retries429: 0, retriesServer: 0, timeouts: 0, byHost: {} }
+
+  /** Estado de ritmo: global (comportamiento anterior) o del host de la URL (ciclo 9). */
+  function bucket(url: string): { lastRequestAt: number; history: number[] } {
+    if (!opts.perHost) {
+      state.history ??= []
+      return state as { lastRequestAt: number; history: number[] }
+    }
+    let host = "riot"
+    try { host = new URL(url).host } catch { /* URL relativa en pruebas */ }
+    state.hosts ??= {}
+    return (state.hosts[host] ??= { lastRequestAt: 0, history: [] })
+  }
+  const hostOf = (url: string) => { try { return new URL(url).host } catch { return "riot" } }
 
   /** Primer instante en que todas las ventanas admiten otra solicitud. */
-  function windowReadyAt(t: number): number {
+  function windowReadyAt(t: number, b: { history: number[] }): number {
     if (windows.length === 0) return t
-    const history = (state.history ??= [])
+    const history = b.history
     const longest = Math.max(...windows.map((w) => w.windowMs))
     while (history.length > 0 && history[0] <= t - longest) history.shift()
     let ready = t
@@ -122,16 +164,34 @@ export function createRiotClient(opts: RiotClientOptions): RiotClient {
     return ready
   }
 
-  async function waitTurn() {
+  async function waitTurn(url: string) {
     if (opts.maxRequests != null && stats.requests >= opts.maxRequests) throw new DeadlineReachedError()
-    const base = Math.max(now(), state.lastRequestAt + minInterval)
-    const startAt = windowReadyAt(base)
+    const b = bucket(url)
+    const base = Math.max(now(), b.lastRequestAt + minInterval)
+    const startAt = windowReadyAt(base, b)
+    // Presupuesto agotado para esta ejecución: se pospone (lo pendiente sigue en la próxima), no se pierde.
     if (startAt + REQUEST_RESERVE_MS > opts.deadlineMs) throw new DeadlineReachedError()
     const wait = startAt - now()
     if (wait > 0) await sleep(wait)
-    state.lastRequestAt = now()
-    if (windows.length > 0) (state.history ??= []).push(state.lastRequestAt)
+    if (opts.reserve) {
+      // Presupuesto compartido: sin cupo, se espera 1 s y se reintenta; si no alcanza, se pospone.
+      let decision: "granted" | "denied" | "unavailable" | "blocked"
+      while ((decision = await opts.reserve(hostOf(url))) === "denied") {
+        if (now() + BUDGET_RETRY_MS + REQUEST_RESERVE_MS > opts.deadlineMs) throw new DeadlineReachedError()
+        stats.budgetWaits = (stats.budgetWaits ?? 0) + 1
+        await sleep(BUDGET_RETRY_MS)
+      }
+      // Entorno real sin presupuesto compartido: no se consulta Riot; el trabajo se pospone (sin limitador local).
+      if (decision === "blocked") {
+        stats.budgetUnavailable = true
+        throw new RiotBudgetUnavailableError()
+      }
+    }
+    b.lastRequestAt = now()
+    if (windows.length > 0) b.history.push(b.lastRequestAt)
     stats.requests++
+    const host = hostOf(url)
+    stats.byHost![host] = (stats.byHost![host] ?? 0) + 1
   }
 
   async function fetchOnce(url: string): Promise<Response> {
@@ -157,11 +217,11 @@ export function createRiotClient(opts: RiotClientOptions): RiotClient {
   }
 
   return {
-    stats: () => ({ ...stats }),
+    stats: () => ({ ...stats, byHost: { ...stats.byHost } }),
     async get(url: string): Promise<Response> {
       let serverAttempt = 0
       for (let attempt = 0; ; attempt++) {
-        await waitTurn()
+        await waitTurn(url)
         let res: Response
         try {
           res = await fetchOnce(url)
@@ -184,8 +244,8 @@ export function createRiotClient(opts: RiotClientOptions): RiotClient {
         const waitMs = (Number.isFinite(retryAfterSec) && retryAfterSec >= 0 ? retryAfterSec : DEFAULT_RETRY_AFTER_SEC) * 1000
         if (now() + waitMs + REQUEST_RESERVE_MS > opts.deadlineMs) throw new DeadlineReachedError()
         stats.retries429++
-        // El límite es por app key: las siguientes llamadas también deben esperar.
-        state.lastRequestAt = now() + waitMs - minInterval
+        // El límite es por app key (y región): las siguientes llamadas también deben esperar.
+        bucket(url).lastRequestAt = now() + waitMs - minInterval
       }
     },
   }
@@ -207,7 +267,16 @@ export interface RiotClientConfig {
   maxRequests: number | null
 }
 
-export const DEFAULT_RIOT_RATE_LIMITS = "20:1,100:120"
+/**
+ * Ciclo 9 — Márgenes internos bajo el límite de la clave (20/1 s y 100/120 s por región): 15/1 s y
+ * 80/120 s, por host. El resto (20 solicitudes cada 2 min) queda de reserva para procedimientos
+ * manuales (importación, cierre) y para reintentos.
+ */
+export const DEFAULT_RIOT_RATE_LIMITS = "15:1,80:120"
+/** Ciclo 9: los trabajos ya no dependen del espaciado fijo de 1,3 s (las ventanas por host mandan). */
+export const JOB_MIN_INTERVAL_MS = 70
+/** Ventana más larga del límite de Riot: el presupuesto compartido se mide sobre ella. */
+export const RIOT_BUDGET_WINDOW_MS = 120_000
 
 /** "20:1,100:120" → ventanas (cantidad:segundos). Entradas inválidas → null. */
 export function parseRateLimits(raw: string | undefined): RateWindow[] | null {
@@ -232,7 +301,7 @@ function intEnv(raw: string | undefined, fallback: number, min: number, max: num
 export function readRiotClientConfig(env: Record<string, string | undefined> = process.env): RiotClientConfig {
   const maxReq = env.RIOT_MAX_REQUESTS_PER_RUN?.trim()
   return {
-    minIntervalMs: intEnv(env.RIOT_MIN_INTERVAL_MS, DEFAULT_MIN_INTERVAL_MS, 0, 60_000),
+    minIntervalMs: intEnv(env.RIOT_MIN_INTERVAL_MS, JOB_MIN_INTERVAL_MS, 0, 60_000),
     rateLimits: parseRateLimits(env.RIOT_RATE_LIMITS) ?? parseRateLimits(DEFAULT_RIOT_RATE_LIMITS)!,
     maxRetries: intEnv(env.RIOT_MAX_RETRIES, DEFAULT_MAX_RETRIES, 0, 10),
     serverRetries: intEnv(env.RIOT_SERVER_RETRIES, 2, 0, 5),
@@ -241,12 +310,30 @@ export function readRiotClientConfig(env: Record<string, string | undefined> = p
   }
 }
 
-/** Cliente de los trabajos programados: configuración por entorno + abortar ante 401/403. */
+/**
+ * Ciclo 9 — Estado inicial del limitador a partir de lo consumido por ejecuciones recientes (de
+ * cualquier instancia: el registro está en Neon). Cada solicitud se cuenta en el instante en que
+ * terminó su ejecución (conservador): ocupa la ventana hasta 120 s después.
+ */
+export function seedRiotState(recent: { finishedAtMs: number; byHost: Record<string, number> }[]): RiotClientState {
+  const hosts: NonNullable<RiotClientState["hosts"]> = {}
+  for (const run of recent) {
+    for (const [host, n] of Object.entries(run.byHost)) {
+      const b = (hosts[host] ??= { lastRequestAt: 0, history: [] })
+      for (let i = 0; i < Math.min(n, 1000); i++) b.history.push(run.finishedAtMs)
+      b.lastRequestAt = Math.max(b.lastRequestAt, run.finishedAtMs)
+    }
+  }
+  for (const b of Object.values(hosts)) b.history.sort((x, y) => x - y)
+  return { lastRequestAt: 0, history: [], hosts }
+}
+
+/** Cliente de los trabajos programados: configuración por entorno, ventanas por host y abortar ante 401/403. */
 export function createJobRiotClient(
   deadlineMs: number,
   overrides: Partial<RiotClientOptions> = {},
   env: Record<string, string | undefined> = process.env,
 ): RiotClient {
   const cfg = readRiotClientConfig(env)
-  return createRiotClient({ ...cfg, deadlineMs, abortOnAuthError: true, ...overrides })
+  return createRiotClient({ ...cfg, deadlineMs, abortOnAuthError: true, perHost: true, state: { lastRequestAt: 0, history: [], hosts: {} }, ...overrides })
 }

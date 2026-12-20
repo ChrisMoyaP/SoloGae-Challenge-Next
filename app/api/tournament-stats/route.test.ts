@@ -6,8 +6,10 @@ vi.mock("@/lib/db", () => ({
 }))
 
 const fetchSoloQ = vi.fn()
-vi.mock("@/services/RiotServerService", () => ({
-  fetchRiotPlayerSoloQ: (...args: unknown[]) => fetchSoloQ(...args),
+// Ciclo 9: el rango sale de Neon (participant_live_status); nunca de Riot por visita.
+vi.mock("@/lib/liveStatus", () => ({
+  getStoredSoloQ: (...args: unknown[]) => fetchSoloQ(...args),
+  getStoredActiveGame: async () => null,
 }))
 
 describe("GET /api/tournament-stats", () => {

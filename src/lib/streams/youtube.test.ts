@@ -44,3 +44,17 @@ describe("REQ-RF-MS-09 cuota de YouTube", () => {
     await expect(fetchYouTubeLive(["@sin_clave"])).rejects.not.toThrow(/clave-de-prueba/)
   })
 })
+
+describe("Ciclo 9 — caché de directos de YouTube según la cantidad de canales", () => {
+  it("mantiene 120 s con pocos canales y crece para no superar el presupuesto diario", async () => {
+    const { youtubeLiveTtlSeconds, YOUTUBE_DAILY_BUDGET } = await import("./youtube")
+    expect(youtubeLiveTtlSeconds(1)).toBe(120)
+    expect(youtubeLiveTtlSeconds(3)).toBe(120)
+    for (const n of [10, 20, 30]) {
+      const ttl = youtubeLiveTtlSeconds(n)
+      const unitsPerDay = (n + 1) * (86_400 / ttl)
+      expect(unitsPerDay).toBeLessThanOrEqual(YOUTUBE_DAILY_BUDGET)
+    }
+    expect(youtubeLiveTtlSeconds(30)).toBeLessThanOrEqual(15 * 60) // con 30 canales, < 15 min
+  })
+})

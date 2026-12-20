@@ -24,6 +24,16 @@ export interface Env {
   SNAPSHOT_CRON?: string
   /** Timeout de la llamada a Vercel (ms). */
   REQUEST_TIMEOUT_MS?: string
+  /**
+   * Ciclo 9 — Modo adaptativo (opcional). Un único cron (p. ej. "*\/2 * * * *") decide en cada minuto:
+   * snapshot a los :00 y :30; ingesta en cada disparo dentro de FAST_WINDOW (horas de Chile, "16-02"
+   * cruza la medianoche) y, fuera de ella, solo cada IDLE_EVERY_MIN minutos. Sin ADAPTIVE_CRON se usa
+   * el modo anterior (INGEST_CRON / SNAPSHOT_CRON).
+   */
+  ADAPTIVE_CRON?: string
+  FAST_WINDOW?: string
+  IDLE_EVERY_MIN?: string
+  TIME_ZONE?: string
 }
 
 /** Subconjunto de los tipos de Workers que se usa (evita depender de @cloudflare/workers-types). */
@@ -114,7 +124,49 @@ export function logResult(r: RunResult, cron: string): void {
   else console.log(line)
 }
 
-export async function handleScheduled(event: ScheduledEventLike, env: Env, fetchImpl: typeof fetch = fetch): Promise<RunResult> {
+export const DEFAULT_FAST_WINDOW = "16-02"
+export const DEFAULT_IDLE_EVERY_MIN = 15
+export const DEFAULT_TIME_ZONE = "America/Santiago"
+
+/** "16-02" → [16, 2]; inválida → la ventana por defecto. */
+export function parseWindow(raw: string | undefined): [number, number] {
+  const m = /^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$/.exec(raw ?? "")
+  const a = m ? Number(m[1]) : NaN
+  const b = m ? Number(m[2]) : NaN
+  if (!(a >= 0 && a <= 23 && b >= 0 && b <= 24)) return parseWindow(DEFAULT_FAST_WINDOW)
+  return [a, b]
+}
+
+function localTime(ms: number, timeZone: string): { hour: number; minute: number } {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date(ms))
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
+  return { hour: get("hour") % 24, minute: get("minute") }
+}
+
+/** Tareas del disparo adaptativo (en orden: el snapshot primero, luego la ingesta). */
+export function adaptiveTasks(scheduledTime: number, env: Env): Task[] {
+  const { hour, minute } = localTime(scheduledTime, env.TIME_ZONE || DEFAULT_TIME_ZONE)
+  const [from, to] = parseWindow(env.FAST_WINDOW)
+  const fast = from <= to ? hour >= from && hour < to : hour >= from || hour < to
+  const idleN = Number(env.IDLE_EVERY_MIN)
+  const idle = Number.isInteger(idleN) && idleN >= 2 && idleN <= 60 ? idleN : DEFAULT_IDLE_EVERY_MIN
+  const tasks: Task[] = []
+  if (minute % 30 === 0) tasks.push("snapshot")
+  if (fast || minute % idle === 0) tasks.push("ingest")
+  return tasks
+}
+
+export async function handleScheduled(event: ScheduledEventLike, env: Env, fetchImpl: typeof fetch = fetch): Promise<RunResult | RunResult[]> {
+  if (env.ADAPTIVE_CRON && norm(event.cron) === norm(env.ADAPTIVE_CRON)) {
+    const results: RunResult[] = []
+    // Secuencial: nunca compiten por el presupuesto de Riot ni por Neon.
+    for (const task of adaptiveTasks(event.scheduledTime, env)) {
+      const r = await runTask(task, env, fetchImpl)
+      logResult(r, event.cron)
+      results.push(r)
+    }
+    return results
+  }
   const task = taskForCron(event.cron, env)
   if (!task) {
     const r: RunResult = { task: null, outcome: "error", status: null, durationMs: 0, reason: "cron sin tarea asociada" }

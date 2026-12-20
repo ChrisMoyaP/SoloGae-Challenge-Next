@@ -10,6 +10,7 @@ import { calcRankValue } from "@/utils/calcRankValue"
 import { decideBaseline, isRetryable, type BaselineObservationResult } from "./baseline"
 import type { OpsParticipant, OpsRepository } from "./repository"
 import { slotIso } from "./slots"
+import { RANK_STALE_MS, loadStoredRanks, saveRank } from "@/lib/ingest/liveDetection"
 
 /**
  * RF-C7-03 / RF-C7-04 — Trabajo de snapshot (cada 30 min con el Worker).
@@ -34,6 +35,8 @@ export interface SnapshotJobReport {
   slot?: string
   baselineDay?: boolean
   total: number
+  /** Ciclo 9: rangos tomados de la ingesta (sin consultar Riot). */
+  reusedRanks?: number
   saved: number
   keptBaseline: number
   unranked: number
@@ -172,6 +175,9 @@ export async function runSnapshotJob({ cfg, nowMs, riot, repo, clock = Date.now 
   report.baseline = baseline
 
   const sync: { participantId: string; atIso: string; error: SnapshotSyncError | null; baselineStatus: string | null }[] = []
+  // Ciclo 9: rangos frescos guardados por la ingesta (la línea base siempre consulta Riot).
+  const storedRanks = await loadStoredRanks().catch(() => null)
+  report.reusedRanks = 0
 
   for (let i = 0; i < participants.length; i++) {
     const p = participants[i]
@@ -190,9 +196,18 @@ export async function runSnapshotJob({ cfg, nowMs, riot, repo, clock = Date.now 
         }
         await repo.savePuuid(p.id, puuid)
       }
-      let read: { soloQ: SoloQSnapshot | null; puuid: string }
+      // Ciclo 9: `obtainedAtMs` = cuándo se obtuvo el dato de Riot (no la hora del snapshot si se reutiliza).
+      let read: { soloQ: SoloQSnapshot | null; puuid: string; obtainedAtMs?: number }
       try {
-        read = await readSoloQ(riot, puuid, p)
+        const stored = storedRanks?.get(p.id)
+        const needsBaseline = baselineActive && !baselines.get(p.id)?.locked
+        if (stored && !needsBaseline && nowMs - stored.checkedAtMs < RANK_STALE_MS) {
+          read = { puuid, soloQ: stored.soloQ, obtainedAtMs: stored.checkedAtMs }
+          report.reusedRanks++
+        } else {
+          read = await readSoloQ(riot, puuid, p)
+          if (storedRanks) await saveRank(p.id, read.soloQ, clock()).catch(() => undefined)
+        }
       } catch (err) {
         if (err instanceof RiotStatusError) {
           report.failed++
@@ -203,7 +218,8 @@ export async function runSnapshotJob({ cfg, nowMs, riot, repo, clock = Date.now 
         throw err
       }
       if (read.puuid !== puuid) await repo.savePuuid(p.id, read.puuid)
-      const captureMs = clock()
+      // captured_at conserva la fecha real de obtención: un rango reutilizado no figura como consulta nueva.
+      const captureMs = read.obtainedAtMs ?? clock()
       const soloQ = read.soloQ
 
       if (soloQ) {
@@ -270,7 +286,7 @@ export function snapshotOutcome(r: SnapshotJobReport): JobOutcome {
   const summary = {
     status: r.status, phase: r.phase, slot: r.slot ?? null, total: r.total, saved: r.saved, keptBaseline: r.keptBaseline,
     unranked: r.unranked, failed: r.failed, captures: r.captures, baseline: r.baseline, pendingParticipants: r.pending.length,
-    durationMs: r.durationMs, riot: r.riot ?? null,
+    durationMs: r.durationMs, riot: r.riot ?? null, reusedRanks: r.reusedRanks ?? 0,
   }
   if (r.aborted) return { status: "failed", errorCode: "riot_key_invalid", summary }
   if (r.incomplete) return { status: "incomplete", errorCode: "deadline", summary }

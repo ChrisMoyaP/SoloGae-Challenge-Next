@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import worker, { configError, handleScheduled, runTask, taskForCron, type Env } from "./index"
+import worker, { adaptiveTasks, configError, handleScheduled, parseWindow, runTask, taskForCron, type Env } from "./index"
 
 const SECRET = "x".repeat(40)
 const env: Env = { TARGET_BASE_URL: "https://sologae.example", SCHEDULER_SECRET: SECRET }
@@ -82,5 +82,35 @@ describe("REQ-RF-C7-01 sologae-scheduler", () => {
     await worker.scheduled({ cron: "0 0 1 1 *", scheduledTime: 0 }, env, { waitUntil: (p) => waits.push(p) })
     expect(waits).toHaveLength(1)
     await Promise.all(waits)
+  })
+})
+
+describe("Ciclo 9 — modo adaptativo (un cron cada 2 min)", () => {
+  const env = { ADAPTIVE_CRON: "*/2 * * * *", FAST_WINDOW: "16-02", IDLE_EVERY_MIN: "15" }
+  // 2027-01-20 en Chile (UTC-3 en verano): 22:00 UTC = 19:00 local.
+  const at = (utc: string) => Date.parse(utc)
+  it("dentro de la ventana rápida: ingesta en cada disparo; snapshot a los :00 y :30 (primero)", () => {
+    expect(adaptiveTasks(at("2027-01-20T22:02:00Z"), env)).toEqual(["ingest"])
+    expect(adaptiveTasks(at("2027-01-20T22:30:00Z"), env)).toEqual(["snapshot", "ingest"])
+  })
+  it("fuera de la ventana: ingesta solo cada 15 min; la ventana cruza la medianoche", () => {
+    // 13:00 UTC = 10:00 local.
+    expect(adaptiveTasks(at("2027-01-20T13:02:00Z"), env)).toEqual([])
+    expect(adaptiveTasks(at("2027-01-20T13:15:00Z"), env)).toEqual(["ingest"])
+    expect(adaptiveTasks(at("2027-01-20T13:30:00Z"), env)).toEqual(["snapshot", "ingest"])
+    // 04:30 UTC = 01:30 local (dentro de 16-02).
+    expect(adaptiveTasks(at("2027-01-21T04:32:00Z"), env)).toEqual(["ingest"])
+  })
+  it("valores inválidos → ventana 16-02 y reposo de 15 min", () => {
+    expect(parseWindow("x")).toEqual([16, 2])
+    expect(adaptiveTasks(at("2027-01-20T13:04:00Z"), { ...env, FAST_WINDOW: "x", IDLE_EVERY_MIN: "999" })).toEqual([])
+  })
+  it("handleScheduled ejecuta las tareas en orden y sin cron legado asociado", async () => {
+    const calls: string[] = []
+    const fetchImpl = (async (url: string) => { calls.push(url); return new Response(JSON.stringify({ status: "success" }), { status: 200 }) }) as unknown as typeof fetch
+    const r = await handleScheduled({ cron: "*/2 * * * *", scheduledTime: at("2027-01-20T22:30:00Z") },
+      { ...env, SCHEDULER_SECRET: "x".repeat(40), TARGET_BASE_URL: "https://preview.example.vercel.app" }, fetchImpl)
+    expect(Array.isArray(r) && r.map((x) => x.task)).toEqual(["snapshot", "ingest"])
+    expect(calls.map((u) => u.split("/api/jobs/")[1])).toEqual(["snapshot", "ingest"])
   })
 })

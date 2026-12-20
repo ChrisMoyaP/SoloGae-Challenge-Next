@@ -291,7 +291,7 @@ Detalle completo, dependencias, criterios y trazabilidad de la renumeración: `d
 |---|---|---|---|---|
 | 6 | Reglamento, premios y cierre del torneo | — | RF-C6-01…16 | COMPLETADO (pendiente `test:db` y Riot real) |
 | 7 | Automatización y estabilidad operativa | 6 | RF-C7-01…11 | **APROBADO** por la organización (20-dic); pendientes de configuración y validación productiva → Ciclo 9 (ver `docs/CYCLE_7_REPORT.md`) |
-| 8 | Streaming multiplataforma y Multistream | 6 | RF-C8-01…03, RF-MS-01…16 | COMPLETADO (pendiente aprobación; ver `docs/CYCLE_8_REPORT.md`) |
+| 8 | Streaming multiplataforma y Multistream | 6 | RF-C8-01…03, RF-MS-01…16 | APROBADO 20-dic-2026 (`docs/CYCLE_8_REPORT.md`; integración real en el ciclo 9) |
 | 9 | Integración y salida a producción | 6, 7 (y 8) | RF-C9-01…07 | PENDIENTE |
 | 10 | Panel administrativo | 6, 7 | RF-C10-01…09 | PENDIENTE |
 
@@ -317,7 +317,7 @@ Acciones manuales de la organización (ciclo 7): aplicar las migraciones en prod
 configurar `SCHEDULER_SECRET` en Vercel y Cloudflare, `ALERT_EMAIL_TO`/Resend, desplegar el Worker,
 activar los crons antes del 15-ene-2027 y retirar el cron de Vercel. Checklist: `docs/CLOUDFLARE_SCHEDULER.md` §10.
 
-### Ciclo 8 — Streaming multiplataforma y Multistream · COMPLETADO (20-dic-2026, pendiente de aprobación)
+### Ciclo 8 — Streaming multiplataforma y Multistream · APROBADO (20-dic-2026)
 
 Informe: `docs/CYCLE_8_REPORT.md`.
 
@@ -347,13 +347,64 @@ Informe: `docs/CYCLE_8_REPORT.md`.
 
 | # | ID | Requerimiento | Estado |
 |---|---|---|---|
-| 1 | RF-C9-01 | Integración de ramas | PENDIENTE |
-| 2 | RF-C9-02 | Migraciones en producción (ciclos 6 y 7; con respaldo y autorización) | PENDIENTE |
-| 3 | RF-C9-03 | Validación de base de datos (`pnpm test:db`; pendiente desde el ciclo 6) | PENDIENTE |
-| 4 | RF-C9-04 | Validación con Riot real (cierre, ingesta y snapshots; pendiente desde el ciclo 6) | PENDIENTE |
-| 5 | RF-C9-05 | Configuración de producción | PENDIENTE |
-| 6 | RF-C9-06 | Ensayo general | PENDIENTE |
-| 7 | RF-C9-07 | Publicación (activar crons del Worker, retirar el cron de Vercel) | PENDIENTE |
+Guía consolidada: `docs/SALIDA_PRODUCCION.md`. Trabajo en `feature/speedrun` (instrucción de la organización), sin commits.
+
+| # | ID | Requerimiento | Estado |
+|---|---|---|---|
+| 1 | RF-C9-01 | Integración de ramas | BLOQUEADO (organización): `origin/desarrollo` está en `9454f23`, sin los ciclos 6–8; la organización integra `feature/speedrun` |
+| 2 | RF-C9-02 | Migraciones en producción (con respaldo y autorización) | PREPARADO: secuencia, respaldo y recuperación en la guía §4; las aplica la organización |
+| 2b | RF-C9-02b | Traspaso `twitch_username` → `stream_url` y RETIRADO → `withdrawn` | COMPLETADO: el código ya no depende de la columna; los scripts de datos separados (`scripts/sql/data/`) se ensayaron en `sologae-testing` |
+| 3 | RF-C9-03 | Validación de base de datos (`pnpm test:db`) | COMPLETADO: 6 archivos, 27 pruebas; sin restos |
+| 4 | RF-C9-04 | Validación con Riot real | COMPLETADO, solo lectura (`scripts/riot/validate-riot.mjs`, 15 servidores). La clave de **producción** está pendiente (bloqueante) |
+| 4b | RF-C9-04b | Streaming real: Twitch validado; mínimo 400×300; caché de YouTube según la cantidad de canales | COMPLETADO para Twitch. Kick y YouTube: PENDIENTE (sin credenciales; pasos en la guía §5) |
+| 5 | RF-C9-05 | Configuración de producción (variables, Worker, Vercel) | PREPARADO: inventario y comandos en la guía §3 y §7; los aplica la organización |
+| 6 | RF-C9-06 | Ensayo general (regresión única) | Ver resultados abajo |
+| 7 | RF-C9-07 | Publicación (activar crons del Worker, retirar el cron de Vercel) | PENDIENTE (organización, guía §7.2–7.3) |
+
+**Regresión del ciclo 9 (20-dic-2026):**
+
+| Comando | Resultado |
+|---|---|
+| typecheck · lint · lint:e2e | OK, sin advertencias |
+| Vitest | 108 archivos, 742 pruebas |
+| Worker (`workers/sologae-scheduler`) | 8 pruebas + typecheck |
+| `test:db` (`sologae-testing`, destino verificado) + restos | 27 pruebas; 0 restos |
+| `build:isolated` + `mock:check-bundle` | OK (99 archivos públicos sin rastros de la simulación) |
+| E2E completa (escritorio + móvil) | 203 pasaron, 13 omitidas por diseño (pruebas solo de escritorio o solo de móvil), 0 fallaron |
+| DEMO (`demo:build` + `test:e2e:demo`) | 6 pasaron |
+| Simulación (`test:e2e:mock`) | Primera ejecución: 57 pasaron, 7 omitidas por diseño y 2 fallaron (`req-c6-cierre`, en escritorio y móvil: seguía buscando el pozo en `/stats`, que desde el ciclo 8 está en `/premios`). Se corrigió la ruta y se repitió solo esa prueba: 4 pasaron. |
+
+Pruebas actualizadas por reglas reemplazadas (justificadas):
+- `import/route.test.ts`: el INSERT ya no incluye `twitch_username`.
+- `tests/e2e-mock/req-c6-cierre.spec.ts`: la asignación del pozo se busca en `/premios` (cambio de navegación del ciclo 8).
+- `multistreamLayout.test.ts` y `req-c8-multistream.spec.ts`: el mínimo de 534 px en escritorio y una sola columna en móvil sustituyen el mínimo de 400 px y las 2 columnas móviles.
+
+**Ciclo 9 · continuación (20-dic-2026): datos reales y optimización de Riot.** Detalle en `docs/SALIDA_PRODUCCION.md` §12.
+
+| # | ID | Requerimiento | Estado |
+|---|---|---|---|
+| 8 | RF-C9-08 | Clave personal de Riot (app 920493) | Se usa `RIOT_API_KEY`. La API no distingue una clave personal de una de desarrollo: la organización debe confirmarlo en el portal. La clave de producción para una publicación abierta queda pendiente |
+| 9 | RF-C9-09 | Revisión local con datos reales (rama Neon `revision-real`, 3 cuentas) | COMPLETADO (`scripts/review-local.mjs`, puerto 3121) |
+| 10 | RF-C9-10 | Páginas públicas sin consultas a Riot (rango y "en partida" desde Neon) | COMPLETADO (migración 11 `2027-02-c9-participant-live.sql`) |
+| 11 | RF-C9-11 | Limitador 15/1 s y 80/120 s por región, con presupuesto compartido en Neon | COMPLETADO |
+| 12 | RF-C9-12 | Detección por spectator, listado incremental y rango tras cada partida; el snapshot reutiliza el rango | COMPLETADO |
+| 13 | RF-C9-13 | Worker adaptativo (2 min en la ventana rápida, 15 min fuera de ella) | IMPLEMENTADO, **no activado**: recomendación en la guía §12.6 |
+| 14 | RF-C9-14 | Reserva atómica del presupuesto de Riot en Neon antes de cada solicitud (migración 12 `2027-02-c9-riot-budget.sql`). La captura reutilizada conserva la fecha real del dato. `review-local auto` | COMPLETADO |
+
+Cuentas reales (rama `revision-real`): Diego#LASa, Meeex#LAS y Flyypy#6969, las tres de LAS. Se recuperaron 41 partidas (20 + 1 + 20) con 49 solicitudes. La segunda ingesta hizo 3 solicitudes y no repitió descargas. Una partida real nueva (Diego y Meeex juntos) se detectó y se guardó en la ejecución siguiente, con el LP actualizado.
+
+Validación (solo lo afectado):
+- typecheck y lint OK;
+- Vitest de `src/lib`, `src/mock`, `src/services` y `app/api`: 75 archivos, 546 pruebas;
+- Worker: 12 pruebas;
+- `test:db`: 27 pruebas, 0 restos;
+- DEMO E2E: 6.
+
+Pruebas actualizadas por reglas reemplazadas:
+- RF-77: las rutas públicas ya no hacen ninguna llamada a spectator (antes, una por participante);
+- `/api/riot`: ya no exige `RIOT_API_KEY`;
+- valores por defecto del limitador;
+- 16 tablas en la prueba de consistencia del esquema.
 
 ### Ciclo 10 — Panel administrativo
 

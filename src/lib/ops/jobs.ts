@@ -1,5 +1,6 @@
 import type { EventConfig } from "@/constants/events"
-import { createJobRiotClient, type RiotClient } from "@/lib/ingest/riotClient"
+import { createJobRiotClient, readRiotClientConfig, type RiotClient } from "@/lib/ingest/riotClient"
+import { createRiotBudgetReserver } from "@/lib/ingest/riotBudget"
 import { runIngestion } from "@/lib/ingest/runIngestion"
 import type { IngestReport } from "@/types/Ingest"
 import type { JobName, JobSource } from "@/types/Ops"
@@ -23,16 +24,29 @@ export interface ExecuteOptions {
   now?: () => number
 }
 
+/**
+ * Ciclo 9 — Cliente de los trabajos con el presupuesto de Riot compartido entre procesos e instancias:
+ * cada solicitud se reserva de forma atómica en Neon antes de enviarse (src/lib/ingest/riotBudget.ts).
+ */
+/** Ciclo 9: error registrado en la ejecución (scheduled_job_runs) cuando falta el presupuesto compartido. */
+export const BUDGET_UNAVAILABLE = "Presupuesto compartido de Riot no disponible (riot_request_budget): consultas detenidas y trabajo pospuesto"
+
+export function createSharedBudgetRiotClient(deadlineMs: number): RiotClient {
+  return createJobRiotClient(deadlineMs, { reserve: createRiotBudgetReserver(readRiotClientConfig().rateLimits) })
+}
+
 export function executeIngestJob(opts: ExecuteOptions): Promise<RunJobResult<IngestReport>> {
   const now = opts.now ?? Date.now
+  const repo = opts.repo ?? getOpsRepository()
   return runScheduledJob({
     job: "ingest",
     source: opts.source,
-    repo: opts.repo ?? getOpsRepository(),
+    repo,
     now,
     work: async () => {
-      const riot = opts.riot ?? createJobRiotClient(opts.deadlineMs)
-      const report = await runIngestion({ cfg: opts.cfg, nowMs: now(), riot, clock: now })
+      const riot = opts.riot ?? createSharedBudgetRiotClient(opts.deadlineMs)
+      const report = await runIngestion({ cfg: opts.cfg, nowMs: now(), riot, clock: now, live: true })
+      if (riot.stats?.().budgetUnavailable) report.errors.push(BUDGET_UNAVAILABLE)
       return { outcome: ingestOutcome(report), payload: report }
     },
   })
@@ -47,8 +61,9 @@ export function executeSnapshotJob(opts: ExecuteOptions): Promise<RunJobResult<S
     repo,
     now,
     work: async () => {
-      const riot = opts.riot ?? createJobRiotClient(opts.deadlineMs)
+      const riot = opts.riot ?? createSharedBudgetRiotClient(opts.deadlineMs)
       const report = await runSnapshotJob({ cfg: opts.cfg, nowMs: now(), riot, repo, clock: now })
+      if (riot.stats?.().budgetUnavailable) report.errors.push(BUDGET_UNAVAILABLE)
       return { outcome: snapshotOutcome(report), payload: report }
     },
   })

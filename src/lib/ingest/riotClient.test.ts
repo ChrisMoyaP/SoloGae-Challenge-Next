@@ -56,7 +56,7 @@ describe("createRiotClient", () => {
 })
 
 // ─────────────────────────────── RF-C7-06 ───────────────────────────────
-import { RiotAuthError, createJobRiotClient, parseRateLimits, readRiotClientConfig, type RiotClientOptions } from "./riotClient"
+import { RiotAuthError, createJobRiotClient, parseRateLimits, readRiotClientConfig, seedRiotState, type RiotClientOptions } from "./riotClient"
 
 function setupC7(responses: (Response | Error)[], extra: Partial<RiotClientOptions> = {}) {
   let clock = 0
@@ -153,15 +153,15 @@ describe("REQ-RF-C7-06 cliente de Riot centralizado", () => {
     await expect(client.get("c")).rejects.toBeInstanceOf(DeadlineReachedError)
   })
 
-  it("configuración por entorno con valores seguros para clave de desarrollo", () => {
+  it("configuración por entorno con márgenes internos bajo el límite de la clave (ciclo 9: 15/1 s y 80/120 s)", () => {
     expect(readRiotClientConfig({})).toEqual({
-      minIntervalMs: 1300, rateLimits: [{ max: 20, windowMs: 1000 }, { max: 100, windowMs: 120_000 }],
+      minIntervalMs: 70, rateLimits: [{ max: 15, windowMs: 1000 }, { max: 80, windowMs: 120_000 }],
       maxRetries: 3, serverRetries: 2, timeoutMs: 10_000, maxRequests: null,
     })
     const prod = readRiotClientConfig({ RIOT_MIN_INTERVAL_MS: "25", RIOT_RATE_LIMITS: "500:10,30000:600", RIOT_MAX_RETRIES: "5", RIOT_SERVER_RETRIES: "1", RIOT_REQUEST_TIMEOUT_MS: "5000", RIOT_MAX_REQUESTS_PER_RUN: "400" })
     expect(prod).toEqual({ minIntervalMs: 25, rateLimits: [{ max: 500, windowMs: 10_000 }, { max: 30000, windowMs: 600_000 }], maxRetries: 5, serverRetries: 1, timeoutMs: 5000, maxRequests: 400 })
     // Valores inválidos → por defecto (nunca más agresivo por error de configuración).
-    expect(readRiotClientConfig({ RIOT_MIN_INTERVAL_MS: "-1", RIOT_RATE_LIMITS: "abc", RIOT_MAX_RETRIES: "99", RIOT_MAX_REQUESTS_PER_RUN: "0" })).toMatchObject({ minIntervalMs: 1300, maxRetries: 3, maxRequests: null })
+    expect(readRiotClientConfig({ RIOT_MIN_INTERVAL_MS: "-1", RIOT_RATE_LIMITS: "abc", RIOT_MAX_RETRIES: "99", RIOT_MAX_REQUESTS_PER_RUN: "0" })).toMatchObject({ minIntervalMs: 70, maxRetries: 3, maxRequests: null })
     expect(parseRateLimits("0:1")).toBeNull()
     expect(parseRateLimits(undefined)).toBeNull()
   })
@@ -170,5 +170,73 @@ describe("REQ-RF-C7-06 cliente de Riot centralizado", () => {
     const fetchImpl = vi.fn(async () => new Response("", { status: 401 }))
     const client = createJobRiotClient(Number.MAX_SAFE_INTEGER, { fetchImpl: fetchImpl as unknown as typeof fetch, minIntervalMs: 0, rateLimits: [], state: { lastRequestAt: 0 } }, {})
     await expect(client.get("u")).rejects.toBeInstanceOf(RiotAuthError)
+  })
+})
+
+describe("Ciclo 9 — presupuesto por host y compartido entre ejecuciones", () => {
+  it("las ventanas son independientes por host y el consumo previo (de otra instancia) se respeta", async () => {
+    let t = 1_000_000
+    const sleep = vi.fn(async (ms: number) => { t += ms })
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }))
+    const seed = seedRiotState([{ finishedAtMs: t - 30_000, byHost: { "la2.api.riotgames.com": 80 } }])
+    const client = createRiotClient({
+      deadlineMs: Number.MAX_SAFE_INTEGER, perHost: true, minIntervalMs: 0, now: () => t, sleep,
+      fetchImpl: fetchImpl as unknown as typeof fetch, rateLimits: [{ max: 15, windowMs: 1000 }, { max: 80, windowMs: 120_000 }], state: seed,
+    })
+    // Otro host (americas) no espera: su ventana está libre.
+    await client.get("https://americas.api.riotgames.com/x")
+    expect(sleep).not.toHaveBeenCalled()
+    // LA2 ya consumió 80 hace 30 s en otra ejecución: espera hasta que vence esa ventana (90 s).
+    await client.get("https://la2.api.riotgames.com/y")
+    expect(sleep).toHaveBeenCalledWith(90_000)
+    expect(client.stats!().byHost).toEqual({ "americas.api.riotgames.com": 1, "la2.api.riotgames.com": 1 })
+  })
+
+  it("si el presupuesto no alcanza antes del deadline, se pospone (DeadlineReachedError) sin consultar", async () => {
+    const t = 5_000_000
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }))
+    const client = createRiotClient({
+      deadlineMs: t + 60_000, perHost: true, minIntervalMs: 0, now: () => t, sleep: async () => {},
+      fetchImpl: fetchImpl as unknown as typeof fetch, rateLimits: [{ max: 80, windowMs: 120_000 }],
+      state: seedRiotState([{ finishedAtMs: t - 1000, byHost: { "la2.api.riotgames.com": 80 } }]),
+    })
+    await expect(client.get("https://la2.api.riotgames.com/z")).rejects.toBeInstanceOf(DeadlineReachedError)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+})
+
+describe("Ciclo 9 — reserva atómica del presupuesto compartido antes de cada solicitud", () => {
+  it("sin cupo espera y reintenta; con cupo consulta; sin tiempo se pospone sin consultar", async () => {
+    let t = 1_000_000
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }))
+    const answers = ["denied", "denied", "granted"] as const
+    let i = 0
+    const reserve = vi.fn(async () => answers[Math.min(i++, answers.length - 1)])
+    const client = createRiotClient({
+      deadlineMs: t + 60_000, perHost: true, minIntervalMs: 0, rateLimits: [], now: () => t, sleep: async (ms) => { t += ms },
+      fetchImpl: fetchImpl as unknown as typeof fetch, reserve,
+    })
+    await client.get("https://la2.api.riotgames.com/a")
+    expect(reserve).toHaveBeenCalledTimes(3)
+    expect(reserve).toHaveBeenCalledWith("la2.api.riotgames.com")
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(client.stats!().budgetWaits).toBe(2)
+
+    const never = createRiotClient({
+      deadlineMs: t + 3000, perHost: true, minIntervalMs: 0, rateLimits: [], now: () => t, sleep: async (ms) => { t += ms },
+      fetchImpl: fetchImpl as unknown as typeof fetch, reserve: async () => "denied",
+    })
+    await expect(never.get("https://la2.api.riotgames.com/b")).rejects.toBeInstanceOf(DeadlineReachedError)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it("presupuesto compartido no disponible (sin migración o en la simulación): rige el límite local", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }))
+    const client = createRiotClient({
+      deadlineMs: Number.MAX_SAFE_INTEGER, perHost: true, minIntervalMs: 0, rateLimits: [], sleep: async () => {},
+      fetchImpl: fetchImpl as unknown as typeof fetch, reserve: async () => "unavailable",
+    })
+    await client.get("https://la2.api.riotgames.com/c")
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })

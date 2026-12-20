@@ -189,8 +189,10 @@ describe("POST /api/admin/participants/import", () => {
     expect(q).toContain("ON CONFLICT DO NOTHING")
     expect(q).toContain("RETURNING id")
     expect(q).not.toContain("Uno")
-    expect(inserts[0].slice(1)).toEqual(["Uno", "LAS", "Jugador Uno", "canal_uno", "https://www.twitch.tv/canal_uno", true, "LA2", null])
-    expect(inserts[1].slice(1)).toEqual(["Dos", "EUW", "Jugador Dos", null, null, false, "EUW1", null])
+    // Ciclo 9: solo stream_url (twitch_username se elimina; el usuario de Twitch se obtiene del enlace).
+    expect(q).not.toContain("twitch_username")
+    expect(inserts[0].slice(1)).toEqual(["Uno", "LAS", "Jugador Uno", "https://www.twitch.tv/canal_uno", true, "LA2", null])
+    expect(inserts[1].slice(1)).toEqual(["Dos", "EUW", "Jugador Dos", null, false, "EUW1", null])
   })
 
   it("commit: conflicto cuenta como omitido y el error de una fila no aborta las demás", async () => {
@@ -299,7 +301,7 @@ describe("POST /api/admin/participants/import", () => {
       const res = await call({ csv, mode: "commit", confirm: true, importId, verifyRiot: true })
       expect(res.status).toBe(200)
       expect(res.body).toMatchObject({ imported: 1, rejected: 1 })
-      expect(insertCalls()[0].slice(1)).toEqual(["Uno", "LAS", "Uno", null, null, true, "LA2", "p-uno"])
+      expect(insertCalls()[0].slice(1)).toEqual(["Uno", "LAS", "Uno", null, true, "LA2", "p-uno"])
     })
 
     it("503 si falta RIOT_API_KEY y 400 si hay demasiadas filas para verificar", async () => {

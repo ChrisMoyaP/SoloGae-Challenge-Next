@@ -23,7 +23,7 @@ export async function findParticipantByRiotId(
   tagLine: string,
 ): Promise<RegisteredParticipant | null> {
   const rows = (await sql`
-    SELECT p.alias, p.twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid, to_jsonb(p) ->> 'stream_url' AS stream_url
+    SELECT p.alias, to_jsonb(p) ->> 'twitch_username' AS twitch_username, to_jsonb(p) ->> 'region' AS region, p.puuid, to_jsonb(p) ->> 'stream_url' AS stream_url
     FROM participants p
     WHERE LOWER(game_name) = LOWER(${gameName}) AND LOWER(tag_line) = LOWER(${tagLine})
     LIMIT 1

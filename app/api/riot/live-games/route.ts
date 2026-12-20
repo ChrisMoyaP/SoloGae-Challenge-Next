@@ -5,7 +5,7 @@ import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { getDataDragonDataUrl } from "@/utils/dataDragon"
 
 import { resolvePlatform } from "@/constants/regions"
-import { fetchActiveGame } from "@/lib/spectator"
+import { getStoredActiveGame } from "@/lib/liveStatus"
 
 const QUEUE_NAMES: Record<number, string> = {
   420: "Ranked Solo/Duo",
@@ -55,7 +55,7 @@ export async function GET() {
       try {
         const platform = resolvePlatform(p.region)
         // RF-77: consulta compartida con ranking y active-game (caché de 30 s por PUUID).
-        const game = await fetchActiveGame(p.puuid, platform)
+        const game = await getStoredActiveGame(p.puuid)
         if (!game) return
 
         const gameKey = `${platform}:${game.gameId}`

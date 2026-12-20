@@ -272,5 +272,33 @@ export async function GET(req: NextRequest) {
   // Ciclo 8: ver scripts/sql/2027-02-c8-stream-url.sql (enlace de streaming genérico; twitch_username se conserva;
   // el CHECK del formato, como los de RF-02/RF-71, solo está en la migración).
   await sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS stream_url TEXT`
+  // Ciclo 9: ver scripts/sql/2027-02-c9-participant-live.sql (rango y "en partida" escritos por los trabajos).
+  await sql`
+    CREATE TABLE IF NOT EXISTS participant_live_status (
+      participant_id   UUID PRIMARY KEY REFERENCES participants(id),
+      tier             TEXT,
+      rank             TEXT,
+      lp               INTEGER,
+      wins             INTEGER,
+      losses           INTEGER,
+      rank_checked_at  TIMESTAMPTZ,
+      in_game          BOOLEAN NOT NULL DEFAULT false,
+      game_id          TEXT,
+      game             JSONB,
+      live_checked_at  TIMESTAMPTZ,
+      recheck_until    TIMESTAMPTZ,
+      listed_at        TIMESTAMPTZ,
+      updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `
+  // Ciclo 9: ver scripts/sql/2027-02-c9-riot-budget.sql (presupuesto de Riot compartido, reserva atómica).
+  await sql`
+    CREATE TABLE IF NOT EXISTS riot_request_budget (
+      host        TEXT NOT NULL,
+      bucket      TIMESTAMPTZ NOT NULL,
+      used        INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (host, bucket)
+    )
+  `
   return NextResponse.json({ message: "Esquema verificado (idempotente). No se insertaron datos." })
 }

@@ -18,6 +18,8 @@ const DEFAULT_MIGRATIONS = [
   "scripts/sql/2027-01-c7-rank-captures.sql",
   "scripts/sql/2027-01-c7-baseline-pool.sql",
   "scripts/sql/2027-02-c8-stream-url.sql",
+  "scripts/sql/2027-02-c9-participant-live.sql",
+  "scripts/sql/2027-02-c9-riot-budget.sql",
 ]
 
 const files = process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT_MIGRATIONS

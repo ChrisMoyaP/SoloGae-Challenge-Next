@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     : { outputFileTracingExcludes: { "**": ["./mocks/**/*"] } }),
   // DEMO local (scripts/demo-local.mjs): carpeta propia. En Vercel no se define (usa .next).
   ...(demoMode && process.env.SOLOGAE_DEMO_DIST === ".next-demo" ? { distDir: ".next-demo" } : {}),
+  // Ciclo 9: revisión local con datos reales (scripts/review-local.mjs): carpeta propia.
+  ...(process.env.SOLOGAE_REVIEW_DIST === ".next-review" ? { distDir: ".next-review" } : {}),
   ...(mockMode
     ? {
         distDir: ".next-mock",

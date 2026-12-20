@@ -47,27 +47,26 @@ afterAll(async () => {
   vi.useRealTimers()
 })
 
-describe("RF-77 llamadas a spectator", () => {
-  it("ranking + active-game + live-games: una sola llamada por participante con PUUID", async () => {
-    const withPuuid = ds.participants.filter((p) => p.active && p.puuid).length
-    expect(withPuuid).toBeGreaterThan(0)
+describe("RF-77 / ciclo 9 — llamadas a Riot desde las rutas públicas", () => {
+  // Ciclo 9 (reemplaza la regla de RF-77 "una llamada por participante"): las rutas públicas leen el
+  // estado guardado por los trabajos (participant_live_status) y NUNCA consultan Riot por visita.
+  it("ranking + active-game + live-games + perfil: ninguna llamada a spectator ni a league", async () => {
+    const riotCalls: string[] = []
+    const fetchMod = await import("./fetchInterceptor")
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes("api.riotgames.com")) riotCalls.push(url)
+      const res = await fetchMod.mockFetchResponse(input)
+      if (res === "passthrough") throw new Error("sin red en pruebas")
+      return res
+    })
     await (await import("../../../app/api/leaderboard/route")).GET()
     await (await import("../../../app/api/riot/active-game/route")).GET()
     await (await import("../../../app/api/riot/live-games/route")).GET()
-    // Antes de RF-77: 3 llamadas por participante (una por ruta).
-    expect(spectatorCalls).toHaveLength(withPuuid)
-    expect(new Set(spectatorCalls).size).toBe(withPuuid)
-  })
-
-  it("dentro de los 30 s no se repite; al vencer, se vuelve a consultar", async () => {
-    const before = spectatorCalls.length
-    const { invalidateServerCache } = await import("@/lib/serverCache")
-    invalidateServerCache("api:") // fuerza a las rutas a recalcular; spectator sigue en caché
-    await (await import("../../../app/api/riot/active-game/route")).GET()
-    expect(spectatorCalls.length).toBe(before)
-    vi.setSystemTime(Date.now() + 31_000)
-    invalidateServerCache("api:")
-    await (await import("../../../app/api/riot/active-game/route")).GET()
-    expect(spectatorCalls.length).toBe(before * 2)
+    const p = ds.participants.find((x) => x.active)!
+    const { NextRequest } = await import("next/server")
+    await (await import("../../../app/api/riot/route")).GET(new NextRequest(`http://localhost/api/riot?gameName=${encodeURIComponent(p.gameName)}&tagLine=${encodeURIComponent(p.tagLine)}`))
+    expect(spectatorCalls).toHaveLength(0)
+    expect(riotCalls).toHaveLength(0)
   })
 })

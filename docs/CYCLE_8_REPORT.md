@@ -2,7 +2,7 @@
 
 > 2026-12-20 · Rama `feature/speedrun` (sin commit). Sin despliegues ni migraciones en producción.
 > Requerimientos: RF-C8-01…03 y RF-MS-01…16 (`docs/PLANIFICACION_CICLOS.md` §4).
-> Estado: **COMPLETADO, pendiente de aprobación.**
+> Estado: **APROBADO (20-dic-2026).** Los pendientes de integración real (§6) pasan al ciclo 9.
 
 ## 1. Implementado
 

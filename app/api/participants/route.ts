@@ -10,7 +10,7 @@ export async function GET() {
         game_name        AS "gameName",
         tag_line         AS "tagLine",
         alias,
-        COALESCE(twitch_username, '') AS twitch
+        COALESCE(to_jsonb(participants) ->> 'twitch_username', substring(to_jsonb(participants) ->> 'stream_url' from '^https://www\\.twitch\\.tv/([a-z0-9_]+)$'), '') AS twitch
       FROM participants
       WHERE active = true
       ORDER BY created_at ASC

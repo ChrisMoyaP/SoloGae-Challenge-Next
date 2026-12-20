@@ -51,6 +51,12 @@ export default function RootLayout({
       </head>
       <body>
         <AppQueryProvider>
+          {/* Ciclo 9: revisión local con datos reales (scripts/review-local.mjs); nunca en Vercel. */}
+          {process.env.NEXT_PUBLIC_SOLOGAE_REVIEW === "1" && (
+            <div className="sg-review-banner" role="status" data-testid="review-banner">
+              PRUEBA LOCAL CON DATOS REALES · no son resultados oficiales de SoloGae 2 (comienza el 15-ene-2027)
+            </div>
+          )}
           <Navbar />
           <div className="sg-app-shell">{children}</div>
           <Footer />

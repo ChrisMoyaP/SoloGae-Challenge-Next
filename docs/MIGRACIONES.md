@@ -23,7 +23,22 @@ destructivas.
 | 7 | `2027-01-c7-scheduled-jobs.sql` | Tablas `scheduled_job_leases` (lease atómico por trabajo), `scheduled_job_runs` (registro de ejecuciones) y `scheduled_job_alerts` (estado de alertas); índice `scheduled_job_runs_job_started_idx` | Nueva (ciclo 7, RF-C7-08). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción.** Sin ella los trabajos corren sin lease ni registro (como antes). Aplicar antes de activar los Cron Triggers del Worker. |
 | 8 | `2027-01-c7-rank-captures.sql` | Tabla `rank_snapshot_captures` (UNIQUE `participant_id, slot`) e índice `rank_snapshot_captures_event_slot_idx`; columnas aditivas de `participant_sync_status`: `last_snapshot_at`, `last_snapshot_error`, `baseline_status`, `pending_matches` | Nueva (ciclo 7, RF-C7-03/07). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción.** |
 | 9 | `2027-01-c7-baseline-pool.sql` | Tablas `tournament_baselines` (línea base, bloqueo tras aprobación) y `tournament_pool` (pozo congelado) | Nueva (ciclo 7, RF-C7-04/05). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción, necesaria antes del 15-ene-2027 00:00.** Sin ella el pozo se muestra calculado (participantes confirmados) y no se puede congelar. |
-| 10 | `2027-02-c8-stream-url.sql` | Columna `participants.stream_url` (enlace canónico de Twitch, Kick o YouTube) y CHECK `participants_stream_url_chk`. Sin backfill: mientras sea NULL se usa `twitch_username`, que se conserva hasta el ciclo 9 | Nueva (ciclo 8, RF-C8-02). **Aplicada solo en `sologae-testing`; pendiente en producción.** |
+| 10 | `2027-02-c8-stream-url.sql` | Columna `participants.stream_url` (enlace canónico de Twitch, Kick o YouTube) y CHECK `participants_stream_url_chk`. Sin backfill: mientras sea NULL se usa `twitch_username` | Nueva (ciclo 8, RF-C8-02). **Aplicada solo en `sologae-testing`; pendiente en producción.** |
+| 11 | `2027-02-c9-participant-live.sql` | Tabla `participant_live_status`: rango/LP actual y estado "en partida" por participante, escritos solo por los trabajos programados; el sitio los lee sin consultar Riot | Nueva (ciclo 9). **Aplicada solo en `sologae-testing`; pendiente en producción** (antes de activar el Worker). Sin ella el sitio muestra el último rango diario guardado. |
+| 12 | `2027-02-c9-riot-budget.sql` | Tabla `riot_request_budget`: presupuesto de Riot por región y segundo, reservado de forma atómica antes de cada solicitud (compartido entre procesos e instancias) | Nueva (ciclo 9). **Aplicada solo en `sologae-testing`; pendiente en producción** (antes de activar el Worker). Sin ella el límite es por proceso. |
+
+Ciclo 9: las 10 se aplicaron de nuevo en `sologae-testing` (20-dic), sin cambios. La secuencia de producción, el respaldo y la recuperación están en `docs/SALIDA_PRODUCCION.md` §4.
+
+### Migraciones de datos (`scripts/sql/data/`, ciclo 9)
+
+No forman parte de la lista anterior ni de `/api/setup`: modifican datos (`UPDATE`) o eliminan estructura (`DROP COLUMN`) y se aplican **una vez**, a mano, después del despliegue del ciclo 9.
+
+| # | Archivo | Contenido |
+|---|---|---|
+| D1 | `2027-01-c9-01-stream-url-backfill.sql` | Respaldo `participants_c9_backup`; `RETIRADO` → `competition_status = 'withdrawn'`; usuario de Twitch → `stream_url` (sin sobrescribir); consulta de verificación (0 filas) |
+| D2 | `2027-02-c9-02-drop-twitch-username.sql` | Elimina `participants.twitch_username` solo si existe el respaldo y no quedan datos sin traspasar |
+
+Ambos son idempotentes y se ensayaron en `sologae-testing` (`tests/db/c9-stream-backfill.db.test.ts`, esquema temporal).
 
 `reset-sologae2.sql` **no es una migración**: es el reinicio manual y destructivo documentado en
 `help/procedures/reset-sologae2.md`. Nunca se incluye en la lista ni se ejecuta automáticamente.
@@ -36,7 +51,7 @@ destructivas.
 
 ## Reglas
 
-- Todo es idempotente (`IF NOT EXISTS`) y no destructivo: sin `DROP`, `TRUNCATE`, `DELETE` ni `UPDATE`.
+- Todo es idempotente (`IF NOT EXISTS`) y no destructivo: sin `DROP`, `TRUNCATE`, `DELETE` ni `UPDATE` (las migraciones de datos van aparte, en `scripts/sql/data/`).
 - Nada se ejecuta en producción desde este repositorio. Para producción: respaldo, revisión y
   autorización administrativa, aplicando los archivos en el orden indicado.
 - Un cambio de esquema nuevo se agrega en ambos lugares (setup y un archivo nuevo al final de la
@@ -81,6 +96,6 @@ Muy por debajo del límite del plan gratuito de Neon (0,5 GB por proyecto). `sch
 `reset-sologae2.sql` ejecuta `TRUNCATE ... participants` **sin** `CASCADE`. Postgres rechaza ese
 `TRUNCATE` si otra tabla referencia `participants` y no está en la misma sentencia: ya ocurre con
 `participant_sanctions` (RF-71) y ocurrirá con `participant_sync_status` (RF-75) y, desde el ciclo 7, con `rank_snapshot_captures` y
-`tournament_baselines`. No se modificó el
+`tournament_baselines` (y, desde el ciclo 9, `participant_live_status` y `riot_request_budget`). No se modificó el
 script (es destructivo y su uso requiere autorización); si se vuelve a usar, debe incluir esas
 tablas en el `TRUNCATE` después de revisarlo.
