@@ -14,7 +14,7 @@ describe("Data Dragon URLs", () => {
       `${DATA_DRAGON_BASE_URL}/${DATA_DRAGON_VERSION}/img/champion/Ahri.png`,
     )
     expect(getItemImageUrl(1001)).toBe(
-      `${DATA_DRAGON_BASE_URL}/${DATA_DRAGON_VERSION}/img/item/1001.svg`,
+      `${DATA_DRAGON_BASE_URL}/${DATA_DRAGON_VERSION}/img/item/1001.png`,
     )
     expect(getDataDragonDataUrl("runesReforged.json")).toBe(
       `${DATA_DRAGON_BASE_URL}/${DATA_DRAGON_VERSION}/data/en_US/runesReforged.json`,

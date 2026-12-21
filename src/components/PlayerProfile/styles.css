@@ -658,6 +658,22 @@
   object-fit: cover;
 }
 
+/* OBS-05: espacio vacío vs. imagen que no cargó */
+.item-icon--empty {
+  display: inline-block;
+  background: var(--bg3);
+}
+
+.item-icon--broken {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .rune-icon {
   width: 28px;
   height: 28px;
