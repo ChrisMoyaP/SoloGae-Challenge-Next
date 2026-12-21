@@ -7,7 +7,7 @@ import ClosureNotice from "@/components/ClosureNotice"
 import ParticipantsTable from "@/components/ParticipantsTable"
 import PredictionPanel from "@/components/PredictionPanel"
 import { isRateLimited } from "@/lib/clientApi"
-import { useLeaderboardQuery, usePredictionQuery, useSnapshotsQuery } from "@/hooks/useSharedQueries"
+import { RANK_CHART_REFRESH_MS, useLeaderboardQuery, usePredictionQuery, useSnapshotsQuery } from "@/hooks/useSharedQueries"
 import { getEventConfig } from "@/constants/events"
 
 const RankChart = dynamic(() => import("@/components/RankChart"), {
@@ -57,7 +57,7 @@ function WinrateDonut({ pct }: { pct: number }) {
 
 function RankingContent() {
   const leaderboard = useLeaderboardQuery()
-  const snapshotsQuery = useSnapshotsQuery()
+  const snapshotsQuery = useSnapshotsQuery({ refetchIntervalMs: RANK_CHART_REFRESH_MS })
   const predictionQuery = usePredictionQuery()
   const rows = leaderboard.data ?? EMPTY_ROWS
   const snapshots = snapshotsQuery.data ?? EMPTY_SNAPSHOTS
