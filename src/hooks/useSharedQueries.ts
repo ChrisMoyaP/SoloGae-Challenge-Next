@@ -5,7 +5,7 @@ import { fetchApi } from "@/lib/clientApi"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { PredictionEntry } from "@/types/Prediction"
 import type { PlayerProfileData } from "@/types/PlayerProfile"
-import type { PlayerSnapshots } from "@/types/Snapshot"
+import type { IntradaySnapshotsResponse, PlayerSnapshots } from "@/types/Snapshot"
 import type { LiveGamesResponse } from "@/types/LiveGame"
 import { getEventConfig } from "@/constants/events"
 import type { ChallengesResponse } from "@/types/Challenges"
@@ -34,6 +34,7 @@ export const queryKeys = {
   leaderboard: () => ["leaderboard", period()] as const,
   prediction: () => ["prediction", period()] as const,
   snapshots: () => ["snapshots", period()] as const,
+  intradaySnapshots: (hours: number) => ["snapshots-intraday", period(), hours] as const,
   player: (gameName: string, tagLine: string) => ["player", period(), gameName, tagLine] as const,
   tournamentStats: () => ["tournament-stats", period()] as const,
   challenges: () => ["challenges", period()] as const,
@@ -92,8 +93,16 @@ export function usePredictionQuery() {
   return useQuery({ queryKey: queryKeys.prediction(), queryFn: ({ signal }) => fetchApi<PredictionEntry[]>("/api/prediction", signal), staleTime: 5 * 60_000 })
 }
 
-export function useSnapshotsQuery() {
+/**
+ * Refresco del gráfico de rango: las capturas se guardan a los :00 y :30, así que basta con
+ * revisar cada 5 min (solo con la pestaña visible) para mostrarlas a los pocos minutos.
+ */
+export const RANK_CHART_REFRESH_MS = 5 * 60_000
+
+export function useSnapshotsQuery(options: { refetchIntervalMs?: number } = {}) {
   return useQuery({
+    refetchInterval: options.refetchIntervalMs ?? false,
+    refetchIntervalInBackground: false,
     queryKey: queryKeys.snapshots(),
     queryFn: async ({ signal }) => {
       const data = await fetchApi<PlayerSnapshots[]>("/api/snapshots", signal)
@@ -104,6 +113,19 @@ export function useSnapshotsQuery() {
     // Con la fecha real de guardado, React Query refetchea si el dato guardado ya está viejo.
     initialDataUpdatedAt: getStoredSnapshotsUpdatedAt,
     staleTime: 10 * 60_000,
+  })
+}
+
+/** Evolución de rango cada 30 min (capturas ya guardadas por el snapshot programado). */
+export function useIntradaySnapshotsQuery(hours: 24 | 48, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.intradaySnapshots(hours),
+    queryFn: ({ signal }) => fetchApi<IntradaySnapshotsResponse>(`/api/snapshots/intraday?hours=${hours}`, signal),
+    enabled,
+    staleTime: 2 * 60_000,
+    refetchInterval: RANK_CHART_REFRESH_MS,
+    refetchIntervalInBackground: false,
+    placeholderData: (prev) => prev,
   })
 }
 

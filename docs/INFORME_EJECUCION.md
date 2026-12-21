@@ -1150,3 +1150,17 @@ pagos ni sorteos reales, sin llamadas reales a Twitch o Riot en las pruebas.
 - **OBS-06 (snapshots):** los datos reales de preproducción son coherentes (ver informe entregado). Tres participantes repiten LP el 21 porque no jugaron después de sus últimas partidas del 20 (Diego 23:21, Flyypy 23:10, Meeex 22:30). Camión de Fletes sí jugó a las 00:59 del 21 y su LP cambió de 94 a 66. No se modificó el código.
 - **OBS-07 (historial):** la tarjeta "Últimas partidas" se mostraba en todas las pestañas, con 5 partidas tomadas de Riot (`count=5`), y la pestaña Historial no tenía contenido propio. Se agregó `GET /api/player/matches`, que lee solo Neon y pagina con offset/limit (10 por defecto, máximo 20) junto con el total. También se agregaron `usePlayerMatchesQuery` (consulta infinita), `MatchHistory` (botón "Cargar más partidas" y contador "N de M") y `MatchCard`, extraído del perfil y reutilizado. La deduplicación se hace por `matchId`.
 - **Validaciones:** `pnpm typecheck` OK; `pnpm lint` y `pnpm lint:e2e` sin advertencias; Vitest focalizado con 6 archivos y 20 pruebas OK; E2E `req-c9-obs-historial-objetos.spec.ts` 4/4 OK (escritorio y móvil). No se ejecutaron `pnpm build` ni las suites completas, por indicación del ciclo.
+
+### OBS-06 (ampliación): evolución de rango cada 30 min (21-12-2026)
+
+- Se reutilizan las capturas de `rank_snapshot_captures`, que el snapshot programado ya guarda a los :00 y :30. No hay consultas a Riot, migraciones ni cambios en Cloudflare.
+- Nuevo `GET /api/snapshots/intraday?hours=24|48`, de solo lectura. La caché se renueva con cada franja (120 s en servidor, 60 s en CDN). Si la tabla no existe, responde vacío.
+- `RankChart` tiene ahora un selector "Diario / Cada 30 min · 24 h / 48 h". La vista diaria no cambia: un punto por día con el valor de cierre.
+- El eje Y se ajusta a los datos y marca cada división ("Esm III … Dia IV"). Las franjas sin captura quedan como hueco, sin interpolar.
+- El gráfico se refresca cada 5 min solo mientras la pestaña está visible (diario e intradía).
+- Validaciones:
+  - `pnpm typecheck` y `pnpm lint` OK.
+  - Vitest de RankChart y snapshots: 4 archivos, 13 pruebas OK.
+  - E2E `req-c9-evolucion-30min.spec.ts`: 2/2 OK.
+  - Con datos reales de preproducción: 48 puntos por jugador en 24 h y 51 en 48 h (desde el 20/12 a las 15:30).
+- La captura de las 16:30 del 21/12 confirma que el snapshot sigue funcionando después del despliegue de OBS-05 y OBS-07.

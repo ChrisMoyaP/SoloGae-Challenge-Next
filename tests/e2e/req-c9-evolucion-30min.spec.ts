@@ -1,0 +1,60 @@
+import { test, expect, relevantErrors } from "./fixtures/test"
+
+/** Datos reales de preproducción del 20/12 (hora de Chile = UTC-3). */
+const slot = (hhmm: string) => new Date(`2026-12-20T${hhmm}:00-03:00`).toISOString()
+const pt = (hhmm: string, tier: string, rank: string, lp: number, rankValue: number) => ({ slot: slot(hhmm), capturedAt: slot(hhmm), tier, rank, lp, rankValue })
+
+const INTRADAY = {
+  hours: 24,
+  from: slot("15:30"),
+  to: slot("23:30"),
+  players: [
+    { alias: "Diego", points: [pt("15:30", "EMERALD", "II", 74, 2374), pt("16:00", "EMERALD", "II", 52, 2352), pt("21:30", "EMERALD", "I", 17, 2417), pt("23:30", "EMERALD", "I", 12, 2412)] },
+    { alias: "Meeex", points: [pt("15:30", "EMERALD", "II", 99, 2399), pt("22:30", "EMERALD", "III", 89, 2289), pt("23:30", "EMERALD", "III", 89, 2289)] },
+  ],
+}
+const DAILY = [
+  { alias: "Diego", snapshots: [{ date: "2026-12-20", tier: "EMERALD", rank: "I", lp: 12, rankValue: 2412 }, { date: "2026-12-21", tier: "EMERALD", rank: "I", lp: 12, rankValue: 2412 }] },
+  { alias: "Meeex", snapshots: [{ date: "2026-12-20", tier: "EMERALD", rank: "III", lp: 89, rankValue: 2289 }, { date: "2026-12-21", tier: "EMERALD", rank: "III", lp: 89, rankValue: 2289 }] },
+]
+
+test.describe("REQ-RF-C9-06 evolución de rango cada 30 minutos (OBS-06)", () => {
+  test.beforeEach(async ({ page, mockApi }) => {
+    await page.clock.setFixedTime(new Date("2026-12-21T00:10:00-03:00"))
+    mockApi("/api/snapshots", DAILY)
+    mockApi("/api/snapshots/intraday", INTRADAY)
+  })
+
+  test("diario con eje ajustado y vista cada 30 min con las capturas guardadas", async ({ page, evidence, errorLog }) => {
+    await page.goto("/ranking")
+    const chart = page.getByTestId("rank-chart")
+    await expect(chart).toBeVisible()
+    await chart.scrollIntoViewIfNeeded()
+    // Eje Y por división (no Hierro…Diamante): las diferencias de LP se distinguen.
+    const ticks = chart.locator(".recharts-cartesian-axis-tick-value")
+    await expect(ticks.first()).toBeVisible()
+    const labels = await ticks.allTextContents()
+    expect(labels).toEqual(expect.arrayContaining(["Esm III", "Esm II", "Esm I", "Dia IV"]))
+    expect(labels.some((l) => /Hierro|Bronce|Platino/.test(l))).toBe(false)
+    await expect(chart.getByTestId("rank-chart-badge")).toHaveText("Histórico")
+    await evidence("evolucion-diaria-eje-ajustado")
+
+    const intradayReq = page.waitForRequest((r) => r.url().includes("/api/snapshots/intraday?hours=24"))
+    await chart.getByRole("button", { name: "Cada 30 min · 24 h" }).click()
+    await intradayReq
+    await expect(chart).toHaveAttribute("data-mode", "h24")
+    await expect(chart.getByTestId("rank-chart-badge")).toHaveText("Última captura 23:30")
+    // 5 franjas distintas en el eje X (15:30, 16:00, 21:30, 22:30, 23:30); Diego 4 puntos y Meeex 3.
+    // Recharts 3 dibuja los puntos en una capa aparte: 4 + 3 = 7 capturas reales, sin interpolar.
+    await expect(chart.locator(".recharts-line-dots")).toHaveCount(2)
+    await expect(chart.locator(".recharts-line-dot")).toHaveCount(7)
+    await evidence("evolucion-cada-30-min")
+
+    const req48 = page.waitForRequest((r) => r.url().includes("/api/snapshots/intraday?hours=48"))
+    await chart.getByRole("button", { name: "48 h" }).click()
+    await req48
+    await chart.getByRole("button", { name: "Diario" }).click()
+    await expect(chart.getByTestId("rank-chart-badge")).toHaveText("Histórico")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+})
