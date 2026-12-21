@@ -7,6 +7,7 @@ vi.mock("@/hooks/useSharedQueries", () => ({
   usePredictionQuery: () => ({ data: [] }),
   // RF-C6-15: el pozo usa el cierre informado por /api/challenges (sin datos: pozo estimado).
   useChallengesQuery: () => ({ data: undefined }),
+  useTwitchLiveQuery: () => ({ data: undefined }),
 }))
 
 import HomePage from "./page"
@@ -32,12 +33,27 @@ describe("HomePage CTAs (RF-03)", () => {
     const hero = container.querySelector("section.sg-hero")
     expect(hero).not.toBeNull()
     expect(hero?.classList.contains("sg-hero--streams")).toBe(true)
-    // Único hijo: el módulo de streams (o su reserva de espacio mientras carga).
-    expect(Array.from(hero?.children ?? []).every((el) => el.matches('.hs-placeholder, [data-testid="home-streams"]'))).toBe(true)
-    expect(hero?.childElementCount).toBe(1)
+    // Ciclo 9 (dashboard): encabezado de la tarjeta + el módulo de streams (o su reserva mientras carga).
+    const children = Array.from(hero?.children ?? [])
+    expect(children).toHaveLength(2)
+    expect(children[0].matches(".sg-home-streams-head")).toBe(true)
+    expect(children[1].matches('.hs-placeholder, [data-testid="home-streams"]')).toBe(true)
     expect(screen.queryByText(/GRANDES JUGADORES HACEN/i)).toBeNull()
     expect(screen.queryByText(/Pozo actual/i)).toBeNull()
     expect(screen.queryByText(/TU HISTORIA/i)).toBeNull()
+  })
+
+  it("dashboard: Ranking+Streams, Últimas partidas+Destacados y luego Pozo, Periodo y Predicción (Ciclo 9)", () => {
+    const { container } = render(<HomePage />)
+    const order = Array.from(container.querySelectorAll('[data-testid^="home-"]')).map((el) => el.getAttribute("data-testid"))
+    expect(order.filter((id) => ["home-ranking", "home-streams-card", "home-recent", "home-featured", "home-period"].includes(id!))).toEqual([
+      "home-ranking", "home-streams-card", "home-recent", "home-featured", "home-period",
+    ])
+    const bottom = container.querySelector(".sg-home-bottom")!
+    expect(Array.from(bottom.querySelectorAll(".sg-summary-heading")).map((h) => h.textContent)).toEqual(["Pozo del torneo", expect.any(String), "Predicción de ganador"])
+    expect(screen.getByText("Aún no hay participantes en el ranking.")).toBeTruthy()
+    expect(screen.getByTestId("home-live-pill").textContent).toContain("Sin directos")
+    expect(screen.queryByTestId("home-streams-expand")).toBeNull() // sin directos no se ofrece expandir
   })
 
   it("no ofrece enlaces a Torneos (/live)", () => {

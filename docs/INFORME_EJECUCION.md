@@ -1164,3 +1164,47 @@ pagos ni sorteos reales, sin llamadas reales a Twitch o Riot en las pruebas.
   - E2E `req-c9-evolucion-30min.spec.ts`: 2/2 OK.
   - Con datos reales de preproducción: 48 puntos por jugador en 24 h y 51 en 48 h (desde el 20/12 a las 15:30).
 - La captura de las 16:30 del 21/12 confirma que el snapshot sigue funcionando después del despliegue de OBS-05 y OBS-07.
+
+### OBS-06 (ampliación): gráfico de evolución de rango del perfil (21-12-2026)
+
+- `PlayerProfile/TrendChart` usa las mismas fuentes y criterios que el gráfico de Ranking, filtrados al jugador del perfil.
+- Se agregó el selector "Diario / 24 h / 48 h", que reutiliza `/api/snapshots/intraday`. No hay endpoints nuevos ni consultas a Riot.
+- El eje Y ahora marca cada división (antes mostraba el puntaje crudo) y el tooltip muestra rango, división y LP.
+- El indicador muestra la variación en LP del periodo visible (`formatRankDelta`); antes era un porcentaje sobre el puntaje.
+- El gráfico se refresca cada 5 min, tanto la vista diaria como la de 30 min.
+- Con un solo registro diario, el mensaje sigue empezando por "Solo hay un registro diario de rango" y ahora sugiere la vista de 24 h.
+- Validaciones:
+  - `pnpm typecheck`, `pnpm lint` y `pnpm lint:e2e` OK.
+  - Vitest de RankChart y snapshots: 14/14 OK.
+  - E2E `req-c9-evolucion-30min.spec.ts` y `req-rf63-historial-cinco-dias.spec.ts` (regresión): 8/8 OK.
+
+---
+
+## Ciclo 9 — Inicio como dashboard competitivo (REQ-RF-C9-08, 21-12-2026)
+
+**Estado:** COMPLETADO (pendiente de integración por la organización).
+
+- Nueva distribución:
+  - Fila 1: Ranking actual (55 %) y Streams en directo (45 %).
+  - Fila 2: Últimas partidas y Jugadores destacados (2×2).
+  - Fila 3: Pozo, Periodo con cuenta regresiva y Predicción, en tres tarjetas de igual ancho.
+  - En móvil se apila en ese mismo orden.
+- Se reutilizan los bloques y componentes existentes (`HomeStreams`, `Countdown` y las tarjetas de resumen) sin cambiar datos, enlaces ni lógica. `HomeStreams` no se modificó: Twitch, Kick y YouTube, el selector, el audio y el Modo Cine hacia Multistream siguen igual.
+- Streams:
+  - La tarjeta tiene encabezado e indicador ("Sin directos" / "En directo · N" / "Canales · N" en DEMO).
+  - El estado vacío es compacto y el reproductor mantiene la proporción 16:9.
+  - El diseño se adapta al ancho del panel mediante container queries.
+  - El botón "Expandir ⤢" lleva el panel al ancho completo y "Volver a la vista normal" lo restaura. Solo aparece con transmisiones y en escritorio.
+- Ranking:
+  - Título más grande y filas más altas.
+  - Encabezados V/D (con `abbr`).
+  - Mensaje cuando no hay participantes.
+  - Enlace "Ver ranking →".
+- Pruebas actualizadas por el reordenamiento:
+  - `app/page.test.tsx`: mock de `useTwitchLiveQuery` y encabezado de la tarjeta de streams.
+  - RF-111 (`req-rf110-presentacion.spec.ts`): ahora localiza la tarjeta del periodo con `data-testid`.
+- Validaciones:
+  - `pnpm typecheck`, `pnpm lint` y `pnpm lint:e2e` OK.
+  - Vitest de Inicio y HomeStreams: 13/13.
+  - E2E del nuevo `req-c9-inicio-dashboard.spec.ts` más las regresiones de Inicio (RF-73, RF-132, RF-28 responsive de 1920 a 360 px, RF-110/111, C8 Multistream, C7 pozo): 86/86.
+  - DEMO (`demo:build` y `test:e2e:demo`): build OK y 6/6.

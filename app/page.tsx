@@ -23,6 +23,7 @@ import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
 import {
   useLeaderboardQuery,
   usePredictionQuery,
+  useTwitchLiveQuery,
 } from "@/hooks/useSharedQueries"
 
 interface RecentTournamentMatch {
@@ -91,159 +92,39 @@ export default function HomePage() {
   const top5Players = rows.slice(0, 5)
   const topPrediction = predictions[0]
 
+  // Streams: el contador del encabezado usa la misma consulta compartida que el módulo (sin peticiones extra).
+  const showStreams = !FEATURES.homeHeroContent && FEATURES.homeStreams
+  const live = useTwitchLiveQuery()
+  const liveCount = live.data?.streamers?.length ?? 0
+  const liveUnverified = live.data?.status === "unverified"
+  const [streamsExpanded, setStreamsExpanded] = useState(false)
+  useEffect(() => {
+    if (liveCount === 0) setStreamsExpanded(false)
+  }, [liveCount])
+
   return (
-    <main className="sg-container sg-home">
-      {/* ── Hero Banner (01. Inicio) ──
-          Contenido original oculto (FEATURES.homeHeroContent). El contenedor aloja las
-          transmisiones en directo (FEATURES.homeStreams, RF-73/RF-74). */}
-      <section
-        className={`sg-hero${FEATURES.homeHeroContent ? "" : FEATURES.homeStreams ? " sg-hero--empty sg-hero--streams" : " sg-hero--empty"}`}
-        aria-label={!FEATURES.homeHeroContent && FEATURES.homeStreams ? "Transmisiones en directo" : undefined}
-      >
-        {FEATURES.homeHeroContent && (
+    <main className="sg-container sg-home sg-home--dashboard">
+      {/* Banner original (oculto por FEATURES.homeHeroContent): se conserva su ubicación si se reactiva. */}
+      {FEATURES.homeHeroContent && (
+        <section className="sg-hero">
           <HomeHeroContent event={event} prizeLabel={prizeLabel} />
-        )}
-        {!FEATURES.homeHeroContent && FEATURES.homeStreams && <HomeStreams />}
-      </section>
+        </section>
+      )}
 
-      {/* ── 3 Cards de Resumen Superior ── */}
-      <section className="sg-summary-grid">
-        {/* Card 1: Temporada Actual + Countdown */}
-        <div className="sg-summary-card">
-          <div className="sg-summary-top">
-            <div className="sg-summary-icon teal">✦</div>
-            <div>
-              <div className="sg-summary-kicker">PERIODO DEL TORNEO</div>
-              <h2 className="sg-summary-heading">{event.name}</h2>
-              <div className="sg-summary-meta">{formatEventRange(event)}</div>
-            </div>
-          </div>
-          <Countdown start={event.start} end={event.end} compact />
-        </div>
-
-        {/* Card 2: Torneo / Premio Total */}
-        <div className="sg-summary-card">
-          <div className="sg-summary-top">
-            <div className="sg-summary-icon gold">🏆</div>
-            <div>
-              <div className="sg-summary-kicker">PREMIO</div>
-              <h2 className="sg-summary-heading">Pozo del torneo</h2>
-              <div className="sg-summary-meta">
-                {prizeBasis === "frozen" ? "Pozo congelado" : "Total estimado"}:{" "}
-                <strong style={{ color: "var(--teal)" }}>
-                  {prizeLabel} CLP
-                </strong>
-              </div>
-            </div>
-          </div>
-          <div className="sg-summary-footer">
-            <span>
-              {prizeDistribution.participants}{" "}
-              {prizeBasis === "frozen" ? "participantes confirmados (congelado)" : "participantes confirmados"} ·{" "}
-              {formatClp(ENTRY_FEE_CLP)} c/u
-            </span>
-            <Link
-              href="/premios"
-              className="sg-arrow-circle"
-              aria-label="Ver distribución de premios"
-            >
-              →
-            </Link>
-          </div>
-        </div>
-
-        {/* Card 3: Desafío Activo / Predicción */}
-        <div className="sg-summary-card">
-          <div className="sg-summary-top">
-            <div className="sg-summary-icon coral">⚡</div>
-            <div>
-              <div className="sg-summary-kicker">PREDICCIÓN</div>
-              <h2 className="sg-summary-heading">Predicción de ganador</h2>
-              <div className="sg-summary-meta">
-                {topPrediction
-                  ? `Favorito actual: ${topPrediction.alias} (${topPrediction.pct.toFixed(1)}%)`
-                  : "Aún no hay datos para calcular la predicción."}
-              </div>
-            </div>
-          </div>
-          <div className="sg-summary-footer">
-            <span>Predicción completa en Ranking</span>
-            <Link
-              href="/ranking#prediccion"
-              className="sg-arrow-circle"
-              aria-label="Ver la predicción en Ranking"
-            >
-              →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Jugadores destacados (Top 4) ── */}
-      <section>
-        <div className="sg-section-header">
-          <h2 className="sg-section-title">Jugadores destacados</h2>
-          <Link href="/ranking" className="sg-btn-ghost">
-            Ver todos →
-          </Link>
-        </div>
-
-        <div className="sg-featured-grid">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="sg-featured-card">
-                  <div className="sg-featured-avatar-wrap" />
-                  <div className="sg-featured-info">
-                    <div className="sg-featured-name">Cargando...</div>
-                    <div className="sg-featured-tier">Actualizando información</div>
-                  </div>
-                </div>
-              ))
-            : featuredPlayers.map((p) => {
-                const solo = p.data.soloQ
-                // WR de las partidas del torneo (no de la temporada ranked de Riot)
-                const wr = calcWinrate(p.tournament.wins, p.tournament.losses)
-                return (
-                  <Link
-                    key={`${p.base.gameName}#${p.base.tagLine}`}
-                    href={buildPlayerUrl(p.base.gameName, p.base.tagLine)}
-                    className="sg-featured-card"
-                  >
-                    <div className="sg-featured-avatar-wrap">
-                      <FallbackImage
-                        src={getTierEmblemUrl(solo?.tier)}
-                        alt={solo?.tier ?? "Tier"}
-                        className="sg-featured-avatar"
-                      />
-                    </div>
-                    <div className="sg-featured-info">
-                      <div className="sg-featured-name">
-                        {p.base.alias || p.base.gameName}
-                      </div>
-                      <div className="sg-featured-tier">
-                        {formatTierEs(solo?.tier, solo?.rank)}
-                      </div>
-                      <div className="sg-featured-wr">
-                        <span>👑</span> {wr}% WR
-                      </div>
-                    </div>
-                  </Link>
-                )
-              })}
-        </div>
-      </section>
-
-      {/* ── Split Inferior: Clasificación en tiempo real (Top 5) + Últimas partidas ── */}
-      <section className="sg-home-split">
-        {/* Columna Izquierda: Top 5 */}
-        <div className="sg-card">
+      {/* ── Fila 1: Ranking actual (55 %) + Streams en directo (45 %) ── */}
+      <section
+        className={`sg-home-top${showStreams ? "" : " sg-home-top--solo"}${streamsExpanded ? " is-streams-expanded" : ""}`}
+        data-testid="home-top"
+      >
+        {/* Ranking actual (Top 5): protagonista del Inicio */}
+        <div className="sg-card sg-home-ranking" data-testid="home-ranking">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
               <h2 className="sg-section-title">Ranking actual</h2>
               <span className="sg-badge sg-badge-teal">Top 5</span>
             </div>
             <Link href="/ranking" className="sg-btn-ghost">
-              Ver todos →
+              Ver ranking →
             </Link>
           </div>
 
@@ -255,8 +136,8 @@ export default function HomePage() {
                   <th>Jugador</th>
                   <th>Rango</th>
                   <th>LP</th>
-                  <th>Victorias</th>
-                  <th>Derrotas</th>
+                  <th><abbr title="Victorias" aria-label="Victorias">V</abbr></th>
+                  <th><abbr title="Derrotas" aria-label="Derrotas">D</abbr></th>
                 </tr>
               </thead>
               <tbody>
@@ -271,6 +152,12 @@ export default function HomePage() {
                       }}
                     >
                       Cargando ranking...
+                    </td>
+                  </tr>
+                ) : top5Players.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)", padding: "1.5rem" }}>
+                      Aún no hay participantes en el ranking.
                     </td>
                   </tr>
                 ) : (
@@ -345,8 +232,41 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Columna Derecha: Últimas partidas */}
-        <div className="sg-card">
+        {showStreams && (
+          <section
+            className="sg-hero sg-hero--streams sg-home-streams"
+            aria-label="Transmisiones en directo"
+            data-testid="home-streams-card"
+          >
+            <div className="sg-home-streams-head">
+              <div className="sg-section-title-group">
+                <h2 className="sg-section-title">Streams en directo</h2>
+                <span className={`sg-home-live-pill${liveCount > 0 && !liveUnverified ? " is-live" : ""}`} data-testid="home-live-pill">
+                  <span className="sg-home-live-dot" aria-hidden="true" />
+                  {liveUnverified ? `Canales · ${liveCount}` : liveCount > 0 ? `En directo · ${liveCount}` : "Sin directos"}
+                </span>
+              </div>
+              {liveCount > 0 && (
+                <button
+                  type="button"
+                  className="sg-btn-ghost sg-home-expand"
+                  aria-pressed={streamsExpanded}
+                  onClick={() => setStreamsExpanded((v) => !v)}
+                  data-testid="home-streams-expand"
+                >
+                  {streamsExpanded ? "Volver a la vista normal" : "Expandir ⤢"}
+                </button>
+              )}
+            </div>
+            <HomeStreams />
+          </section>
+        )}
+      </section>
+
+      {/* ── Fila 2: Últimas partidas + Jugadores destacados ── */}
+      <section className="sg-home-mid">
+        {/* Últimas partidas */}
+        <div className="sg-card" data-testid="home-recent">
           <div className="sg-section-header">
             <h2 className="sg-section-title">Últimas partidas</h2>
             <Link href="/stats" className="sg-btn-ghost">
@@ -395,6 +315,132 @@ export default function HomePage() {
                 </Link>
               ))
             )}
+          </div>
+        </div>
+        {/* Jugadores destacados (Top 4 habilitados para premios, RF-92) */}
+        <div className="sg-card" data-testid="home-featured">
+          <div className="sg-section-header">
+            <h2 className="sg-section-title">Jugadores destacados</h2>
+            <Link href="/ranking" className="sg-btn-ghost">
+              Ver todos →
+            </Link>
+          </div>
+
+          <div className="sg-featured-grid">
+            {loading
+              ? Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="sg-featured-card">
+                    <div className="sg-featured-avatar-wrap" />
+                    <div className="sg-featured-info">
+                      <div className="sg-featured-name">Cargando...</div>
+                      <div className="sg-featured-tier">Actualizando información</div>
+                    </div>
+                  </div>
+                ))
+              : featuredPlayers.map((p) => {
+                  const solo = p.data.soloQ
+                  // WR de las partidas del torneo (no de la temporada ranked de Riot)
+                  const wr = calcWinrate(p.tournament.wins, p.tournament.losses)
+                  return (
+                    <Link
+                      key={`${p.base.gameName}#${p.base.tagLine}`}
+                      href={buildPlayerUrl(p.base.gameName, p.base.tagLine)}
+                      className="sg-featured-card"
+                    >
+                      <div className="sg-featured-avatar-wrap">
+                        <FallbackImage
+                          src={getTierEmblemUrl(solo?.tier)}
+                          alt={solo?.tier ?? "Tier"}
+                          className="sg-featured-avatar"
+                        />
+                      </div>
+                      <div className="sg-featured-info">
+                        <div className="sg-featured-name">
+                          {p.base.alias || p.base.gameName}
+                        </div>
+                        <div className="sg-featured-tier">
+                          {formatTierEs(solo?.tier, solo?.rank)}
+                        </div>
+                        <div className="sg-featured-wr">
+                          <span>👑</span> {wr}% WR
+                        </div>
+                      </div>
+                    </Link>
+                  )
+                })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Fila 3: Pozo · Periodo con cuenta regresiva · Predicción ── */}
+      <section className="sg-summary-grid sg-home-bottom">
+        {/* Card 2: Torneo / Premio Total */}
+        <div className="sg-summary-card">
+          <div className="sg-summary-top">
+            <div className="sg-summary-icon gold">🏆</div>
+            <div>
+              <div className="sg-summary-kicker">PREMIO</div>
+              <h2 className="sg-summary-heading">Pozo del torneo</h2>
+              <div className="sg-summary-meta">
+                {prizeBasis === "frozen" ? "Pozo congelado" : "Total estimado"}:{" "}
+                <strong style={{ color: "var(--teal)" }}>
+                  {prizeLabel} CLP
+                </strong>
+              </div>
+            </div>
+          </div>
+          <div className="sg-summary-footer">
+            <span>
+              {prizeDistribution.participants}{" "}
+              {prizeBasis === "frozen" ? "participantes confirmados (congelado)" : "participantes confirmados"} ·{" "}
+              {formatClp(ENTRY_FEE_CLP)} c/u
+            </span>
+            <Link
+              href="/premios"
+              className="sg-arrow-circle"
+              aria-label="Ver distribución de premios"
+            >
+              →
+            </Link>
+          </div>
+        </div>
+
+        {/* Card 1: Temporada Actual + Countdown */}
+        <div className="sg-summary-card" data-testid="home-period">
+          <div className="sg-summary-top">
+            <div className="sg-summary-icon teal">✦</div>
+            <div>
+              <div className="sg-summary-kicker">PERIODO DEL TORNEO</div>
+              <h2 className="sg-summary-heading">{event.name}</h2>
+              <div className="sg-summary-meta">{formatEventRange(event)}</div>
+            </div>
+          </div>
+          <Countdown start={event.start} end={event.end} compact />
+        </div>
+
+        {/* Card 3: Desafío Activo / Predicción */}
+        <div className="sg-summary-card">
+          <div className="sg-summary-top">
+            <div className="sg-summary-icon coral">⚡</div>
+            <div>
+              <div className="sg-summary-kicker">PREDICCIÓN</div>
+              <h2 className="sg-summary-heading">Predicción de ganador</h2>
+              <div className="sg-summary-meta">
+                {topPrediction
+                  ? `Favorito actual: ${topPrediction.alias} (${topPrediction.pct.toFixed(1)}%)`
+                  : "Aún no hay datos para calcular la predicción."}
+              </div>
+            </div>
+          </div>
+          <div className="sg-summary-footer">
+            <span>Predicción completa en Ranking</span>
+            <Link
+              href="/ranking#prediccion"
+              className="sg-arrow-circle"
+              aria-label="Ver la predicción en Ranking"
+            >
+              →
+            </Link>
           </div>
         </div>
       </section>

@@ -896,3 +896,142 @@ body {
 
 /* Ciclo 9: aviso de la revisión local con datos reales. */
 .sg-review-banner { background: #7a1f1f; color: #fff; text-align: center; font-weight: 700; font-size: 0.85rem; padding: 6px 12px; letter-spacing: 0.02em; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Ciclo 9 — Inicio como dashboard competitivo
+   Fila 1: Ranking (55 %) + Streams (45 %) · Fila 2: Últimas partidas + Destacados
+   Fila 3: Pozo · Periodo · Predicción. En móvil se apila en ese mismo orden.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.sg-home--dashboard { gap: 1.35rem; }
+.sg-home--dashboard > section > * { min-width: 0; }
+
+.sg-home-top {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+.sg-home-top--solo,
+.sg-home-top.is-streams-expanded { grid-template-columns: minmax(0, 1fr); }
+/* Panel expandido: ocupa el ancho completo arriba; el ranking pasa debajo. */
+.sg-home-top.is-streams-expanded .sg-home-streams { order: -1; }
+
+/* Ranking con más protagonismo */
+.sg-home-ranking { display: flex; flex-direction: column; }
+.sg-home-ranking .sg-section-title { font-size: 1.35rem; }
+.sg-home-ranking .sg-mini-table td { padding: 0.85rem 0.75rem; font-size: 0.95rem; }
+.sg-home-ranking .sg-player-mini-avatar { width: 32px; height: 32px; }
+
+/* Tarjeta de streams: reutiliza el fondo del banner, sin su alto mínimo ni su grilla */
+.sg-hero.sg-hero--streams.sg-home-streams {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 1.1rem 1.25rem 1.25rem;
+  container-type: inline-size;
+  container-name: homestreams;
+}
+.sg-home-streams-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.sg-home-streams-head .sg-section-title { margin: 0; }
+.sg-home-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sg-home-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+.sg-home-live-pill.is-live { color: var(--coral); background: var(--coral-dim); border-color: rgba(255, 107, 107, 0.35); }
+.sg-home-live-pill.is-live .sg-home-live-dot { background: var(--coral); box-shadow: 0 0 0 3px var(--coral-dim); }
+.sg-home-expand { white-space: nowrap; }
+
+/* Sin transmisiones: estado vacío compacto (sin el alto reservado del banner) */
+.sg-home-streams .hs-placeholder { min-height: 180px; }
+.sg-home-streams .hs.hs-state {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+}
+.sg-home-streams .hs-tv { width: 130px; }
+.sg-home-streams .hs-state-title { font-size: 1.15rem; }
+
+/* Con transmisiones, según el ancho real del panel (no de la ventana):
+   ancho medio → reproductor 16:9 arriba, lista e información debajo; estrecho → todo apilado. */
+@container homestreams (max-width: 900px) {
+  .sg-home-streams .hs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .sg-home-streams .hs-player { grid-column: 1 / -1; }
+  .sg-home-streams .hs-list ul { max-height: 170px; }
+  .sg-home-streams .hs .hs-info { padding-top: 0.2rem; }
+  .sg-home-streams .hs-info-name { font-size: 1.2rem; }
+  .sg-home-streams .hs-mode-cinema { position: static; justify-self: end; grid-row: 1; grid-column: 1 / -1; }
+}
+@container homestreams (max-width: 520px) {
+  .sg-home-streams .hs { grid-template-columns: minmax(0, 1fr); }
+  .sg-home-streams .hs-list ul { flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 0.25rem; }
+  .sg-home-streams .hs-list li { flex: 0 0 auto; max-width: 70%; }
+}
+
+/* Fila 2 */
+.sg-home-mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+.sg-home-mid .sg-featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+
+/* Fila 3: tarjetas compactas de igual ancho */
+.sg-home-bottom { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sg-home-bottom .sg-summary-card { padding: 1rem 1.15rem; gap: 0.75rem; }
+
+/* Tableta: el ranking y los streams se apilan (cada uno a todo el ancho); la fila 2 sigue en 2 columnas. */
+@media (max-width: 1024px) {
+  .sg-home-top { grid-template-columns: minmax(0, 1fr); }
+  .sg-home-expand { display: none; }
+  .sg-home-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-home-bottom > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .sg-home-mid { grid-template-columns: minmax(0, 1fr); }
+  .sg-home-bottom { grid-template-columns: minmax(0, 1fr); }
+  .sg-home-bottom > :last-child { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  .sg-home-mid .sg-featured-grid { grid-template-columns: minmax(0, 1fr); }
+  .sg-home-ranking .sg-section-title { font-size: 1.15rem; }
+  .sg-home-ranking .sg-mini-table td { padding: 0.65rem 0.5rem; font-size: 0.85rem; }
+  .sg-home-ranking .sg-mini-table th { padding: 0.55rem 0.5rem; }
+  .sg-hero.sg-hero--streams.sg-home-streams { padding: 0.85rem; }
+}
+
+/* Ajustes tras revisión visual */
+.sg-hero.sg-hero--streams.sg-home-streams { align-items: stretch; text-align: left; }
+/* Con directos el panel es más alto (16:9): cada tarjeta conserva su alto natural. */
+.sg-home-top:has(.hs[data-state="live"]),
+.sg-home-top:has(.hs[data-state="unverified"]) { align-items: start; }
+.sg-home-ranking .sg-mini-table abbr { text-decoration: none; cursor: help; }
+.sg-home-ranking .sg-mini-table td:nth-child(3) { white-space: nowrap; }
+@media (max-width: 560px) {
+  .sg-home-ranking .sg-player-mini-avatar { display: none; }
+  .sg-home-ranking .sg-mini-table th,
+  .sg-home-ranking .sg-mini-table td { padding-left: 0.4rem; padding-right: 0.4rem; }
+}
