@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { calcRankValue } from "@/utils/calcRankValue"
-import { divisionLabel, rankAxis } from "./scale"
+import { divisionLabel, formatRankDelta, rankAxis } from "./scale"
 
 describe("eje de rango ajustado (gráfico de evolución)", () => {
   it("etiqueta el inicio de cada división según calcRankValue", () => {
@@ -22,5 +22,15 @@ describe("eje de rango ajustado (gráfico de evolución)", () => {
     expect(rankAxis([2412]).domain).toEqual([2300, 2600])
     expect(rankAxis([300, 2500]).ticks.every((t) => t % 400 === 0)).toBe(true)
     expect(rankAxis([]).domain).toEqual([0, 3000])
+  })
+})
+
+describe("variación en LP (badge del perfil)", () => {
+  it("usa LP equivalentes y no porcentaje", () => {
+    // Diego 20/12: Esm II 74 (2374) → Esm I 12 (2412) = +38 LP
+    expect(formatRankDelta([2374, 2352, 2412])).toBe("+38 LP")
+    expect(formatRankDelta([2394, 2366])).toBe("−28 LP")
+    expect(formatRankDelta([2412, 2412])).toBe("±0 LP")
+    expect(formatRankDelta([2412])).toBe("—")
   })
 })

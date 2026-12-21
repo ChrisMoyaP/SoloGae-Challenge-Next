@@ -1,4 +1,5 @@
 import { test, expect, relevantErrors } from "./fixtures/test"
+import { buildPlayerUrl } from "@/utils/playerUrl"
 
 /** Datos reales de preproducción del 20/12 (hora de Chile = UTC-3). */
 const slot = (hhmm: string) => new Date(`2026-12-20T${hhmm}:00-03:00`).toISOString()
@@ -55,6 +56,39 @@ test.describe("REQ-RF-C9-06 evolución de rango cada 30 minutos (OBS-06)", () =>
     await req48
     await chart.getByRole("button", { name: "Diario" }).click()
     await expect(chart.getByTestId("rank-chart-badge")).toHaveText("Histórico")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+})
+
+test.describe("REQ-RF-C9-06 evolución de rango en el perfil", () => {
+  test.beforeEach(async ({ page, mockApi }) => {
+    await page.clock.setFixedTime(new Date("2026-12-21T00:10:00-03:00"))
+    mockApi("/api/snapshots", [
+      { alias: "MockAlfa", snapshots: [{ date: "2026-12-20", tier: "EMERALD", rank: "II", lp: 94, rankValue: 2394 }, { date: "2026-12-21", tier: "EMERALD", rank: "II", lp: 66, rankValue: 2366 }] },
+    ])
+    // Solo el jugador del perfil se dibuja, aunque la respuesta traiga a todos.
+    mockApi("/api/snapshots/intraday", { ...INTRADAY, players: [{ alias: "MockAlfa", points: INTRADAY.players[0].points }, INTRADAY.players[1]] })
+  })
+
+  test("eje por división, variación en LP y vista cada 30 min del jugador", async ({ page, evidence, errorLog }) => {
+    await page.goto(buildPlayerUrl("MockAlfa", "E2E"))
+    const trend = page.getByTestId("player-rank-trend")
+    await expect(trend).toBeVisible()
+    await trend.scrollIntoViewIfNeeded()
+    await expect(trend.getByTestId("player-trend-delta")).toHaveText("−28 LP")
+    const labels = await trend.locator(".recharts-cartesian-axis-tick-value").allTextContents()
+    expect(labels).toEqual(expect.arrayContaining(["Esm III", "Esm II", "Esm I", "Dia IV"]))
+    expect(labels.join(" ")).not.toMatch(/\b23\d\d\b|\b24\d\d\b/) // sin puntaje crudo
+    await evidence("perfil-evolucion-diaria")
+
+    const req = page.waitForRequest((r) => r.url().includes("/api/snapshots/intraday?hours=24"))
+    await trend.getByRole("button", { name: "24 h" }).click()
+    await req
+    await expect(trend).toHaveAttribute("data-mode", "h24")
+    await expect(trend.locator(".recharts-area-dot")).toHaveCount(4) // solo MockAlfa (Meeex no)
+    await expect(trend.getByTestId("player-trend-delta")).toHaveText("+38 LP") // 2374 → 2412
+    await expect(trend.getByText(/última 23:30/)).toBeVisible()
+    await evidence("perfil-evolucion-30-min")
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })

@@ -32,7 +32,7 @@ const PlayerChallengeProgress = dynamic(
   () => import("@/components/Challenges").then((m) => m.PlayerChallengeProgress),
   { loading: () => <p className="empty-state">Cargando desafíos…</p> },
 )
-import { usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
+import { RANK_CHART_REFRESH_MS, usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
 import { formatEventDate, getEventConfig } from "@/constants/events"
 import { SimulatedStatsNotice } from "@/components/DataSourceNotice"
 import { DATA_SOURCE_NOTICES } from "@/constants/dataSource"
@@ -140,7 +140,7 @@ function ProfileDonut({ pct }: { pct: number }) {
 export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   const playerQuery = usePlayerQuery(gameName, tagLine)
   const tournamentQuery = useTournamentStatsQuery()
-  const snapshotsQuery = useSnapshotsQuery()
+  const snapshotsQuery = useSnapshotsQuery({ refetchIntervalMs: RANK_CHART_REFRESH_MS })
   const data = playerQuery.data ?? null
   const loading = playerQuery.isLoading
   const notFound = playerQuery.error instanceof ApiRequestError && playerQuery.error.status === 404
@@ -251,37 +251,12 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   const rvMax = tournament ? Math.max(tournament.maxRankValue, rvMin + 1) : 1
   const rvRange = rvMax - rvMin
 
-  // Tendencia: SOLO snapshots reales del periodo. Sin datos suficientes no se inventan puntos.
-  const playerSnapshotCount = useMemo(() => {
+  // Evolución de rango: SOLO snapshots/capturas reales del periodo (sin puntos inventados).
+  const playerDailySnapshots = useMemo(() => {
     const alias = data?.alias
-    if (!alias) return 0
-    return snapshots.find((s) => s.alias.toLowerCase() === alias.toLowerCase())?.snapshots.length ?? 0
+    if (!alias) return []
+    return snapshots.find((s) => s.alias.toLowerCase() === alias.toLowerCase())?.snapshots ?? []
   }, [data?.alias, snapshots])
-
-  const trendData = useMemo(() => {
-    const alias = data?.alias
-    const playerSnap = alias
-      ? snapshots.find((s) => s.alias.toLowerCase() === alias.toLowerCase())
-      : null
-
-    if (!playerSnap || playerSnap.snapshots.length < 2) return []
-    return playerSnap.snapshots.map((s) => {
-      const [, m, d] = s.date.split("-")
-      return {
-        label: `${d}/${m}`,
-        value: s.rankValue,
-        meta: `${formatTierEs(s.tier, s.rank)} (${s.lp} LP)`,
-      }
-    })
-  }, [data?.alias, snapshots])
-
-  const trendDeltaPct = useMemo(() => {
-    if (trendData.length < 2) return "—"
-    const first = trendData[0].value || 1
-    const last = trendData[trendData.length - 1].value || first
-    const pct = Math.round(((last - first) / first) * 100)
-    return pct >= 0 ? `+${pct}%` : `${pct}%`
-  }, [trendData])
 
   const mainAvatarUrl =
     data?.topChamps?.[0]?.name
@@ -504,24 +479,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
             <section className="sg-prof-mid-grid">
               {/* Gráfico de Tendencia de rendimiento */}
               <div className="sg-card">
-                <div className="sg-section-header">
-                  <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
-                    Evolución de rango
-                  </h2>
-                  <span className="sg-badge sg-badge-teal">{trendDeltaPct}</span>
-                </div>
-
-                <div style={{ width: "100%", height: 210 }}>
-                  {trendData.length >= 2 ? (
-                    <TrendChart data={trendData} />
-                  ) : (
-                    <p className="empty-state">
-                      {playerSnapshotCount === 0
-                        ? "Aún no hay registros diarios de rango en este torneo."
-                        : "Solo hay un registro diario de rango. El LP se guarda una vez al día; la evolución de partidas está en «Evolución del rendimiento»."}
-                    </p>
-                  )}
-                </div>
+                <TrendChart alias={data?.alias ?? gameName} daily={playerDailySnapshots} />
               </div>
 
               {/* Campeones favoritos */}

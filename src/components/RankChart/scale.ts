@@ -29,3 +29,15 @@ export function rankAxis(values: readonly number[]): { domain: [number, number];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v)
   return { domain: [lo, hi], ticks }
 }
+
+/**
+ * Variación entre el primer y el último valor visible, en LP equivalentes (100 = una división).
+ * Reemplaza el porcentaje sobre el puntaje, que no se interpreta (1 % ≈ 24 LP).
+ */
+export function formatRankDelta(values: readonly number[]): string {
+  const finite = values.filter((v) => Number.isFinite(v))
+  if (finite.length < 2) return "—"
+  const diff = Math.round(finite[finite.length - 1] - finite[0])
+  if (diff === 0) return "±0 LP"
+  return diff > 0 ? `+${diff} LP` : `−${Math.abs(diff)} LP`
+}
