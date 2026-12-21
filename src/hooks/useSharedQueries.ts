@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { fetchApi } from "@/lib/clientApi"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { PredictionEntry } from "@/types/Prediction"
@@ -10,6 +10,7 @@ import type { LiveGamesResponse } from "@/types/LiveGame"
 import { getEventConfig } from "@/constants/events"
 import type { ChallengesResponse } from "@/types/Challenges"
 import type { PlayerHistoryResponse } from "@/types/PlayerHistory"
+import type { PlayerMatchesPage } from "@/types/MatchSummary"
 import type { TwitchLiveResponse } from "@/types/TwitchLive"
 import type { ContactAvailability } from "@/lib/contact/shared"
 
@@ -37,6 +38,7 @@ export const queryKeys = {
   tournamentStats: () => ["tournament-stats", period()] as const,
   challenges: () => ["challenges", period()] as const,
   playerHistory: (gameName: string, tagLine: string) => ["player-history", period(), gameName.toLowerCase(), tagLine.toLowerCase()] as const,
+  playerMatches: (gameName: string, tagLine: string) => ["player-matches", period(), gameName.toLowerCase(), tagLine.toLowerCase()] as const,
   liveGames: ["live-games"] as const,
   twitchLive: ["twitch-live"] as const,
   contactAvailability: ["contact-availability"] as const,
@@ -137,6 +139,25 @@ export function usePlayerHistoryQuery(gameName: string, tagLine: string) {
   return useQuery({
     queryKey: queryKeys.playerHistory(gameName, tagLine),
     queryFn: ({ signal }) => fetchApi<PlayerHistoryResponse>(`/api/player/history?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}`, signal),
+    staleTime: 2 * 60_000,
+  })
+}
+
+/** OBS-07: tamaño de página del historial completo. */
+export const PLAYER_MATCHES_PAGE_SIZE = 10
+
+/** OBS-07 — Historial completo paginado desde Neon (no consulta Riot). Se activa solo en la pestaña Historial. */
+export function usePlayerMatchesQuery(gameName: string, tagLine: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.playerMatches(gameName, tagLine),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      fetchApi<PlayerMatchesPage>(
+        `/api/player/matches?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}&offset=${pageParam}&limit=${PLAYER_MATCHES_PAGE_SIZE}`,
+        signal,
+      ),
+    getNextPageParam: (last) => (last.hasMore ? last.offset + last.matches.length : undefined),
+    enabled,
     staleTime: 2 * 60_000,
   })
 }

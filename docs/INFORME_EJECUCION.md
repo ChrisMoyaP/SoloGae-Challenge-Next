@@ -1139,3 +1139,14 @@ pagos ni sorteos reales, sin llamadas reales a Twitch o Riot en las pruebas.
 - Informe completo (archivos, validación con números, pruebas modificadas, decisiones y riesgos): `docs/CYCLE_7_REPORT.md`.
 - Validación manual: `docs/CYCLE_7_VALIDACION_MANUAL.md`. Activación: `docs/CLOUDFLARE_SCHEDULER.md` §10.
 - Pendiente: `pnpm test:db` (sin `E2E_DATABASE_URL`), Riot real y las acciones manuales de la organización.
+
+---
+
+## Ciclo 9 — Observaciones de preproducción OBS-05 / OBS-06 / OBS-07 (21-12-2026)
+
+**Estado:** OBS-05 COMPLETADO · OBS-06 DIAGNOSTICADO (sin defecto) · OBS-07 COMPLETADO. Pendiente: integración y despliegue por la organización.
+
+- **OBS-05 (objetos):** `getItemImageUrl` pedía `img/item/<id>.svg`; Data Dragon responde 403 a esa extensión. Corregido a `.png`. Los 117 ID distintos guardados en Neon responden 200 en 16.20.1, así que no hace falta cambiar la versión. Nuevo `ItemSlots`: separa un espacio vacío (id 0), una imagen que no cargó (borde discontinuo con "?" y el id) y el accesorio. El accesorio (`item6`) solo llega desde `/api/player`; Neon no tiene esa columna. No se consultó Riot ni se volvieron a descargar partidas.
+- **OBS-06 (snapshots):** los datos reales de preproducción son coherentes (ver informe entregado). Tres participantes repiten LP el 21 porque no jugaron después de sus últimas partidas del 20 (Diego 23:21, Flyypy 23:10, Meeex 22:30). Camión de Fletes sí jugó a las 00:59 del 21 y su LP cambió de 94 a 66. No se modificó el código.
+- **OBS-07 (historial):** la tarjeta "Últimas partidas" se mostraba en todas las pestañas, con 5 partidas tomadas de Riot (`count=5`), y la pestaña Historial no tenía contenido propio. Se agregó `GET /api/player/matches`, que lee solo Neon y pagina con offset/limit (10 por defecto, máximo 20) junto con el total. También se agregaron `usePlayerMatchesQuery` (consulta infinita), `MatchHistory` (botón "Cargar más partidas" y contador "N de M") y `MatchCard`, extraído del perfil y reutilizado. La deduplicación se hace por `matchId`.
+- **Validaciones:** `pnpm typecheck` OK; `pnpm lint` y `pnpm lint:e2e` sin advertencias; Vitest focalizado con 6 archivos y 20 pruebas OK; E2E `req-c9-obs-historial-objetos.spec.ts` 4/4 OK (escritorio y móvil). No se ejecutaron `pnpm build` ni las suites completas, por indicación del ciclo.

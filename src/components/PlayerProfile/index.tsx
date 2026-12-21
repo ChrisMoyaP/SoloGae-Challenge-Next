@@ -1,12 +1,13 @@
 "use client"
 
 import { calcKda, formatKda, sumKdaTotals } from "@/utils/kda"
-import { formatEventShortDateTime } from "@/constants/events"
 import { calcWinrate } from "@/utils/CalcWinrate"
 import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import type { PlayerSnapshots } from "@/types/Snapshot"
 import LiveBadge from "./LiveBadge"
+import MatchCard, { POSITION_ES } from "./MatchCard"
+import MatchHistory from "./MatchHistory"
 import { PLATFORM_LABEL, resolveParticipantStream } from "@/lib/streams/streamUrl"
 import "./styles.css"
 import { useFavoritePlayers } from "@/hooks/useFavoritePlayers"
@@ -16,7 +17,6 @@ import FallbackImage from "@/components/FallbackImage"
 import {
   getChampionImageUrl,
   getDataDragonDataUrl,
-  getItemImageUrl,
   getRuneImageUrl,
 } from "@/utils/dataDragon"
 import { ApiRequestError } from "@/lib/clientApi"
@@ -58,23 +58,11 @@ interface RuneEntry {
   slots: { runes: { id: number; icon: string }[] }[]
 }
 
-const POSITION_ES: Record<string, string> = {
-  TOP: "Top",
-  JUNGLE: "Jungla",
-  MIDDLE: "Mid",
-  BOTTOM: "ADC",
-  UTILITY: "Support",
-}
 
 const EMPTY_SNAPSHOTS: PlayerSnapshots[] = []
 
 let cachedRunes: RuneEntry[] | null = null
 
-function formatDuration(seconds: number) {
-  const m = Math.floor(seconds / 60)
-  const s = String(seconds % 60).padStart(2, "0")
-  return `${m}:${s}`
-}
 
 /** RF-76: misma fórmula y precisión que el ranking (`calcWinrate`). */
 function winrate(wins: number, total: number) {
@@ -85,24 +73,8 @@ function avg(arr: number[]) {
   return arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length
 }
 
-/** KDA de una partida (RF-61: definición única en src/utils/kda). */
-function kdaRatio(kills: number, deaths: number, assists: number) {
-  return calcKda({ kills, deaths, assists })
-}
 
-/** RF-83: fecha y hora de la partida en la zona del torneo (no la del navegador). */
-const formatDate = formatEventShortDateTime
 
-function formatRelative(ts: number): string {
-  if (!ts) return "Reciente"
-  const diffMs = Date.now() - ts
-  const mins = Math.max(1, Math.floor(diffMs / 60_000))
-  if (mins < 60) return `Hace ${mins} min`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `Hace ${hours} h`
-  const days = Math.floor(hours / 24)
-  return `Hace ${days} d`
-}
 
 function rankValueDiff(delta: number): string {
   if (delta === 0) return "="
@@ -399,7 +371,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
           </section>
 
           {/* ── Tabs del Perfil ── */}
-          <nav className="sg-prof-tabs" aria-label="Secciones del perfil">
+          <nav id="perfil-tabs" className="sg-prof-tabs" aria-label="Secciones del perfil">
             {(
               [
                 { id: "resumen", label: "Resumen" },
@@ -691,7 +663,13 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
               </section>
             )}
 
+          {/* ── OBS-07: Historial completo (Neon, paginado) ── */}
+          {activeTab === "historial" && (
+            <MatchHistory gameName={gameName} tagLine={tagLine} getRuneIcon={getRuneIcon} />
+          )}
+
           {/* ── Fila 3: Últimas partidas + Datos principales (2x2) ── */}
+          {activeTab !== "historial" && (
           <section className="sg-prof-bottom-grid">
             {/* Últimas partidas */}
             <div className="sg-card">
@@ -702,7 +680,11 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 <button
                   type="button"
                   className="sg-btn-ghost"
-                  onClick={() => setActiveTab("historial")}
+                  data-testid="ver-todas-partidas"
+                  onClick={() => {
+                    setActiveTab("historial")
+                    document.getElementById("perfil-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }}
                 >
                   Ver todas →
                 </button>
@@ -710,192 +692,15 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
 
               {matches.length > 0 ? (
                 <div className="match-list">
-                  {matches.map((m) => {
-                    const ratio = kdaRatio(m.kills, m.deaths, m.assists)
-                    const kdaClass =
-                      ratio >= 3 ? "great" : ratio < 1 ? "poor" : "normal"
-                    const isExpanded = expandedMatch === m.matchId
-                    const blueTeam = m.participants.filter(
-                      (p) => p.teamId === 100,
-                    )
-                    const redTeam = m.participants.filter(
-                      (p) => p.teamId === 200,
-                    )
-                    const itemIds = [
-                      m.item0,
-                      m.item1,
-                      m.item2,
-                      m.item3,
-                      m.item4,
-                      m.item5,
-                    ]
-                    const runeIcon = getRuneIcon(m.keystoneId)
-
-                    return (
-                      <div
-                        key={m.matchId}
-                        className={`match-card ${m.win ? "win" : "loss"}`}
-                        onClick={() =>
-                          setExpandedMatch(isExpanded ? null : m.matchId)
-                        }
-                      >
-                        <div className="match-card-row">
-                          <FallbackImage
-                            src={getChampionImageUrl(m.championName)}
-                            alt={m.championName}
-                            className="match-champ-icon"
-                          />
-                          <span
-                            className={m.win ? "sg-pill-win" : "sg-pill-loss"}
-                          >
-                            {m.win ? "Victoria" : "Derrota"}
-                          </span>
-                          <div className="match-kda">
-                            {m.kills} / {m.deaths} / {m.assists}
-                          </div>
-                          <div className="match-champ-name">
-                            Grieta del Invocador
-                          </div>
-                          <div className="match-duration">
-                            {formatRelative(m.gameStartTimestamp)} →
-                          </div>
-                        </div>
-
-                        {isExpanded && (
-                          <div
-                            className="match-expand"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <div className="match-expand-header">
-                              <div>
-                                <div className={`match-detail-kda ${kdaClass}`}>
-                                  {m.kills} / {m.deaths} / {m.assists}
-                                </div>
-                                <div className="match-detail-ratio">
-                                  ratio {ratio.toFixed(2)} ·{" "}
-                                  {formatDuration(m.duration)}
-                                </div>
-                              </div>
-
-                              {runeIcon && (
-                                <FallbackImage
-                                  src={runeIcon}
-                                  alt="keystone"
-                                  className="rune-icon"
-                                />
-                              )}
-
-                              <div className="match-date">
-                                {formatDate(m.gameStartTimestamp)}
-                              </div>
-                            </div>
-
-                            <div className="match-detail-stats">
-                              {m.killParticipation !== null && (
-                                <div className="match-detail-stat">
-                                  <span className="match-detail-stat-value">
-                                    {Math.round(m.killParticipation * 100)}%
-                                  </span>
-                                  <span className="match-detail-stat-label">
-                                    Part. kills
-                                  </span>
-                                </div>
-                              )}
-                              {m.damagePerMinute !== null && (
-                                <div className="match-detail-stat">
-                                  <span className="match-detail-stat-value">
-                                    {Math.round(
-                                      m.damagePerMinute,
-                                    ).toLocaleString()}
-                                  </span>
-                                  <span className="match-detail-stat-label">
-                                    Daño / min
-                                  </span>
-                                </div>
-                              )}
-                              <div className="match-detail-stat">
-                                <span className="match-detail-stat-value">
-                                  {m.totalMinionsKilled}
-                                </span>
-                                <span className="match-detail-stat-label">
-                                  CS
-                                </span>
-                              </div>
-                              {m.teamPosition && (
-                                <div className="match-detail-stat">
-                                  <span className="match-detail-stat-value">
-                                    {POSITION_ES[m.teamPosition] ??
-                                      m.teamPosition}
-                                  </span>
-                                  <span className="match-detail-stat-label">
-                                    Posición
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="items-row">
-                              {itemIds.map((id, idx) =>
-                                id > 0 ? (
-                                  <FallbackImage
-                                    key={idx}
-                                    src={getItemImageUrl(id)}
-                                    alt={`item ${id}`}
-                                    className="item-icon"
-                                  />
-                                ) : (
-                                  <div
-                                    key={idx}
-                                    className="item-icon"
-                                    style={{ background: "var(--bg3)" }}
-                                  />
-                                ),
-                              )}
-                            </div>
-
-                            <div className="teams-grid">
-                              <div className="team-block">
-                                <div className="team-title blue">
-                                  Equipo Azul
-                                </div>
-                                {blueTeam.map((p, i) => (
-                                  <div
-                                    key={`${p.championName}-${i}`}
-                                    className={`team-player ${p.championName === m.championName ? "is-me" : ""}`}
-                                  >
-                                    <FallbackImage
-                                      src={getChampionImageUrl(p.championName)}
-                                      alt={p.championName}
-                                      className="team-champ-icon"
-                                    />
-                                    {p.name || p.championName}
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="team-block">
-                                <div className="team-title red">
-                                  Equipo Rojo
-                                </div>
-                                {redTeam.map((p, i) => (
-                                  <div
-                                    key={`${p.championName}-${i}`}
-                                    className={`team-player ${p.championName === m.championName ? "is-me" : ""}`}
-                                  >
-                                    <FallbackImage
-                                      src={getChampionImageUrl(p.championName)}
-                                      alt={p.championName}
-                                      className="team-champ-icon"
-                                    />
-                                    {p.name || p.championName}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
+                  {matches.slice(0, 5).map((m) => (
+                    <MatchCard
+                      key={m.matchId}
+                      match={m}
+                      expanded={expandedMatch === m.matchId}
+                      onToggle={() => setExpandedMatch(expandedMatch === m.matchId ? null : m.matchId)}
+                      runeIcon={getRuneIcon(m.keystoneId)}
+                    />
+                  ))}
                 </div>
               ) : (
                 <p className="empty-state">
@@ -967,6 +772,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
               </div>
             </div>
           </section>
+          )}
         </>
       )}
     </div>
