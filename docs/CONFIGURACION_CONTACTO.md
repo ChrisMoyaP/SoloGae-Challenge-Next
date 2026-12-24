@@ -82,7 +82,7 @@ Las consultas de "Privacidad y datos personales" deben atenderse dentro del plaz
 | Cabeceras | El correo no admite saltos de línea, comas ni `<>`; asunto y Reply-To pasan por `headerSafe`. El correo se envía **solo en texto plano** (sin HTML) |
 | Honeypot | Campo oculto `website`; si viene relleno se responde como enviado sin enviar nada |
 | Rate limiting | 5 envíos por IP cada 10 minutos (además del límite general de 60 req/min de `/api/*`) |
-| Duplicados | Huella SHA-256 (correo + motivo + mensaje) durante 10 minutos → 409; además `Idempotency-Key` en Resend |
+| Duplicados | Huella SHA-256 (correo + motivo + mensaje) durante 10 minutos → 409; además `Idempotency-Key` en Resend (24 h): si Resend responde `invalid_idempotent_request`, también se informa como duplicado |
 | Origen | Se rechazan POST con cabecera `Origin` de otro sitio (403) |
 | Errores | Respuestas genéricas (`status`: sent, invalid, unavailable, rate_limited, duplicate, error). Solo se muestra éxito si Resend respondió 2xx con un id |
 | Registros | Solo el código de estado del proveedor; nunca el correo, el mensaje ni la clave |

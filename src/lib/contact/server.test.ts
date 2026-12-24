@@ -61,6 +61,15 @@ describe("RF-104 — envío con Resend (fetch simulado, sin correos reales)", ()
     expect(body.html).toBeUndefined()
   })
 
+  it("409: solo invalid_idempotent_request es un duplicado; los demás son errores", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const mail = buildContactEmail(input, new Date())
+    const send = (body: string) => sendWithResend(config, mail, "k", vi.fn().mockResolvedValue(new Response(body, { status: 409 })))
+    await expect(send('{"name":"invalid_idempotent_request"}')).resolves.toBe("duplicate")
+    await expect(send('{"name":"concurrent_idempotent_requests"}')).resolves.toBe("provider_error")
+    await expect(send("no-json")).resolves.toBe("provider_error")
+  })
+
   it("no informa éxito si el proveedor rechaza, responde sin id o falla la red, y no registra datos personales", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     const mail = buildContactEmail(input, new Date())
