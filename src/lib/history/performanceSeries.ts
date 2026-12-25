@@ -1,4 +1,4 @@
-import { validTournamentMatches, type TournamentMatch } from "@/lib/matchRules"
+import { streakTimeline, type TournamentMatch } from "@/lib/matchRules"
 import { EVENT_TIME_ZONE, getZonedParts, toEventDateString } from "@/constants/events"
 import { calcKda } from "@/utils/kda"
 
@@ -32,6 +32,10 @@ export interface HistoryMatch {
   championName?: string
   /** Duración en segundos (RF-63: identifica remakes, que se excluyen). */
   duration?: number | null
+  /** Derrota que no corta la racha (`isExcusedLoss`). */
+  excusedLoss?: boolean
+  /** Remake provocado por el participante: corta la racha y no cuenta como partida. */
+  ownRemake?: boolean
 }
 
 export interface PerformanceBucket {
@@ -178,19 +182,22 @@ function enumerateBuckets(granularity: Granularity, range: SeriesRange, max: num
  * cronológicamente. RF-76: delega en `validTournamentMatches`, la misma regla de los premios
  * y del ranking (antes conservaba el último duplicado y no validaba `win`).
  */
-export function normalizeMatches<T extends HistoryMatch>(matches: readonly T[]): T[] {
+export function normalizeMatches<T extends HistoryMatch>(matches: readonly T[], keepOwnRemakes = false): T[] {
   const byRef = new Map<TournamentMatch, T>()
   const asTournament = matches.map((m) => {
     const t: TournamentMatch = { ...m, championName: m?.championName ?? "", duration: m?.duration ?? null }
     byRef.set(t, m)
     return t
   })
-  return validTournamentMatches(asTournament).map((t) => byRef.get(t)!)
+  return streakTimeline(asTournament).filter((t) => keepOwnRemakes || !t.ownRemake).map((t) => byRef.get(t)!)
 }
+
+/** Misma regla que `summarizeStreaks`: una derrota excusada ni suma ni corta. */
+const nextStreak = (streak: number, m: HistoryMatch) => (m.ownRemake ? 0 : m.win ? streak + 1 : m.excusedLoss ? streak : 0)
 
 export function buildPerformanceSeries(opts: BuildSeriesOptions): PerformanceBucket[] {
   const max = opts.maxBuckets ?? DEFAULT_MAX_BUCKETS
-  const matches = normalizeMatches(opts.matches).filter((m) => m.ts >= opts.event.fromMs && m.ts < opts.event.toMs)
+  const matches = normalizeMatches(opts.matches, true).filter((m) => m.ts >= opts.event.fromMs && m.ts < opts.event.toMs)
   const buckets = enumerateBuckets(opts.granularity, opts.range, max)
 
   // Acumulados desde el inicio del rango visible; la racha considera también partidas previas.
@@ -199,7 +206,7 @@ export function buildPerformanceSeries(opts: BuildSeriesOptions): PerformanceBuc
   let i = 0
   const rangeStart = buckets[0]?.startMs ?? opts.range.fromMs
   while (i < matches.length && matches[i].ts < rangeStart) {
-    streak = matches[i].win ? streak + 1 : 0
+    streak = nextStreak(streak, matches[i])
     bestStreak = Math.max(bestStreak, streak)
     i++
   }
@@ -210,14 +217,14 @@ export function buildPerformanceSeries(opts: BuildSeriesOptions): PerformanceBuc
     let games = 0, wins = 0, kills = 0, deaths = 0, assists = 0
     while (i < matches.length && matches[i].ts < b.endMs) {
       const m = matches[i]
-      if (m.ts >= b.startMs) {
+      if (m.ts >= b.startMs && !m.ownRemake) {
         games++
         if (m.win) wins++
         kills += m.kills
         deaths += m.deaths
         assists += m.assists
       }
-      streak = m.win ? streak + 1 : 0
+      streak = nextStreak(streak, m)
       bestStreak = Math.max(bestStreak, streak)
       i++
     }

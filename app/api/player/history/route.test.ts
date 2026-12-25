@@ -46,7 +46,7 @@ describe("GET /api/player/history", () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.timeZone).toBe("America/Santiago")
-    expect(body.matches).toEqual([{ matchId: "LA2_1", ts: 1764590000000, win: true, kills: 3, deaths: 1, assists: 9, championName: "Ahri", duration: 1800 }])
+    expect(body.matches).toEqual([{ matchId: "LA2_1", ts: 1764590000000, win: true, kills: 3, deaths: 1, assists: 9, championName: "Ahri", duration: 1800, excusedLoss: false, ownRemake: false }])
     expect(body.snapshots[0]).toMatchObject({ date: "2026-12-01", lp: 50 })
     expect(body.lastSyncMs).toBe(1764960000000)
     expect(fetchSpy).not.toHaveBeenCalled()

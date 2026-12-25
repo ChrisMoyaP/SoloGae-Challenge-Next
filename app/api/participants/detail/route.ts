@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
         SELECT mp.match_id, mp.game_start_timestamp, mp.game_duration, mp.champion_name, mp.win,
                mp.kills, mp.deaths, mp.assists, mp.team_id, mp.team_position, mp.total_minions_killed,
                mp.kill_participation, mp.damage_per_minute, mp.keystone_id,
-               mp.item0, mp.item1, mp.item2, mp.item3, mp.item4, mp.item5, mp.participants_json
+               mp.item0, mp.item1, mp.item2, mp.item3, mp.item4, mp.item5, mp.end_context, mp.participants_json
         FROM match_participants mp
         JOIN participants p ON p.id = mp.participant_id
         WHERE LOWER(p.game_name) = LOWER(${gameName}) AND LOWER(p.tag_line) = LOWER(${tagLine})

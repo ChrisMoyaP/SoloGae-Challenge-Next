@@ -5,6 +5,7 @@ import {
   isValidMatchIdList,
   missingMatchIds,
   sortMatchIdsOldestFirst,
+  toEndContext,
   validateMatchDetail,
 } from "./matchDetail"
 
@@ -64,6 +65,16 @@ describe("validateMatchDetail", () => {
     expect(other.stats).toMatchObject({ totalDamageTaken: null, visionScore: null, kills: null, win: null })
     // Minimización: de los demás jugadores no se guarda el detalle ampliado.
     expect(other.stats).not.toHaveProperty("own")
+  })
+
+  it("guarda cómo terminó la partida: distingue AFK propio, de un compañero y del rival; lo ausente es null", () => {
+    const own = { teamId: 100, gameEndedInSurrender: true, gameEndedInEarlySurrender: false, wasAfk: false, teamIGNBSurrendered: false, causedGameEndFromIGNBSurrender: false }
+    const mate = { teamId: 100, wasAfk: false }
+    expect(toEndContext([own, { ...mate, wasAfk: true }, mate], own)).toEqual({ surrender: true, earlySurrender: false, ownAfk: false, teammateAfk: true, teamGriefEnd: false, ownGriefEnd: false })
+    expect(toEndContext([own, mate, { teamId: 200, wasAfk: true }], own).teammateAfk).toBe(false)
+    const afk = { ...own, wasAfk: true }
+    expect(toEndContext([afk, mate], afk)).toMatchObject({ ownAfk: true, teammateAfk: false })
+    expect(toEndContext([{ teamId: 100 }, { teamId: 100 }], { teamId: 100 })).toMatchObject({ surrender: null, ownAfk: null, teammateAfk: null })
   })
 
   it("rechaza estructura inválida", () => {

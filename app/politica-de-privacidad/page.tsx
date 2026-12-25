@@ -88,9 +88,9 @@ export default function PrivacyPage() {
           <li>Administrar la competición: revisar inscripciones y cuentas, verificar pagos y aplicar el reglamento.</li>
           <li>Calcular el ranking y los premios, y publicar estadísticas y transmisiones.</li>
           <li>
-            Calcular el SoloGae Score, una nota propia y orientativa del rendimiento de cada participante en sus partidas.
-            Las estadísticas de los otros jugadores se usan solo para comparar dentro de la misma partida: no se publican
-            sus estadísticas ni sus notas. La nota no es oficial de Riot ni influye en el ranking, los premios o las sanciones.
+            Calcular el SoloGae Score, una nota propia y orientativa del rendimiento de cada jugador en las partidas de los
+            participantes. De los otros jugadores solo se muestra, dentro del detalle de esa partida, su nombre, campeón,
+            asesinatos, muertes, asistencias, súbditos y monstruos, nota y posición, como comparación. La nota no es oficial de Riot ni influye en el ranking, los premios o las sanciones.
           </li>
           <li>Responder consultas.</li>
           <li>Prevenir abusos y mantener la seguridad del sitio.</li>
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
               <tr><td>Alias y Riot ID</td><td>Correos y datos de contacto</td></tr>
               <tr><td>Servidor</td><td>Mensajes enviados por contacto</td></tr>
               <tr><td>Rango y LP</td><td>Credenciales y datos de pago</td></tr>
-              <tr><td>Estadísticas y partidas del torneo</td><td>Detalle de sanciones</td></tr>
+              <tr><td>Estadísticas y partidas del torneo, con la comparativa de los diez jugadores de cada partida</td><td>Detalle de sanciones</td></tr>
               <tr><td>Posición en las clasificaciones</td><td>Cuenta principal declarada</td></tr>
               <tr><td>Canal de Twitch y su estado en vivo</td><td>PUUID e identificadores internos</td></tr>
             </tbody>

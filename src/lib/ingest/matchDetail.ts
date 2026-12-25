@@ -1,5 +1,5 @@
 import { getEventPhase, type EventConfig, type EventPhase } from "@/constants/events"
-import type { MatchValidationResult, ValidatedMatchRow } from "@/types/Ingest"
+import type { MatchEndContext, MatchValidationResult, ValidatedMatchRow } from "@/types/Ingest"
 import type { OwnPlayerStats, StoredPlayerStats, StoredTeamMember } from "@/lib/publicDto"
 
 export const SOLOQ_QUEUE_ID = 420
@@ -63,6 +63,24 @@ function toOwnStats(x: UnknownRecord): OwnPlayerStats {
   }
 }
 
+/** Riot informa `wasAfk` como booleano o 0/1. */
+function flag(v: unknown): boolean | null {
+  return typeof v === "boolean" ? v : isNum(v) ? v > 0 : null
+}
+
+/** `list` son los diez jugadores de la partida; `own`, el participante. */
+export function toEndContext(list: UnknownRecord[], own: UnknownRecord): MatchEndContext {
+  const mates = list.filter((x) => x !== own && x.teamId === own.teamId).map((x) => flag(x.wasAfk))
+  return {
+    surrender: flag(own.gameEndedInSurrender),
+    earlySurrender: flag(own.gameEndedInEarlySurrender),
+    ownAfk: flag(own.wasAfk),
+    teammateAfk: mates.includes(true) ? true : mates.length === 0 || mates.includes(null) ? null : false,
+    teamGriefEnd: flag(own.teamIGNBSurrendered),
+    ownGriefEnd: flag(own.causedGameEndFromIGNBSurrender),
+  }
+}
+
 /** Fila ya guardada cuyas estadísticas se quieren completar. */
 export interface StoredMatchIdentity {
   match_id: string
@@ -73,10 +91,10 @@ export interface StoredMatchIdentity {
 }
 
 /**
- * Recuperación: agrega `stats` a los diez jugadores YA guardados en la fila, sin tocar nada más. Devuelve `null`
+ * Recuperación: agrega `stats` a los diez jugadores YA guardados en la fila y cómo terminó la partida. Devuelve `null`
  * si el detalle no corresponde exactamente a esa partida (mismo id, inicio y diez campeones por equipo).
  */
-export function mergeStoredStats(raw: unknown, row: StoredMatchIdentity): StoredTeamMember[] | null {
+export function mergeStoredStats(raw: unknown, row: StoredMatchIdentity): { members: StoredTeamMember[]; endContext: MatchEndContext } | null {
   if (!isRecord(raw) || !isRecord(raw.metadata) || !isRecord(raw.info) || !Array.isArray(raw.info.participants)) return null
   if (raw.metadata.matchId !== row.match_id || raw.info.gameStartTimestamp !== Number(row.game_start_timestamp)) return null
   const list = raw.info.participants.filter(isRecord)
@@ -88,7 +106,8 @@ export function mergeStoredStats(raw: unknown, row: StoredMatchIdentity): Stored
     if (!found) return null
     merged.push({ ...m, stats: toStoredStats(found, m.championName === row.champion_name && m.teamId === row.team_id) })
   }
-  return merged.some((m) => m.stats?.own) ? merged : null
+  const own = list.find((x) => x.championName === row.champion_name && x.teamId === row.team_id)
+  return own ? { members: merged, endContext: toEndContext(list, own) } : null
 }
 
 /**
@@ -158,6 +177,7 @@ export function validateMatchDetail(
       optNum(pt.item0, 0), optNum(pt.item1, 0), optNum(pt.item2, 0),
       optNum(pt.item3, 0), optNum(pt.item4, 0), optNum(pt.item5, 0),
     ],
+    endContext: toEndContext(participants, pt),
     participantsJson: participants.map((x) => ({
       puuid: str(x.puuid),
       championName: str(x.championName),

@@ -4,12 +4,12 @@ import { mergeStoredStats, type StoredMatchIdentity } from "./matchDetail"
 import { DeadlineReachedError, type RiotClient } from "./riotClient"
 
 /**
- * Recuperación única de las estadísticas de los diez jugadores en partidas guardadas antes de que la ingesta
- * las incluyera. Solo la usa scripts/review-backfill.mjs (rama revision-real), nunca la automatización.
+ * Recuperación de las estadísticas de los diez jugadores y de cómo terminó la partida (`end_context`) en filas
+ * guardadas antes de que la ingesta los incluyera. Solo la usa scripts/review-backfill.mjs (rama revision-real), nunca la automatización.
  *
- * - Pendiente = fila sin `stats` en los diez jugadores: el avance está en la propia base, así que se reanuda sola.
+ * - Pendiente = fila sin `stats` en los diez jugadores o sin `end_context`: el avance está en la propia base, así que se reanuda sola.
  * - Una consulta por match_id, aunque la compartan varios participantes; sus filas se actualizan en una transacción.
- * - Solo se escribe `participants_json`: no inserta ni elimina filas, ni toca LP, snapshots u otras columnas.
+ * - Solo se escriben `participants_json` y `end_context`: no inserta ni elimina filas, ni toca LP, snapshots u otras columnas.
  */
 export type PendingMatchRow = StoredMatchIdentity & { participant_id: string }
 
@@ -17,7 +17,7 @@ export async function loadPendingRows(): Promise<PendingMatchRow[]> {
   return (await sql`
     SELECT match_id, participant_id, champion_name, team_id, game_start_timestamp, participants_json
     FROM match_participants
-    WHERE CASE WHEN jsonb_typeof(participants_json) = 'array'
+    WHERE end_context IS NULL OR CASE WHEN jsonb_typeof(participants_json) = 'array'
       THEN (SELECT COUNT(*) FROM jsonb_array_elements(participants_json) e WHERE jsonb_typeof(e -> 'stats') = 'object') < 10
       ELSE true END
     ORDER BY game_start_timestamp DESC, match_id DESC
@@ -59,13 +59,13 @@ export async function runStatsBackfill({ riot, maxMatches }: { riot: RiotClient;
       report.incomplete = true
       break
     }
-    const merged = rows.map((r) => ({ row: r, members: mergeStoredStats(raw, r) }))
-    if (merged.some((x) => x.members === null)) {
+    const merged = rows.map((r) => ({ row: r, data: mergeStoredStats(raw, r) }))
+    if (merged.some((x) => x.data === null)) {
       report.failed.push({ matchId, reason: "detalle_no_coincide" })
       continue
     }
-    const results = await sql.transaction((tx) => merged.map(({ row, members }) => tx`
-      UPDATE match_participants SET participants_json = ${JSON.stringify(members)}::jsonb
+    const results = await sql.transaction((tx) => merged.map(({ row, data }) => tx`
+      UPDATE match_participants SET participants_json = ${JSON.stringify(data!.members)}::jsonb, end_context = ${JSON.stringify(data!.endContext)}::jsonb
       WHERE match_id = ${matchId} AND participant_id = ${row.participant_id}
       RETURNING match_id
     `))

@@ -75,7 +75,7 @@ async function status() {
 /** Huella de todo lo que NO debe cambiar en las filas existentes al empezar. */
 async function fingerprint(until) {
   const [m] = await sql`
-    SELECT COUNT(*)::int AS filas, md5(string_agg((to_jsonb(mp) - 'participants_json')::text, '|' ORDER BY match_id, participant_id)) AS huella
+    SELECT COUNT(*)::int AS filas, md5(string_agg((to_jsonb(mp) - 'participants_json' - 'end_context')::text, '|' ORDER BY match_id, participant_id)) AS huella
     FROM match_participants mp WHERE created_at <= ${until}`
   const [s] = await sql`
     SELECT COUNT(*)::int AS filas, md5(string_agg(to_jsonb(rs)::text, '|' ORDER BY participant_id, snapshot_date)) AS huella

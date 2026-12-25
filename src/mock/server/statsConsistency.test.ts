@@ -146,6 +146,7 @@ describe("RF-76 consistencia entre pantallas", () => {
       "app/api/stats/tops/route.ts",
       "app/api/tournament-stats/route.ts",
       "app/api/prediction/route.ts",
+      "app/api/estadisticas/coincidencias/route.ts",
     ]
     for (const r of routes) {
       const src = readFileSync(path.join(process.cwd(), r), "utf8")

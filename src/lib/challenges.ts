@@ -2,7 +2,8 @@ import type { EventConfig } from "@/constants/events"
 import { calcKda, compareKdaTotals, countPerfectKdaMatches, perfectKdaRate, sumKdaTotals } from "@/utils/kda"
 import { constantSummary, dailyGameCounts, CONSTANT_MIN_GAMES_PER_DAY } from "./activity"
 import { isPrizeEligible, parseBool, parseCompetitionStatus } from "./eligibility"
-import { validTournamentMatches, type TournamentMatch } from "./matchRules"
+import type { MatchEndContext } from "@/types/Ingest"
+import { isExcusedLoss, isOwnRemake, streakTimeline, validTournamentMatches, type TournamentMatch } from "./matchRules"
 import type { SuspensionPeriod } from "./suspensions"
 import { summarizeStreaks, type StreakBlock } from "./streaks"
 import type {
@@ -56,6 +57,7 @@ export interface ChallengeMatchRow {
   kills: number | null
   deaths: number | null
   assists: number | null
+  end_context?: MatchEndContext | null
 }
 
 /** Identificador del periodo para el registro de sorteos (no mezcla ediciones). */
@@ -158,6 +160,7 @@ export function aggregatePlayerStats(rows: ChallengeMatchRow[], { cfg, suspensio
       players.set(key, p)
     }
     if (!r.match_id || r.game_start_timestamp === null || r.win === null) continue
+    const duration = r.game_duration === null || r.game_duration === undefined ? null : Number(r.game_duration)
     p.matches.push({
       matchId: r.match_id,
       ts: Number(r.game_start_timestamp),
@@ -166,7 +169,9 @@ export function aggregatePlayerStats(rows: ChallengeMatchRow[], { cfg, suspensio
       deaths: r.deaths ?? 0,
       assists: r.assists ?? 0,
       championName: r.champion_name ?? "",
-      duration: r.game_duration === null || r.game_duration === undefined ? null : Number(r.game_duration),
+      duration,
+      excusedLoss: isExcusedLoss(r.win, duration, r.end_context),
+      ownRemake: isOwnRemake(duration, r.end_context),
     })
   }
 
@@ -177,7 +182,7 @@ export function aggregatePlayerStats(rows: ChallengeMatchRow[], { cfg, suspensio
     const totals = sumKdaTotals(valid)
     const wins = valid.filter((m) => m.win).length
     const perfectGames = countPerfectKdaMatches(valid)
-    const streaks = summarizeStreaks(valid)
+    const streaks = summarizeStreaks(streakTimeline(matches, window, periods))
     return {
       ...stats,
       games: valid.length,

@@ -5,7 +5,7 @@ vi.mock("@/lib/db", () => {
   const tag = (s: TemplateStringsArray, ...v: unknown[]) => {
     const text = s.join("?")
     db.texts.push(text)
-    if (text.includes("UPDATE")) { db.updates.push(v); return [{ match_id: v[1] }] }
+    if (text.includes("UPDATE")) { db.updates.push(v); return [{ match_id: v[2] }] }
     return Promise.resolve(db.rows)
   }
   return { default: Object.assign(tag, { transaction: async (fn: (tx: typeof tag) => unknown[]) => fn(tag) }) }
@@ -41,7 +41,7 @@ describe("runStatsBackfill", () => {
     expect(second[7]).toMatchObject({ puuid: "viejo7", name: "N7", stats: { kills: 7, visionScore: 0, deaths: null, own: { wardsPlaced: 9 } } })
     expect(second[0].stats).not.toHaveProperty("own")
     expect(db.texts.some((t) => /INSERT|DELETE|rank_snapshots|lp/.test(t))).toBe(false)
-    expect(db.texts.filter((t) => t.includes("UPDATE")).every((t) => /SET participants_json = \?::jsonb\s+WHERE/.test(t))).toBe(true)
+    expect(db.texts.filter((t) => t.includes("UPDATE")).every((t) => /SET participants_json = \?::jsonb, end_context = \?::jsonb\s+WHERE/.test(t))).toBe(true)
   })
 
   it("procesa por lotes y se detiene sin perder avance al agotarse el cupo", async () => {

@@ -328,7 +328,10 @@ export default function RulesPage() {
         <p>Gana quien consiga la mayor cantidad de victorias consecutivas.</p>
         <ul>
           <li>Una derrota válida interrumpe la racha.</li>
-          <li>Los remakes no suman ni interrumpen una racha.</li>
+          <li>Los remakes no suman ni la interrumpen, salvo los que provoque el participante por AFK.</li>
+          <li>
+            Tampoco una derrota por rendición con un compañero AFK o por conducta grave de un compañero, según Riot; si el responsable fue el participante, sí la interrumpe. Cuenta como derrota en los totales.
+          </li>
           <li>Desempate: 1) segunda mejor racha de victorias; 2) mayor KDA acumulado durante la mejor racha.</li>
           <li>Si el empate persiste, el premio se comparte.</li>
         </ul>

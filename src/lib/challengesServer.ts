@@ -75,7 +75,8 @@ export async function computeChallengesResponse(cfg: EventConfig): Promise<Chall
       mp.win,
       mp.kills,
       mp.deaths,
-      mp.assists
+      mp.assists,
+      mp.end_context
     FROM participants p
     LEFT JOIN match_participants mp
       ON mp.participant_id = p.id
