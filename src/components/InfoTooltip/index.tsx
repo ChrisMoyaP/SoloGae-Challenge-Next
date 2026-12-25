@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import "./styles.css"
 
 /**
@@ -10,8 +11,18 @@ import "./styles.css"
  * - Táctil / clic: un toque lo fija abierto; otro toque lo cierra.
  * - Se cierra con Escape, al tocar fuera o al perder el foco (si no está fijado).
  * - Posición fija calculada desde el botón: no lo recorta el contenedor y no desplaza el layout.
+ * - Con `trigger`, ese contenido reemplaza al icono y el panel se monta en <body> (dentro de un contenedor
+ *   con container queries, `position: fixed` dejaría de ser relativo a la ventana).
  */
-export default function InfoTooltip({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
+interface Props {
+  label: string
+  title?: string
+  children: ReactNode
+  trigger?: ReactNode
+  triggerClassName?: string
+}
+
+export default function InfoTooltip({ label, title, children, trigger, triggerClassName }: Props) {
   const id = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -90,12 +101,27 @@ export default function InfoTooltip({ label, title, children }: { label: string;
 
   useEffect(() => () => cancelClose(), [])
 
+  const panel = open && (
+    <div
+      ref={tipRef}
+      id={id}
+      role="tooltip"
+      className="info-tip-pop"
+      style={pos ? { top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight } : { visibility: "hidden", top: 0, left: 0 }}
+      onMouseEnter={cancelClose}
+      onMouseLeave={softClose}
+    >
+      {title && <strong className="info-tip-title">{title}</strong>}
+      {children}
+    </div>
+  )
+
   return (
     <span className="info-tip">
       <button
         ref={buttonRef}
         type="button"
-        className="info-tip-btn"
+        className={trigger ? triggerClassName : "info-tip-btn"}
         aria-label={label}
         aria-expanded={open}
         aria-describedby={open ? id : undefined}
@@ -109,26 +135,15 @@ export default function InfoTooltip({ label, title, children }: { label: string;
           else { setOpen(true); setPinned(true) }
         }}
       >
-        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
-          <circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <rect x="9.1" y="8.4" width="1.8" height="6" rx="0.9" fill="currentColor" />
-          <circle cx="10" cy="5.6" r="1.15" fill="currentColor" />
-        </svg>
+        {trigger ?? (
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <rect x="9.1" y="8.4" width="1.8" height="6" rx="0.9" fill="currentColor" />
+            <circle cx="10" cy="5.6" r="1.15" fill="currentColor" />
+          </svg>
+        )}
       </button>
-      {open && (
-        <div
-          ref={tipRef}
-          id={id}
-          role="tooltip"
-          className="info-tip-pop"
-          style={pos ? { top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight } : { visibility: "hidden", top: 0, left: 0 }}
-          onMouseEnter={cancelClose}
-          onMouseLeave={softClose}
-        >
-          {title && <strong className="info-tip-title">{title}</strong>}
-          {children}
-        </div>
-      )}
+      {trigger && panel ? createPortal(panel, document.body) : panel}
     </span>
   )
 }

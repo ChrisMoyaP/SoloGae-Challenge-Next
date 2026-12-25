@@ -1,0 +1,224 @@
+/* Tarjeta de partida compartida (Ranking, Historial y Resumen). */
+/* ── Historial de Partidas Expandible ── */
+.match-list {
+  container: match-list / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.match-detail-stats {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.match-detail-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.match-detail-stat-value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+.match-detail-stat-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.items-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+/* OBS-05: espacio vacío vs. imagen que no cargó */
+.item-icon--empty {
+  display: inline-block;
+  background: var(--bg3);
+}
+
+.item-icon--broken {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.teams-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.team-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.team-title {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.2rem;
+}
+
+.team-player {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.team-player.is-me {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.team-champ-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.team-title.blue { color: var(--blue); }
+.team-title.red  { color: var(--coral); }
+
+.match-card {
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.match-card.win { border-left-color: var(--teal); }
+.match-card.loss { border-left-color: var(--coral); }
+
+/* Angosto (móvil) por defecto; se amplía según el ancho del contenedor. */
+.mc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  grid-template-areas:
+    "id    id    toggle"
+    "kda   cs    cs"
+    "dmg   dmg   dmg"
+    "items items items"
+    "wards perf  perf"
+    "meta  meta  meta";
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+.mc-id { grid-area: id; display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.mc-kda { grid-area: kda; }
+.mc-cs { grid-area: cs; }
+.mc-damage { grid-area: dmg; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.mc-wards { grid-area: wards; }
+.mc-items { grid-area: items; }
+.mc-perf { grid-area: perf; display: flex; gap: 0.9rem; }
+.mc-meta { grid-area: meta; display: flex; gap: 0.6rem; align-items: baseline; white-space: nowrap; }
+.mc-toggle { grid-area: toggle; }
+
+.mc-champ { position: relative; flex-shrink: 0; width: 40px; height: 40px; }
+.mc-champ-icon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); }
+.mc-rune { position: absolute; right: -5px; bottom: -4px; width: 19px; height: 19px; border-radius: 50%; background: var(--bg1); }
+.mc-id-text, .mc-block, .mc-perf-item { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.mc-id-text { gap: 0.25rem; }
+.mc-champ-name { font-size: 0.86rem; font-weight: 700; color: var(--ivory); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-main { font-family: var(--font-display), 'Rajdhani', sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.1; color: var(--ivory); white-space: nowrap; }
+.mc-sub { display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.mc-ratio { font-weight: 700; color: var(--ivory); }
+.mc-ratio.great { color: var(--teal); }
+.mc-ratio.poor { color: var(--coral); }
+.mc-date { font-size: 0.76rem; color: var(--text-muted); }
+
+.mc-dmg { display: grid; grid-template-columns: 5.2rem 4.6rem 1fr; align-items: center; gap: 0.45rem; font-size: 0.72rem; }
+.mc-dmg-label { color: var(--text-muted); white-space: nowrap; }
+.mc-dmg-value { font-weight: 700; color: var(--ivory); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mc-bar { height: 5px; border-radius: 99px; background: var(--bg1); overflow: hidden; }
+.mc-bar-fill { display: block; height: 100%; border-radius: inherit; }
+.mc-dmg--dealt .mc-bar-fill { background: var(--gold); }
+.mc-dmg--taken .mc-bar-fill { background: var(--blue); }
+
+.mc-toggle { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg2); color: var(--text-muted); cursor: pointer; }
+.mc-toggle:hover { border-color: var(--teal); color: var(--teal); }
+.mc-toggle:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.mc-toggle span { display: block; transition: transform 0.15s; }
+.mc-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+
+.match-card .item-icon { width: 26px; height: 26px; }
+.match-expand { border-top: 1px solid var(--border); margin-top: 0.7rem; padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.85rem; cursor: default; }
+
+@container match-list (max-width: 559px) {
+  .teams-grid { grid-template-columns: 1fr; }
+}
+
+/* Mediano (Resumen): dos filas. */
+@container match-list (min-width: 560px) {
+  .mc-row {
+    grid-template-columns: minmax(0, 1.35fr) auto auto auto 28px;
+    grid-template-areas:
+      "id    kda   cs    meta  toggle"
+      "dmg   items items wards wards"
+      "dmg   perf  perf  perf  perf";
+    gap: 0.5rem 1.1rem;
+  }
+  .mc-meta { flex-direction: column; align-items: flex-end; gap: 0.15rem; }
+  .mc-perf-item { flex-direction: row; align-items: baseline; gap: 0.35rem; }
+}
+
+/* Ancho (Ranking e Historial): una sola fila. */
+@container match-list (min-width: 1060px) {
+  .mc-row {
+    grid-template-columns: 165px 125px 72px minmax(190px, 1fr) 125px 212px 104px 104px 28px;
+    grid-template-areas: "id kda cs dmg wards items perf meta toggle";
+    gap: 0 0.9rem;
+  }
+  .mc-perf-item { flex-direction: column; align-items: center; gap: 0.15rem; }
+  .match-card .items-row { flex-wrap: nowrap; gap: 4px; }
+}
+
+/* SoloGae Score */
+.mc-score-btn { display: inline-flex; align-items: center; gap: 0.9rem; padding: 0.15rem 0.3rem; margin: -0.15rem -0.3rem; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: help; }
+.mc-score-btn:hover, .mc-score-btn[aria-expanded="true"] { background: var(--bg2); }
+.mc-score-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.mc-score { font-family: var(--font-display), 'Rajdhani', sans-serif; font-size: 1.15rem; font-weight: 700; line-height: 1; }
+.mc-score--red { color: var(--coral); }
+.mc-score--yellow { color: var(--gold); }
+.mc-score--green { color: #3ddc84; }
+.mc-no-score { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.mc-badge { padding: 0.05rem 0.4rem; border-radius: 99px; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; }
+.mc-badge--mvp { background: var(--gold); color: #14100a; }
+.mc-badge--ace { border: 1px solid var(--blue); color: var(--blue); }
+.mc-score-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.mc-score-table th, .mc-score-table td { padding: 0.25rem 0.3rem; border-bottom: 1px solid var(--border); text-align: right; font-weight: 500; }
+.mc-score-table th:first-child { padding-left: 0; text-align: left; }
+.mc-score-table thead th { font-size: 0.68rem; color: var(--text-muted); }
+.info-tip-pop .mc-score-note { font-size: 0.72rem; color: var(--text-muted); }
+@container match-list (min-width: 1060px) {
+  .mc-score-btn { gap: 0.7rem; }
+}

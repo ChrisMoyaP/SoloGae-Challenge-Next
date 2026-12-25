@@ -1,5 +1,6 @@
 import { getEventPhase, type EventConfig, type EventPhase } from "@/constants/events"
 import type { MatchValidationResult, ValidatedMatchRow } from "@/types/Ingest"
+import type { OwnPlayerStats, StoredPlayerStats, StoredTeamMember } from "@/lib/publicDto"
 
 export const SOLOQ_QUEUE_ID = 420
 export const MATCH_IDS_PAGE_SIZE = 100
@@ -24,6 +25,70 @@ function nullableNum(v: unknown): number | null {
 
 function str(v: unknown): string {
   return typeof v === "string" ? v : ""
+}
+
+/** Estadísticas de un jugador: lo que Riot no entregue queda en `null`, nunca en 0. */
+export function toStoredStats(x: UnknownRecord, isOwn: boolean): StoredPlayerStats {
+  return {
+    win: typeof x.win === "boolean" ? x.win : null,
+    teamPosition: str(x.teamPosition),
+    kills: nullableNum(x.kills),
+    deaths: nullableNum(x.deaths),
+    assists: nullableNum(x.assists),
+    totalMinionsKilled: nullableNum(x.totalMinionsKilled),
+    neutralMinionsKilled: nullableNum(x.neutralMinionsKilled),
+    totalDamageDealtToChampions: nullableNum(x.totalDamageDealtToChampions),
+    totalDamageTaken: nullableNum(x.totalDamageTaken),
+    visionScore: nullableNum(x.visionScore),
+    ...(isOwn ? { own: toOwnStats(x) } : {}),
+  }
+}
+
+/** Detalle ampliado: solo del participante dueño de la fila, nunca de los otros nueve jugadores. */
+function toOwnStats(x: UnknownRecord): OwnPlayerStats {
+  return {
+    champLevel: nullableNum(x.champLevel),
+    goldEarned: nullableNum(x.goldEarned),
+    totalDamageDealt: nullableNum(x.totalDamageDealt),
+    damageSelfMitigated: nullableNum(x.damageSelfMitigated),
+    damageDealtToObjectives: nullableNum(x.damageDealtToObjectives),
+    damageDealtToTurrets: nullableNum(x.damageDealtToTurrets),
+    totalHealsOnTeammates: nullableNum(x.totalHealsOnTeammates),
+    totalDamageShieldedOnTeammates: nullableNum(x.totalDamageShieldedOnTeammates),
+    timeCCingOthers: nullableNum(x.timeCCingOthers),
+    wardsPlaced: nullableNum(x.wardsPlaced),
+    wardsKilled: nullableNum(x.wardsKilled),
+    detectorWardsPlaced: nullableNum(x.detectorWardsPlaced),
+    items: [x.item0, x.item1, x.item2, x.item3, x.item4, x.item5, x.item6].map(nullableNum),
+  }
+}
+
+/** Fila ya guardada cuyas estadísticas se quieren completar. */
+export interface StoredMatchIdentity {
+  match_id: string
+  champion_name: string
+  team_id: number
+  game_start_timestamp: string | number
+  participants_json: StoredTeamMember[]
+}
+
+/**
+ * Recuperación: agrega `stats` a los diez jugadores YA guardados en la fila, sin tocar nada más. Devuelve `null`
+ * si el detalle no corresponde exactamente a esa partida (mismo id, inicio y diez campeones por equipo).
+ */
+export function mergeStoredStats(raw: unknown, row: StoredMatchIdentity): StoredTeamMember[] | null {
+  if (!isRecord(raw) || !isRecord(raw.metadata) || !isRecord(raw.info) || !Array.isArray(raw.info.participants)) return null
+  if (raw.metadata.matchId !== row.match_id || raw.info.gameStartTimestamp !== Number(row.game_start_timestamp)) return null
+  const list = raw.info.participants.filter(isRecord)
+  const members = Array.isArray(row.participants_json) ? row.participants_json : []
+  if (list.length !== 10 || members.length !== 10) return null
+  const merged: StoredTeamMember[] = []
+  for (const m of members) {
+    const found = list.find((x) => x.championName === m.championName && x.teamId === m.teamId)
+    if (!found) return null
+    merged.push({ ...m, stats: toStoredStats(found, m.championName === row.champion_name && m.teamId === row.team_id) })
+  }
+  return merged.some((m) => m.stats?.own) ? merged : null
 }
 
 /**
@@ -98,6 +163,7 @@ export function validateMatchDetail(
       championName: str(x.championName),
       teamId: optNum(x.teamId, 0),
       name: str(x.riotIdGameName) || str(x.summonerName),
+      stats: toStoredStats(x, x === pt),
     })),
   }
   return { ok: true, row }

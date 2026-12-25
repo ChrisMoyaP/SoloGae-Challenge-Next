@@ -245,6 +245,7 @@ export const DEFAULT_API_MOCKS: Record<string, unknown> = {
   "/api/challenges": challenges,
   "/api/player/history": playerHistory,
   "/api/player": playerProfile,
+  "/api/player/matches": { matches: [], total: 0, offset: 0, limit: 10, hasMore: false },
   "/api/tournament-stats": tournamentStats,
   // RF-104: por defecto el formulario de contacto está deshabilitado (sin configuración), como en producción.
   "/api/contact": { enabled: false },

@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 // - Inscripción con Google Forms; pagos por transferencia o PayPal (no se guardan en el sitio).
 // - Datos de contacto privados; perfiles de retirados siguen visibles.
 // - Mensajes de contacto: 12 meses desde que se resuelve la consulta. Meta interna de 5 días hábiles.
-// - Base de datos: participants, rank_snapshots, match_participants (10 jugadores por partida),
+// - Base de datos: participants, rank_snapshots, match_participants (10 jugadores por partida, con
+//   las estadísticas mínimas para el SoloGae Score),
 //   participant_sanctions, prize_draws, participant_sync_status. Sin correos ni pagos.
 // - Navegador: localStorage (favoritos), sessionStorage (caché pública). Sin cookies propias.
 // No afirma cumplimiento normativo (docs/PENDIENTES_LEGALES.md).
@@ -61,7 +62,12 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Datos de juego</strong> (API de Riot Games): PUUID, rango, LP, historial diario de rango y partidas de
-            SoloQ del periodo, incluidos el Riot ID, el campeón y el equipo de los otros jugadores de cada partida.
+            SoloQ del periodo.
+          </li>
+          <li>
+            <strong>Otros jugadores de esas partidas</strong> (API de Riot Games): PUUID, Riot ID, campeón, equipo, rol,
+            resultado, asesinatos, muertes, asistencias, súbditos y monstruos, daño a campeones y recibido, y puntaje de
+            visión. No guardamos su rango ni su historial.
           </li>
           <li>
             <strong>Transmisiones</strong> (API de Twitch): estado en vivo, título e imagen del canal.
@@ -81,6 +87,11 @@ export default function PrivacyPage() {
         <ul>
           <li>Administrar la competición: revisar inscripciones y cuentas, verificar pagos y aplicar el reglamento.</li>
           <li>Calcular el ranking y los premios, y publicar estadísticas y transmisiones.</li>
+          <li>
+            Calcular el SoloGae Score, una nota propia y orientativa del rendimiento de cada participante en sus partidas.
+            Las estadísticas de los otros jugadores se usan solo para comparar dentro de la misma partida: no se publican
+            sus estadísticas ni sus notas. La nota no es oficial de Riot ni influye en el ranking, los premios o las sanciones.
+          </li>
           <li>Responder consultas.</li>
           <li>Prevenir abusos y mantener la seguridad del sitio.</li>
         </ul>
