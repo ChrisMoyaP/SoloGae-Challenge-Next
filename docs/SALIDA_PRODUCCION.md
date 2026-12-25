@@ -96,11 +96,12 @@ llamando una sola vez a `GET /api/setup` con `SNAPSHOT_SECRET`, que es equivalen
 | 6 | `2027-02-c8-stream-url.sql` | Importar participantes |
 | 7 | `2027-02-c9-participant-live.sql` | Desplegar el ciclo 9 / activar el Worker (sin ella el sitio muestra el último rango diario y nadie "en partida") |
 | 8 | `2027-02-c9-riot-budget.sql` | Activar el Worker (sin ella el límite de Riot es por proceso, no compartido) |
+| 9 | `2027-02-c9-match-end-context.sql` | Desplegar el código que la usa (sin la columna, la ingesta de partidas falla) |
 
 Las migraciones 1 a 4 de `MIGRACIONES.md` (baseline, región, estado, índices) ya están en producción. Repetirlas no cambia nada.
 Comprobación: `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY 1;` debe
 listar `participant_sync_status`, `tournament_closures`, `scheduled_job_*`, `rank_snapshot_captures`,
-`tournament_baselines`, `tournament_pool`, `participant_live_status`, `riot_request_budget` y, en `participants`, la columna `stream_url`.
+`tournament_baselines`, `tournament_pool`, `participant_live_status`, `riot_request_budget` y, en `participants`, la columna `stream_url`; en `match_participants`, la columna `end_context`.
 
 ### 4.3 Datos (separados de la estructura; `scripts/sql/data/`)
 1. **Desplegar primero la versión del ciclo 9.** Ya no escribe `twitch_username` y lee el usuario de Twitch desde `stream_url`.

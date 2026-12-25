@@ -114,7 +114,7 @@ async function insertMatchRow(participantId: string, r: ValidatedMatchRow): Prom
       team_id, team_position, total_minions_killed,
       kill_participation, damage_per_minute, keystone_id,
       item0, item1, item2, item3, item4, item5,
-      participants_json
+      participants_json, end_context
     ) VALUES (
       ${r.matchId}, ${participantId}, ${r.gameStartTimestamp}, ${r.gameDuration},
       ${r.championName}, ${r.win}, ${r.kills}, ${r.deaths}, ${r.assists},
@@ -122,7 +122,7 @@ async function insertMatchRow(participantId: string, r: ValidatedMatchRow): Prom
       ${r.killParticipation}, ${r.damagePerMinute}, ${r.keystoneId},
       ${r.items[0]}, ${r.items[1]}, ${r.items[2]},
       ${r.items[3]}, ${r.items[4]}, ${r.items[5]},
-      ${JSON.stringify(r.participantsJson)}::jsonb
+      ${JSON.stringify(r.participantsJson)}::jsonb, ${JSON.stringify(r.endContext)}::jsonb
     )
     ON CONFLICT (match_id, participant_id) DO NOTHING
     RETURNING match_id

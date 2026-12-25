@@ -5,8 +5,9 @@ import type { TournamentMatch } from "./matchRules"
  * RF-69 — Rachas de victorias consecutivas.
  *
  * Recibe partidas VÁLIDAS (sin remakes, deduplicadas, en orden cronológico real: usar
- * `validTournamentMatches`). Una victoria suma; una derrota corta. Los remakes ya fueron
- * excluidos, por eso ni suman ni cortan.
+ * `validTournamentMatches`). Una victoria suma; una derrota corta, salvo
+ * las de `isExcusedLoss`. Los remakes ya fueron excluidos (ni suman ni cortan), salvo los
+ * provocados por el participante, que cortan: para incluirlos, usar `streakTimeline`.
  *
  * Cada racha es un BLOQUE distinto de victorias consecutivas: una subsecuencia de la mejor
  * racha nunca cuenta como segunda racha.
@@ -57,7 +58,8 @@ export function summarizeStreaks(validMatches: readonly TournamentMatch[]): Stre
   const history: StreakBlock[] = []
   let run: TournamentMatch[] = []
   for (const m of validMatches) {
-    if (m.win) run.push(m)
+    if (m.win && !m.ownRemake) run.push(m)
+    else if (m.excusedLoss) continue // terminada por el AFK de un compañero: ni suma ni corta
     else if (run.length > 0) {
       history.push(makeBlock(run, false))
       run = []

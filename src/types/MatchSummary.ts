@@ -1,15 +1,33 @@
-import type { MatchPerformance } from "./Performance"
+import type { Distinction, MatchPerformance } from "./Performance"
 
 /** RF-109 — Jugador de una partida tal como se publica: sin PUUID (incluye a jugadores ajenos al torneo). */
 export interface MatchTeamMember {
   championName: string
   teamId: number
   name: string
+  /** El participante de SoloGae dueño de esta tarjeta. */
+  isOwn: boolean
+  /** Comparativa de los diez jugadores. `null` = dato no registrado (nunca 0). */
+  kills: number | null
+  deaths: number | null
+  assists: number | null
+  /** Súbditos + monstruos de jungla. */
+  cs: number | null
+  /** SoloGae Score ya calculado en el servidor: misma evaluación que `MatchSummary.performance`. */
+  status: MatchPerformance["status"]
+  score: number | null
+  position: number | null
+  tied: boolean
+  distinctions: Distinction[]
 }
 
 export interface MatchSummary {
   matchId: string
   win: boolean
+  /** Derrota que no corta la racha: la partida se rindió por el AFK de un compañero. */
+  excusedLoss?: boolean
+  /** Remake provocado por el participante (AFK): corta la racha. */
+  ownRemake?: boolean
   championName: string
   kills: number
   deaths: number

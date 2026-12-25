@@ -1,5 +1,19 @@
 import type { StoredTeamMember } from "@/lib/publicDto"
 
+/** Cómo terminó la partida para el participante, según Riot. `null` = Riot no lo informó. */
+export interface MatchEndContext {
+  surrender: boolean | null
+  /** Remake votado al inicio. */
+  earlySurrender: boolean | null
+  /** El participante estuvo AFK. */
+  ownAfk: boolean | null
+  /** Otro jugador de su equipo estuvo AFK. */
+  teammateAfk: boolean | null
+  /** Terminada por conducta grave detectada por Riot en su equipo, y si la causó el participante. */
+  teamGriefEnd: boolean | null
+  ownGriefEnd: boolean | null
+}
+
 /** Fila lista para insertar en match_participants (ya validada). */
 export interface ValidatedMatchRow {
   matchId: string
@@ -17,6 +31,7 @@ export interface ValidatedMatchRow {
   damagePerMinute: number | null
   keystoneId: number | null
   items: [number, number, number, number, number, number]
+  endContext: MatchEndContext
   participantsJson: (StoredTeamMember & { puuid: string })[]
 }
 

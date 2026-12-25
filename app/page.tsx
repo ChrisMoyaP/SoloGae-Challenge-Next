@@ -17,6 +17,7 @@ import {
 } from "@/utils/playerUrl"
 import { getChampionImageUrl } from "@/utils/dataDragon"
 import FallbackImage from "@/components/FallbackImage"
+import ResultPill from "@/components/ResultPill"
 import { prizeEligibleRows } from "@/lib/eligibility"
 import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
@@ -89,7 +90,6 @@ export default function HomePage() {
 
   // RF-92: Jugadores destacados solo entre participantes habilitados para premios.
   const featuredPlayers = prizeEligibleRows(rows).slice(0, 4)
-  const top5Players = rows.slice(0, 5)
   const topPrediction = predictions[0]
 
   // Streams: el contador del encabezado usa la misma consulta compartida que el módulo (sin peticiones extra).
@@ -97,6 +97,9 @@ export default function HomePage() {
   const live = useTwitchLiveQuery()
   const liveCount = live.data?.streamers?.length ?? 0
   const liveUnverified = live.data?.status === "unverified"
+  // Con directos el panel es más alto y caben 8; cuando se apilan (≤ 1024 px) el CSS deja las 5 primeras.
+  const showTop8 = showStreams && liveCount > 0
+  const topPlayers = rows.slice(0, showTop8 ? 8 : 5)
   const [streamsExpanded, setStreamsExpanded] = useState(false)
   useEffect(() => {
     if (liveCount === 0) setStreamsExpanded(false)
@@ -116,19 +119,21 @@ export default function HomePage() {
         className={`sg-home-top${showStreams ? "" : " sg-home-top--solo"}${streamsExpanded ? " is-streams-expanded" : ""}`}
         data-testid="home-top"
       >
-        {/* Ranking actual (Top 5): protagonista del Inicio */}
+        {/* Ranking actual (Top 5, u 8 con directos): protagonista del Inicio */}
         <div className="sg-card sg-home-ranking" data-testid="home-ranking">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
               <h2 className="sg-section-title">Ranking actual</h2>
-              <span className="sg-badge sg-badge-teal">Top 5</span>
+              <span className="sg-badge sg-badge-teal" data-testid="home-ranking-top">
+                {showTop8 ? <><span className="sg-home-top8">Top 8</span><span className="sg-home-top5">Top 5</span></> : "Top 5"}
+              </span>
             </div>
             <Link href="/ranking" className="sg-btn-ghost">
               Ver ranking →
             </Link>
           </div>
 
-          <div style={{ overflowX: "auto" }}>
+          <div className="sg-home-ranking-body" style={{ overflowX: "auto" }}>
             <table className="sg-mini-table">
               <thead>
                 <tr>
@@ -154,14 +159,14 @@ export default function HomePage() {
                       Cargando ranking...
                     </td>
                   </tr>
-                ) : top5Players.length === 0 ? (
+                ) : topPlayers.length === 0 ? (
                   <tr>
                     <td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)", padding: "1.5rem" }}>
                       Aún no hay participantes en el ranking.
                     </td>
                   </tr>
                 ) : (
-                  top5Players.map((item, idx) => {
+                  topPlayers.map((item, idx) => {
                     const solo = item.data.soloQ
                     return (
                       <tr key={`${item.base.gameName}#${item.base.tagLine}`}>
@@ -208,14 +213,8 @@ export default function HomePage() {
                             "—"
                           )}
                         </td>
-                        <td
-                          style={{
-                            fontFamily: "var(--font-display)",
-                            fontWeight: 700,
-                            fontSize: "0.98rem",
-                          }}
-                        >
-                          {solo ? solo.lp.toLocaleString("es-CL") : "—"}
+                        <td>
+                          <span className="sg-home-lp">{solo ? solo.lp.toLocaleString("es-CL") : "—"}</span>
                         </td>
                         <td style={{ fontWeight: 600 }}>
                           {item.tournament.wins}
@@ -303,9 +302,7 @@ export default function HomePage() {
                     />
                     <span className="sg-recent-alias">{m.alias}</span>
                   </div>
-                  <span className={m.win ? "sg-pill-win" : "sg-pill-loss"}>
-                    {m.win ? "Victoria" : "Derrota"}
-                  </span>
+                  <ResultPill win={m.win} duration={m.duration} />
                   <span className="sg-recent-kda">
                     {m.kills} / {m.deaths} / {m.assists}
                   </span>

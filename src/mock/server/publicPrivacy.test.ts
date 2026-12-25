@@ -101,7 +101,9 @@ describe("RF-109 — respuestas públicas sin datos privados", () => {
     const detail = await (await (await import("../../../app/api/participants/detail/route")).GET(q("/api/participants/detail?gameName=AuroraBoreal&tagLine=SIM"))).json()
     expect(detail.matches.length).toBeGreaterThan(0)
     expect(detail.matches[0].participants).toHaveLength(10)
-    expect(Object.keys(detail.matches[0].participants[0]).sort()).toEqual(["championName", "name", "teamId"])
+    expect(Object.keys(detail.matches[0].participants[0]).sort()).toEqual([
+      "assists", "championName", "cs", "deaths", "distinctions", "isOwn", "kills", "name", "position", "score", "status", "teamId", "tied",
+    ])
 
     const ts = await (await (await import("../../../app/api/tournament-stats/route")).GET()).json()
     expect(ts.players[0]).toMatchObject({ gameName: expect.any(String), tier: expect.anything(), position: 1 })

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { test, expect, relevantErrors } from "./fixtures/test"
-import { liveStreamsMock } from "./fixtures/mock-data"
+import { leaderboard, liveStreamsMock } from "./fixtures/mock-data"
 
 /** Ciclo 9 — Inicio como dashboard: Ranking + Streams, Últimas partidas + Destacados, tarjetas compactas. */
 async function stubTwitchPlayer(page: Page) {
@@ -68,8 +68,39 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
+  test("con transmisiones y más participantes: Top 8 de igual alto que los directos; Top 5 en móvil", async ({ page, mockApi, evidence, errorLog }) => {
+    const many = Array.from({ length: 12 }, (_, i) => {
+      const r = leaderboard[i % leaderboard.length]
+      return { ...r, base: { ...r.base, alias: `Jugador ${i + 1}`, gameName: `Jugador${i + 1}` } }
+    })
+    mockApi("/api/leaderboard", many)
+    mockApi("/api/twitch/live", liveStreamsMock(3))
+    await stubTwitchPlayer(page)
+    await page.goto("/")
+    await expect(page.getByTestId("home-streams")).toHaveAttribute("data-state", "live")
+    const desktop = test.info().project.name === "desktop"
+    await expect(page.getByTestId("home-ranking").locator("tbody tr:visible")).toHaveCount(desktop ? 8 : 5)
+    await expect(page.getByTestId("home-ranking-top").locator("span:visible")).toHaveText(desktop ? "Top 8" : "Top 5")
+    if (desktop) {
+      for (const width of [1440, 1100]) {
+        await page.setViewportSize({ width, height: 900 })
+        const ranking = await box(page, "home-ranking")
+        const streams = await box(page, "home-streams-card")
+        expect(Math.abs(ranking.height - streams.height)).toBeLessThanOrEqual(2)
+        // El ranking no estira el panel de transmisiones: su contenido llega hasta abajo.
+        const hs = await box(page, "home-streams")
+        expect(streams.y + streams.height - (hs.y + hs.height)).toBeLessThan(30)
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
+    }
+    await noHorizontalOverflow(page)
+    await evidence("inicio-dashboard-top8")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+
   test("con transmisiones: reproductor 16:9 y expandir al ancho completo y volver", async ({ page, mockApi, evidence, errorLog }) => {
     mockApi("/api/twitch/live", liveStreamsMock(3))
+    mockApi("/api/leaderboard", leaderboard.slice(0, 4)) // menos de 5: el ranking igual llena el alto de las transmisiones
     await stubTwitchPlayer(page)
     await page.goto("/")
     await expect(page.getByTestId("home-streams")).toHaveAttribute("data-state", "live")
@@ -91,6 +122,10 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
 
     if (test.info().project.name === "desktop") {
       const normal = await box(page, "home-streams-card")
+      const beside = await box(page, "home-ranking")
+      expect(Math.abs(beside.y - normal.y) + Math.abs(beside.height - normal.height)).toBeLessThanOrEqual(2)
+      const lastRow = (await page.getByTestId("home-ranking").locator("tbody tr").last().boundingBox())!
+      expect(beside.y + beside.height - (lastRow.y + lastRow.height)).toBeLessThan(40) // sin hueco bajo la última fila
       await page.getByTestId("home-streams-expand").click()
       await expect(page.getByTestId("home-streams-expand")).toHaveAttribute("aria-pressed", "true")
       const expanded = await box(page, "home-streams-card")

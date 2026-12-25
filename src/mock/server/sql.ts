@@ -462,7 +462,7 @@ const HANDLERS: Handler[] = [
   },
   {
     name: "detalle-partidas",
-    test: has("mp.item5, mp.participants_json FROM match_participants mp"),
+    test: has("mp.item5, mp.end_context, mp.participants_json FROM match_participants mp"),
     run: (w, v) =>
       windowMatches(w, v[2], v[3])
         .filter(({ p }) => riotIdMatch(p, v[0], v[1]))
@@ -507,7 +507,8 @@ const HANDLERS: Handler[] = [
   },
   {
     name: "historial-partidas",
-    test: has("SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration FROM match_participants WHERE participant_id = ?"),
+    // El ranking (suspensiones) no pide `end_context`; el histórico sí. La simulación no tiene ese dato (null).
+    test: (q) => /SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration(, end_context)? FROM match_participants WHERE participant_id = \?/.test(q),
     run: (w, v) =>
       visibleMatches(w)
         .filter((m) => m.participantId === str(v[0]) && m.gameStartTimestamp >= num(v[1]) && m.gameStartTimestamp < num(v[2]))

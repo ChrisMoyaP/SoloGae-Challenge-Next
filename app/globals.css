@@ -685,6 +685,16 @@ body {
   font-weight: 700;
 }
 
+.sg-pill-remake {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .sg-pill-loss {
   background: var(--coral-dim);
   color: var(--coral);
@@ -1029,9 +1039,26 @@ body {
 
 /* Ajustes tras revisión visual */
 .sg-hero.sg-hero--streams.sg-home-streams { align-items: stretch; text-align: left; }
-/* Con directos el panel es más alto (16:9): cada tarjeta conserva su alto natural. */
-.sg-home-top:has(.hs[data-state="live"]),
-.sg-home-top:has(.hs[data-state="unverified"]) { align-items: start; }
+/* Con directos el panel es más alto (16:9): el ranking lo iguala y sus filas se reparten el espacio,
+   sea cual sea el número de participantes. Solo cuando están lado a lado. */
+@media (min-width: 1025px) {
+  .sg-home-top:not(.is-streams-expanded) .sg-home-ranking-body { flex: 1; display: flex; flex-direction: column; }
+  .sg-home-top:not(.is-streams-expanded) .sg-home-ranking .sg-mini-table { flex: 1; }
+  .sg-home-top:not(.is-streams-expanded) .sg-home-ranking .sg-mini-table thead tr { height: 2.4rem; }
+  /* Con directos y 5 participantes o menos sobra alto por fila: contenido más grande. */
+  .sg-home-top:not(.is-streams-expanded):has(.hs:is([data-state="live"], [data-state="unverified"])) .sg-home-ranking:not(:has(tbody tr:nth-child(6))) .sg-mini-table td { font-size: 1.08rem; }
+  .sg-home-top:not(.is-streams-expanded):has(.hs:is([data-state="live"], [data-state="unverified"])) .sg-home-ranking:not(:has(tbody tr:nth-child(6))) .sg-home-lp { font-size: 1.2rem; }
+  .sg-home-top:not(.is-streams-expanded):has(.hs:is([data-state="live"], [data-state="unverified"])) .sg-home-ranking:not(:has(tbody tr:nth-child(6))) .sg-player-cell { gap: 0.85rem; font-size: 1.15rem; }
+  .sg-home-top:not(.is-streams-expanded):has(.hs:is([data-state="live"], [data-state="unverified"])) .sg-home-ranking:not(:has(tbody tr:nth-child(6))) .sg-player-mini-avatar { width: 52px; height: 52px; }
+}
+/* Top 8 (con directos): apilados, el ranking vuelve a 5 para no alejar las transmisiones. */
+.sg-home-top5 { display: none; }
+@media (max-width: 1024px) {
+  .sg-home-top8 { display: none; }
+  .sg-home-top5 { display: inline; }
+  .sg-home-ranking .sg-mini-table tbody tr:nth-child(n + 6) { display: none; }
+}
+.sg-home-lp { font-family: var(--font-display); font-size: 0.98rem; font-weight: 700; }
 .sg-home-ranking .sg-mini-table abbr { text-decoration: none; cursor: help; }
 .sg-home-ranking .sg-mini-table td:nth-child(3) { white-space: nowrap; }
 @media (max-width: 560px) {

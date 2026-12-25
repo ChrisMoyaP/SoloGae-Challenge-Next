@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import { computeStreaks, summarizeStreaks } from "./streaks"
-import { validTournamentMatches } from "./matchRules"
+import { isExcusedLoss, isOwnRemake, streakTimeline, validTournamentMatches } from "./matchRules"
 import { match, resetMatchSeq, sequence } from "../../tests/fixtures/scenario"
 
 const summary = (ms: Parameters<typeof validTournamentMatches>[0]) => summarizeStreaks(validTournamentMatches(ms))
@@ -22,6 +22,44 @@ describe("rachas (RF-69)", () => {
     expect(s.current).toBe(1)
     expect(s.best?.active).toBe(false)
     expect(s.history.at(-1)?.active).toBe(true)
+  })
+
+  it("rendición por un compañero AFK: ni suma ni corta; si el AFK fue el participante, corta", () => {
+    const end = { surrender: true, earlySurrender: false, ownAfk: false, teammateAfk: true, teamGriefEnd: false, ownGriefEnd: false }
+    const streakWith = (excusedLoss: boolean) => {
+      const ms = sequence("WWLWW", "2026-11-24T10:00")
+      ms[2].excusedLoss = excusedLoss
+      return summary(ms)
+    }
+    expect(isExcusedLoss(false, 540, end)).toBe(true)
+    expect(streakWith(true)).toMatchObject({ current: 4, best: { length: 4 }, second: null })
+    expect(streakWith(false)).toMatchObject({ current: 2, best: { length: 2 } })
+
+    expect(isExcusedLoss(false, 540, { ...end, ownAfk: true })).toBe(false)
+    expect(isExcusedLoss(false, 1900, { ...end, surrender: false })).toBe(false) // jugada hasta el final
+    expect(isExcusedLoss(false, 1900, { ...end, teammateAfk: false })).toBe(false) // rendición normal
+    expect(isExcusedLoss(false, 900, { ...end, teammateAfk: false, teamGriefEnd: true })).toBe(true)
+    expect(isExcusedLoss(false, 900, { ...end, teamGriefEnd: true, ownGriefEnd: true })).toBe(false)
+    expect(isExcusedLoss(true, 540, end)).toBe(false)
+    // Sin datos no se asume nada: derrota normal.
+    expect(isExcusedLoss(false, 540, null)).toBe(false)
+    expect(isExcusedLoss(false, 540, { ...end, ownAfk: null })).toBe(false)
+  })
+
+  it("remake provocado por el participante: corta la racha y no cuenta como partida, aunque Riot informe win", () => {
+    const end = { surrender: false, earlySurrender: true, ownAfk: true, teammateAfk: false, teamGriefEnd: false, ownGriefEnd: false }
+    expect(isOwnRemake(86, end)).toBe(true)
+    expect(isOwnRemake(86, { ...end, ownAfk: false, teammateAfk: true })).toBe(false)
+    expect(isOwnRemake(86, null)).toBe(false)
+    expect(isOwnRemake(1800, end)).toBe(false)
+    for (const win of [true, false]) {
+      const ms = sequence("WWRWWW", "2026-11-24T10:00")
+      ms[2] = { ...ms[2], win, ownRemake: true }
+      expect(validTournamentMatches(ms)).toHaveLength(5)
+      const s = summarizeStreaks(streakTimeline(ms))
+      expect(s.history.map((b) => b.length)).toEqual([2, 3])
+      expect(summarizeStreaks(streakTimeline(ms.slice(0, 3))).current).toBe(0)
+    }
   })
 
   it("partidas desordenadas o recuperadas después se ordenan por timestamp real", () => {

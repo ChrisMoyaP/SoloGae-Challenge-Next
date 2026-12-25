@@ -3,20 +3,31 @@ import { test, expect, relevantErrors } from "./fixtures/test"
 import { playerProfile } from "./fixtures/mock-data"
 import { buildPlayerUrl } from "@/utils/playerUrl"
 import { evaluateMatch, type ScorePlayer } from "@/lib/soloScore"
-import type { MatchSummary } from "@/types/MatchSummary"
+import type { MatchSummary, MatchTeamMember } from "@/types/MatchSummary"
 
 const PROFILE = buildPlayerUrl("MockAlfa", "E2E")
 const TOTAL = 31
 const BASE_TS = Date.parse("2026-12-20T23:00:00-03:00")
 
+const CHAMPIONS = ["Garen", "Amumu", "Ahri", "Jinx", "Thresh", "Darius", "LeeSin", "Zed", "Caitlyn", "Lulu"]
 const ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 /** Nota real sobre diez jugadores ficticios; el propio es el Mid azul. Sin CS ni visión (partida antigua): sin evaluación. */
-function performance(i: number, full: boolean) {
+const REMAKE = 4 // Riot lo informa con win = true
+const durationOf = (i: number) => (i === REMAKE ? 86 : 1800)
+function evaluate(i: number, full: boolean) {
   const players = Array.from({ length: 10 }, (_, k): ScorePlayer => ({
-    teamId: k < 5 ? 100 : 200, role: ROLES[k % 5], kills: 6, deaths: 6, assists: 6, cs: 170, damageToChampions: 14000, visionScore: 30,
+    teamId: k < 5 ? 100 : 200, role: ROLES[k % 5], kills: 6, deaths: 6, assists: 6, cs: 170, damageToChampions: 14000, visionScore: 30 + k,
   }))
   players[2] = { ...players[2], kills: i, deaths: 2, assists: 5, cs: full ? 192 : null, damageToChampions: 19500, visionScore: full ? 18 : null }
-  return evaluateMatch(players, 1800, i % 2 === 0 ? 200 : 100)[2]
+  const results = evaluateMatch(players, durationOf(i), i % 2 === 0 ? 200 : 100)
+  const participants = players.map((p, k): MatchTeamMember => {
+    const { status, score, position, tied, distinctions } = results[k]
+    return {
+      championName: CHAMPIONS[k], teamId: p.teamId, name: k === 2 ? "MockAlfa" : `Invocador Largo ${k}`, isOwn: k === 2,
+      kills: p.kills, deaths: p.deaths, assists: p.assists, cs: p.cs, status, score, position, tied, distinctions,
+    }
+  })
+  return { performance: results[2], participants }
 }
 
 function match(i: number): MatchSummary {
@@ -26,15 +37,14 @@ function match(i: number): MatchSummary {
     win: i % 2 === 0,
     championName: "Ahri",
     kills: i, deaths: 2, assists: 5,
-    duration: 1800, teamPosition: "MIDDLE", totalMinionsKilled: 180,
+    duration: durationOf(i), teamPosition: "MIDDLE", totalMinionsKilled: 180,
     // Inventario real con huecos: 3 objetos + 3 espacios vacíos.
     item0: 3089, item1: 0, item2: 3020, item3: 0, item4: 6655, item5: 0,
     neutralMinionsKilled: full ? 12 : null, damageToChampions: 19500, damageToChampionsEstimated: !full,
     damageTotal: full ? 152000 : null, damageTaken: full ? 24000 : null, maxDamageToChampions: full ? 39000 : null, maxDamageTaken: full ? 32000 : null,
-    wardsPlaced: full ? 0 : null, wardsKilled: full ? 3 : null, visionScore: full ? 18 : null, performance: performance(i, full),
+    wardsPlaced: full ? 0 : null, wardsKilled: full ? 3 : null, visionScore: full ? 18 : null, ...evaluate(i, full),
     killParticipation: 0.5, damagePerMinute: 650, keystoneId: null,
     gameStartTimestamp: BASE_TS - i * 3_600_000,
-    participants: [{ championName: "Ahri", teamId: 100, name: "MockAlfa" }],
   }
 }
 const ALL = Array.from({ length: TOTAL }, (_, i) => match(i))
@@ -114,6 +124,30 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     }
     const noOverflow = async () => expect(await page.evaluate(() => [...document.querySelectorAll(".mc-row")].filter((r) => r.scrollWidth > r.clientWidth + 1).length)).toBe(0)
 
+    /** Comparativa del detalle abierto: textos por fila y geometría de las dos tablas. */
+    const compare = async (scope: ReturnType<typeof page.locator>) => {
+      const detail = scope.getByTestId("match-detail")
+      const rows = detail.getByTestId("team-player")
+      await expect(rows).toHaveCount(10)
+      const own = detail.locator(".tt-row.is-me")
+      await expect(own).toHaveCount(1)
+      const { score, position } = ALL[0].performance
+      await expect(own.getByRole("cell").nth(1)).toHaveText("192")
+      await expect(own.getByRole("cell").nth(2)).toHaveText(score!.toFixed(1))
+      await expect(own.getByRole("cell").nth(3)).toHaveText(`${position}.º`)
+      await expect(detail.locator(".mc-badge--mvp")).toHaveCount(ALL[0].participants.filter((p) => p.distinctions.includes("MVP")).length)
+      await expect(detail.getByTestId("team-table-red").locator(".mc-badge--ace")).toHaveCount(1)
+      const blue = (await detail.getByTestId("team-table-blue").boundingBox())!
+      const red = (await detail.getByTestId("team-table-red").boundingBox())!
+      if (page.viewportSize()!.width >= 1024) {
+        expect(Math.abs(blue.y - red.y) + Math.abs(blue.width - red.width) + Math.abs(blue.height - red.height)).toBeLessThan(1)
+        expect(red.x).toBeGreaterThan(blue.x + blue.width)
+      } else expect(red.y).toBeGreaterThan(blue.y + blue.height)
+      // Ninguna celda se corta ni se sale de su columna (el nombre sí se abrevia).
+      expect(await detail.locator(".team-table [role=cell]").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0)
+      return (await rows.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim())
+    }
+
     await page.goto("/ranking")
     await page.locator(".participants-table tbody tr", { hasText: "MockAlfa" }).first().locator("td").nth(1).click()
     const ranking = page.getByTestId("ranking-match-history")
@@ -146,13 +180,23 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     await page.keyboard.press("Escape")
     await expect(tip).toHaveCount(0)
 
+    await ranking.getByTestId("match-card").first().getByRole("button", { name: "Ver detalle de la partida" }).click()
+    const comparison = await compare(ranking)
+    await ranking.getByTestId("match-detail").scrollIntoViewIfNeeded()
+    await evidence("comparativa-ranking")
+
     await page.goto(PROFILE)
     await expect(page.getByTestId("match-card")).toHaveCount(5)
     expect(await read(page.locator("body"), 0)).toEqual(nueva)
     expect(await read(page.locator("body"), 1)).toEqual(antigua)
+    const remake = page.getByTestId("match-card").nth(REMAKE)
+    await expect(remake).toHaveClass(/remake/)
+    await expect(remake.locator(".mc-id")).toContainText("Remake")
+    await expect(remake).not.toContainText(/Victoria|Derrota/)
     await noOverflow()
     await page.getByTestId("match-card").first().click()
     await expect(page.getByTestId("match-detail")).toContainText("152.000")
+    expect(await compare(page.locator("body"))).toEqual(comparison)
     await evidence("unificado-resumen")
 
     await page.getByTestId("ver-todas-partidas").click()
@@ -162,6 +206,13 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     expect(await read(history, 1)).toEqual(antigua)
     await noOverflow()
     await evidence("unificado-historial")
+    await history.getByTestId("match-card").first().getByRole("button", { name: "Ver detalle de la partida" }).click()
+    expect(await compare(history)).toEqual(comparison)
+    // Partida antigua: sin estadísticas de los demás no se inventan notas ni posiciones.
+    await history.getByTestId("match-card").first().getByRole("button", { name: "Ocultar detalle de la partida" }).click()
+    await history.getByTestId("match-card").nth(1).getByRole("button", { name: "Ver detalle de la partida" }).click()
+    await expect(history.locator(".tt-row.is-me [role=cell]").nth(2)).toHaveText("—")
+    await expect(history.locator(".tt-row.is-me [role=cell]").nth(3)).toHaveText("—")
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })

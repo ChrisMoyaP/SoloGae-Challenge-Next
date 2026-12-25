@@ -135,12 +135,12 @@ export const PRIZE_CATEGORIES: readonly PrizeCategory[] = [
     name: "Mejor Racha",
     summary: "Mayor cantidad de victorias consecutivas.",
     description:
-      "Mayor cantidad de victorias consecutivas. Desempates: segunda mejor racha y luego KDA acumulado durante la mejor racha. Los remakes no suman ni cortan la racha.",
+      "Mayor cantidad de victorias consecutivas. Desempates: segunda mejor racha y luego KDA acumulado durante la mejor racha. Los remakes no suman ni cortan la racha, salvo los que provoque el propio participante por AFK, que la cortan. Una derrota por rendición con un compañero AFK tampoco la corta; si el AFK fue el participante, sí.",
     rules: {
       ranking: "Mayor cantidad de victorias consecutivas en partidas válidas del torneo.",
       tiebreak: "1) Segunda mejor racha (en un bloque distinto). 2) KDA acumulado durante la mejor racha. Si persiste, premio compartido en partes iguales.",
       eligibility: ADMIN_ELIGIBILITY,
-      special: "Los remakes no suman ni cortan la racha. Solo cuentan partidas Ranked Solo/Duo dentro del periodo del torneo.",
+      special: "Los remakes no suman ni cortan la racha, salvo los que provoque el propio participante por AFK, que la cortan. Una derrota por rendición con un compañero AFK tampoco la corta; si el AFK fue el participante, sí. Solo cuentan partidas Ranked Solo/Duo dentro del periodo del torneo.",
     },
     status: "active",
     allocation: { kind: "remainder_share" },

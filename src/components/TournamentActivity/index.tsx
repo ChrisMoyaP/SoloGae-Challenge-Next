@@ -10,7 +10,7 @@ import {
   type CalendarDayStatus,
 } from "@/lib/activity"
 import { riotIdKey } from "@/lib/challenges"
-import { validTournamentMatches, type TournamentMatch } from "@/lib/matchRules"
+import { streakTimeline, validTournamentMatches, type TournamentMatch } from "@/lib/matchRules"
 import { summarizeStreaks } from "@/lib/streaks"
 import { countPerfectKdaMatches, formatKda, isPerfectKdaMatch, perfectKdaRate } from "@/utils/kda"
 import "./styles.css"
@@ -57,6 +57,8 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
       assists: m.assists,
       championName: m.championName ?? "",
       duration: m.duration ?? null,
+      excusedLoss: m.excusedLoss,
+      ownRemake: m.ownRemake,
     }))
     const valid = validTournamentMatches(matches, { fromMs: startMs, toMs: endMs })
     const perfect = countPerfectKdaMatches(valid)
@@ -69,7 +71,7 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
       perfect,
       perfectRate: perfectKdaRate(perfect, valid.length),
       perfectByChampion: [...byChampion.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
-      streaks: summarizeStreaks(valid),
+      streaks: summarizeStreaks(streakTimeline(matches, { fromMs: startMs, toMs: endMs })),
     }
   }, [history.data, nowMs, startMs, endMs])
 
@@ -176,7 +178,7 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
               </table>
             </div>
           )}
-          <p className="ta-sub">Los remakes no suman ni cortan la racha. Una derrota la corta.</p>
+          <p className="ta-sub">Los remakes no suman ni cortan la racha, salvo que el participante los provoque por AFK. Una derrota la corta, salvo que la partida se haya rendido por un compañero AFK.</p>
         </section>
       </div>
     </div>

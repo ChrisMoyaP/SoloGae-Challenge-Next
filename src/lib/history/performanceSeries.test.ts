@@ -86,6 +86,17 @@ describe("RF-58 — reconstrucción retroactiva del histórico", () => {
   })
 })
 
+describe("racha y AFK en el histórico", () => {
+  const nowMs = at("2026-12-05T21:00:00-03:00")
+  const range = { fromMs: at("2026-12-01T00:00:00-03:00"), toMs: nowMs }
+  it("el remake propio corta la racha sin contar como partida; la derrota por AFK de un compañero no la corta", () => {
+    const [a, b, c, d] = [10, 11, 12, 13].map((h) => match(`2026-12-03T${h}:00:00-03:00`, true))
+    const last = (matches: HistoryMatch[]) => buildPerformanceSeries({ matches, granularity: "day", range, event: EVENT, nowMs, lastSyncMs: nowMs }).find((x) => x.key === "2026-12-03")!
+    expect(last([a, b, { ...c, duration: 86, ownRemake: true }, d])).toMatchObject({ games: 3, wins: 3, streak: 1, bestStreak: 2 })
+    expect(last([a, b, { ...c, win: false, excusedLoss: true }, d])).toMatchObject({ games: 4, wins: 3, streak: 3, bestStreak: 3 })
+  })
+})
+
 describe("RF-59 — granularidad horaria y zona horaria", () => {
   it("asigna partidas cercanas a medianoche al día de Santiago, no al de UTC", () => {
     // 23:30 Santiago del 3-dic = 02:30 UTC del 4-dic.

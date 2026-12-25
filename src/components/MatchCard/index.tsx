@@ -1,13 +1,16 @@
 "use client"
 
 import FallbackImage from "@/components/FallbackImage"
+import ResultPill from "@/components/ResultPill"
 import { formatEventShortDateTime } from "@/constants/events"
 import { ROLE_LABEL } from "@/constants/roles"
+import { isRemake } from "@/lib/matchRules"
 import type { MatchSummary } from "@/types/MatchSummary"
 import { getChampionImageUrl } from "@/utils/dataDragon"
 import { calcKda, formatKda } from "@/utils/kda"
 import ItemSlots from "./ItemSlots"
 import Score from "./Score"
+import TeamTable from "./TeamTable"
 import { UNKNOWN, barPercent, csTotal, formatCount, formatDamage, formatDuration, perMinute } from "./format"
 import "./styles.css"
 
@@ -59,13 +62,9 @@ export default function MatchCard({ match: m, expanded, onToggle, runeIcon }: Pr
   const kp = m.killParticipation === null ? UNKNOWN : `${Math.round(m.killParticipation * 100)}%`
   const csPerMin = perMinute(cs, m.duration)
   const csHint = cs === null ? `Solo se conocen los súbditos (${formatCount(m.totalMinionsKilled)}): los monstruos de jungla no se registraron en esta partida` : `${formatCount(m.totalMinionsKilled)} súbditos + ${formatCount(m.neutralMinionsKilled)} monstruos de jungla`
-  const teams = [
-    { id: 100, title: "Equipo Azul", cls: "blue" },
-    { id: 200, title: "Equipo Rojo", cls: "red" },
-  ]
 
   return (
-    <div className={`match-card ${m.win ? "win" : "loss"}`} data-testid="match-card" data-match-id={m.matchId} onClick={onToggle}>
+    <div className={`match-card ${isRemake(m.duration) ? "remake" : m.win ? "win" : "loss"}`} data-testid="match-card" data-match-id={m.matchId} onClick={onToggle}>
       <div className="mc-row">
         <div className="mc-id">
           <span className="mc-champ">
@@ -75,7 +74,7 @@ export default function MatchCard({ match: m, expanded, onToggle, runeIcon }: Pr
           <span className="mc-id-text">
             <span className="mc-champ-name">{m.championName}</span>
             <span className="mc-sub">
-              <span className={m.win ? "sg-pill-win" : "sg-pill-loss"}>{m.win ? "Victoria" : "Derrota"}</span>
+              <ResultPill win={m.win} duration={m.duration} excused={m.excusedLoss} ownRemake={m.ownRemake} />
               {role && <span>{role}</span>}
             </span>
           </span>
@@ -134,19 +133,8 @@ export default function MatchCard({ match: m, expanded, onToggle, runeIcon }: Pr
           </div>
 
           <div className="teams-grid">
-            {teams.map((t) => (
-              <div key={t.id} className="team-block">
-                <div className={`team-title ${t.cls}`}>{t.title}</div>
-                {m.participants
-                  .filter((p) => p.teamId === t.id)
-                  .map((p, i) => (
-                    <div key={`${p.championName}-${i}`} className={`team-player ${p.championName === m.championName ? "is-me" : ""}`}>
-                      <FallbackImage src={getChampionImageUrl(p.championName)} alt={p.championName} className="team-champ-icon" />
-                      {p.name || p.championName}
-                    </div>
-                  ))}
-              </div>
-            ))}
+            <TeamTable title="Equipo Azul" side="blue" players={m.participants.filter((p) => p.teamId === 100)} />
+            <TeamTable title="Equipo Rojo" side="red" players={m.participants.filter((p) => p.teamId === 200)} />
           </div>
         </div>
       )}

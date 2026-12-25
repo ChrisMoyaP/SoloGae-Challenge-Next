@@ -3,6 +3,8 @@ import sql from "@/lib/db"
 import { withServerCache } from "@/lib/serverCache"
 import { EVENT_TIME_ZONE, eventCacheKey, getEventConfig, getEventSnapshotDateRange } from "@/constants/events"
 import type { PlayerHistoryResponse, PlayerHistorySnapshot } from "@/types/PlayerHistory"
+import { isExcusedLoss, isOwnRemake } from "@/lib/matchRules"
+import type { MatchEndContext } from "@/types/Ingest"
 import { evaluateSync, loadParticipantSync } from "@/lib/syncStatus"
 
 /**
@@ -29,6 +31,7 @@ interface MatchRow {
   assists: number
   champion_name: string
   game_duration: number | string | null
+  end_context: MatchEndContext | null
 }
 
 interface SnapshotRow {
@@ -67,7 +70,7 @@ export async function GET(req: NextRequest) {
 
         const [matches, snapshots, sync, individual] = await Promise.all([
           sql`
-            SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration
+            SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration, end_context
             FROM match_participants
             WHERE participant_id = ${pid}
               AND game_start_timestamp >= ${startMs}
@@ -117,6 +120,8 @@ export async function GET(req: NextRequest) {
           lastSyncMs: syncInfo.lastSuccessMs,
           sync: syncInfo,
           matches: matches.map((m) => ({
+            excusedLoss: isExcusedLoss(m.win, m.game_duration == null ? null : Number(m.game_duration), m.end_context),
+            ownRemake: isOwnRemake(m.game_duration == null ? null : Number(m.game_duration), m.end_context),
             matchId: m.match_id,
             ts: Number(m.game_start_timestamp),
             win: m.win,

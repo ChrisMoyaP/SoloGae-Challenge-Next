@@ -74,6 +74,9 @@ export async function GET(req: NextRequest) {
     )
   `
 
+  // Ciclo 9: cómo terminó la partida (rendición, AFK). Ver scripts/sql/2027-02-c9-match-end-context.sql.
+  await sql`ALTER TABLE match_participants ADD COLUMN IF NOT EXISTS end_context JSONB`
+
   // RF-64 (auditoría): índices para consultas por participante/periodo y Riot ID sin mayúsculas.
   // Ver scripts/sql/2026-12-rf64-indexes.sql (comprobar duplicados antes en producción).
   await sql`CREATE INDEX IF NOT EXISTS match_participants_pid_ts_idx ON match_participants (participant_id, game_start_timestamp)`

@@ -1,9 +1,11 @@
+import type { ScorePlayer } from "@/lib/soloScore"
 import type { MatchTeamMember } from "@/types/MatchSummary"
+import type { MatchPerformance } from "@/types/Performance"
 
 /**
  * RF-109 — Conversión a DTO público de los jugadores de una partida.
  * `match_participants.participants_json` guarda el PUUID de los 10 jugadores (lo necesita la
- * ingesta); la respuesta pública solo incluye nombre, campeón y equipo.
+ * ingesta); la respuesta pública solo incluye nombre, campeón, equipo, K/D/A, CS y SoloGae Score.
  */
 export interface StoredTeamMember {
   puuid?: string
@@ -51,18 +53,11 @@ export interface OwnPlayerStats {
   items: (number | null)[]
 }
 
-export function toTeamMembers(raw: StoredTeamMember[] | string | null | undefined): MatchTeamMember[] {
-  let list: unknown = raw
-  if (typeof raw === "string") {
-    try {
-      list = JSON.parse(raw)
-    } catch {
-      list = []
-    }
-  }
-  return (Array.isArray(list) ? (list as StoredTeamMember[]) : []).map((p) => ({
-    championName: p.championName,
-    teamId: p.teamId,
-    name: p.name,
-  }))
+/** `players` y `performances` siguen el mismo orden que `members`. */
+export function toTeamMembers(members: StoredTeamMember[], players: ScorePlayer[], performances: MatchPerformance[], ownIndex: number): MatchTeamMember[] {
+  return members.map((m, i) => {
+    const { kills, deaths, assists, cs } = players[i]
+    const { status, score, position, tied, distinctions } = performances[i]
+    return { championName: m.championName, teamId: m.teamId, name: m.name, isOwn: i === ownIndex, kills, deaths, assists, cs, status, score, position, tied, distinctions }
+  })
 }

@@ -6,6 +6,7 @@ import { eventCacheKey, getEventConfig } from "@/constants/events"
 import { resolvePlatform } from "@/constants/regions"
 import { getStoredSoloQ } from "@/lib/liveStatus"
 import { findParticipantId, loadMatches } from "@/lib/matchHistory"
+import { isRemake } from "@/lib/matchRules"
 
 /** Partidas de la sección "Últimas partidas" del Resumen. */
 const RECENT_MATCHES = 5
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
 
     const champMap: Record<string, { wins: number; games: number }> = {}
     for (const m of matches) {
+      if (isRemake(m.duration)) continue
       if (!champMap[m.championName]) champMap[m.championName] = { wins: 0, games: 0 }
       champMap[m.championName].games++
       if (m.win) champMap[m.championName].wins++

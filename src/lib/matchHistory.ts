@@ -2,8 +2,10 @@ import sql from "@/lib/db"
 import type { EventConfig } from "@/constants/events"
 import { toTeamMembers, type StoredTeamMember } from "@/lib/publicDto"
 import { evaluateMatch, type ScorePlayer } from "@/lib/soloScore"
+import { isExcusedLoss, isOwnRemake } from "@/lib/matchRules"
+import type { MatchEndContext } from "@/types/Ingest"
 import type { MatchPerformance } from "@/types/Performance"
-import type { MatchSummary, PlayerMatchesPage } from "@/types/MatchSummary"
+import type { MatchSummary, MatchTeamMember, PlayerMatchesPage } from "@/types/MatchSummary"
 
 /**
  * Fuente única del historial de partidas (Ranking, Historial y Resumen del perfil): siempre
@@ -30,6 +32,7 @@ export interface StoredMatchRow {
   keystone_id: number | null
   item0: number | null; item1: number | null; item2: number | null
   item3: number | null; item4: number | null; item5: number | null
+  end_context?: MatchEndContext | null
   participants_json: StoredTeamMember[] | string | null
 }
 
@@ -68,10 +71,10 @@ export function toScorePlayer({ teamId, stats: s }: StoredTeamMember): ScorePlay
 }
 
 /**
- * SoloGae Score del participante. Se calcula al leer (aritmética sobre la fila ya cargada) y queda en la caché
- * de la ruta: no hay consultas extra ni notas guardadas que recalcular si cambia la fórmula.
+ * SoloGae Score del participante y comparativa de los diez jugadores, de una misma evaluación. Se calcula al leer
+ * (aritmética sobre la fila ya cargada) y queda en la caché de la ruta: no hay consultas extra ni notas guardadas que recalcular si cambia la fórmula.
  */
-function evaluateOwn(m: StoredMatchRow, members: StoredTeamMember[], ownIndex: number): MatchPerformance {
+function evaluateRow(m: StoredMatchRow, members: StoredTeamMember[], ownIndex: number): { performance: MatchPerformance; participants: MatchTeamMember[] } {
   const players = members.map(toScorePlayer)
   const own = players[ownIndex]
   // Datos propios de la fila (partidas sin estadísticas ampliadas).
@@ -82,10 +85,16 @@ function evaluateOwn(m: StoredMatchRow, members: StoredTeamMember[], ownIndex: n
     cs: own?.cs ?? null, damageToChampions: own?.damageToChampions ?? (dpm !== null && minutes ? dpm * minutes : null),
     visionScore: own?.visionScore ?? null, killParticipation: known(m.kill_participation),
   }
-  if (!own) return evaluateMatch([fromRow], m.game_duration, null)[0]
+  if (!own) {
+    return {
+      performance: evaluateMatch([fromRow], m.game_duration, null)[0],
+      participants: toTeamMembers(members, players, evaluateMatch(players, m.game_duration, null), ownIndex),
+    }
+  }
   players[ownIndex] = fromRow
   const losingTeamId = m.win ? players.find((p) => p.teamId !== own.teamId)?.teamId ?? null : own.teamId
-  return evaluateMatch(players, m.game_duration, losingTeamId)[ownIndex]
+  const performances = evaluateMatch(players, m.game_duration, losingTeamId)
+  return { performance: performances[ownIndex], participants: toTeamMembers(members, players, performances, ownIndex) }
 }
 
 export function toMatchSummary(m: StoredMatchRow): MatchSummary {
@@ -102,6 +111,8 @@ export function toMatchSummary(m: StoredMatchRow): MatchSummary {
   return {
     matchId: m.match_id,
     win: m.win,
+    ownRemake: isOwnRemake(m.game_duration, m.end_context),
+    excusedLoss: isExcusedLoss(m.win, m.game_duration, m.end_context),
     championName: m.champion_name,
     kills: m.kills,
     deaths: m.deaths,
@@ -124,10 +135,9 @@ export function toMatchSummary(m: StoredMatchRow): MatchSummary {
     wardsPlaced: known(own?.own?.wardsPlaced),
     wardsKilled: known(own?.own?.wardsKilled),
     visionScore: known(own?.visionScore),
-    performance: evaluateOwn(m, members, ownIndex),
     keystoneId: m.keystone_id,
     gameStartTimestamp: Number(m.game_start_timestamp),
-    participants: toTeamMembers(members),
+    ...evaluateRow(m, members, ownIndex),
   }
 }
 
@@ -145,7 +155,7 @@ export async function loadMatches(participantId: string, cfg: EventConfig, offse
   const rows = (await sql`
     SELECT match_id, game_start_timestamp, game_duration, champion_name, win, kills, deaths, assists,
            team_id, team_position, total_minions_killed, kill_participation, damage_per_minute, keystone_id,
-           item0, item1, item2, item3, item4, item5, participants_json
+           item0, item1, item2, item3, item4, item5, end_context, participants_json
     FROM match_participants
     WHERE participant_id = ${participantId}
       AND game_start_timestamp >= ${cfg.start.getTime()}
