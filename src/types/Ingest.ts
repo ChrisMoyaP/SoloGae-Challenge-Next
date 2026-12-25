@@ -1,3 +1,5 @@
+import type { StoredTeamMember } from "@/lib/publicDto"
+
 /** Fila lista para insertar en match_participants (ya validada). */
 export interface ValidatedMatchRow {
   matchId: string
@@ -15,7 +17,7 @@ export interface ValidatedMatchRow {
   damagePerMinute: number | null
   keystoneId: number | null
   items: [number, number, number, number, number, number]
-  participantsJson: { puuid: string; championName: string; teamId: number; name: string }[]
+  participantsJson: (StoredTeamMember & { puuid: string })[]
 }
 
 /** Motivos de rechazo permanente: la partida nunca se insertará. */

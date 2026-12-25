@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
-import MatchCard from "./MatchCard"
+import MatchCard from "@/components/MatchCard"
 import { mergeMatchPages } from "./matchPages"
 
 interface Props {

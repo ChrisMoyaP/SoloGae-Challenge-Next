@@ -59,8 +59,14 @@ export function leagueEntries(p: MockParticipant) {
   }]
 }
 
+/** El generador entrega CS totales: en la jungla, la mayor parte son monstruos. */
+export function splitMockCs(m: MockMatchRow): { totalMinionsKilled: number; neutralMinionsKilled: number } {
+  const neutral = m.teamPosition === "JUNGLE" ? Math.round(m.totalMinionsKilled * 0.8) : 0
+  return { totalMinionsKilled: m.totalMinionsKilled - neutral, neutralMinionsKilled: neutral }
+}
+
 /** Partida en formato match-v5 con los 10 jugadores (los rivales con estadísticas deterministas). */
-function matchDetail(matchId: string) {
+export function matchDetail(matchId: string) {
   const rows = playedMatches().filter((m) => m.matchId === matchId)
   if (rows.length === 0) return null
   const ref = rows[0]
@@ -79,20 +85,21 @@ function matchDetail(matchId: string) {
       puuid: pt.puuid, riotIdGameName: pt.name, riotIdTagline: own ? "SIM" : "RIV", championName: pt.championName,
       teamId: pt.teamId, win: pt.teamId === winningTeam,
     }
+    const minutes = ref.gameDuration / 60
+    const taken = { totalDamageTaken: Math.round(minutes * (450 + (h % 600))), totalDamageDealt: Math.round(minutes * (3500 + (h % 2500))), wardsPlaced: 5 + (h % 14), wardsKilled: (h >> 3) % 7 }
     if (own) {
       return {
         ...base, kills: own.kills, deaths: own.deaths, assists: own.assists, teamPosition: own.teamPosition,
-        totalMinionsKilled: own.totalMinionsKilled, goldEarned: own.goldEarned,
+        ...splitMockCs(own), ...taken, goldEarned: own.goldEarned,
         totalDamageDealtToChampions: own.totalDamageDealtToChampions, visionScore: own.visionScore,
         item0: own.items[0], item1: own.items[1], item2: own.items[2], item3: own.items[3], item4: own.items[4], item5: own.items[5], item6: own.items[6],
         challenges: { killParticipation: own.killParticipation, damagePerMinute: own.damagePerMinute },
         perks: { styles: [{ description: "primaryStyle", selections: [{ perk: own.keystoneId }] }] },
       }
     }
-    const minutes = ref.gameDuration / 60
     return {
-      ...base, kills: h % 11, deaths: (h >> 4) % 10, assists: (h >> 8) % 14, teamPosition: roles[i % 5],
-      totalMinionsKilled: Math.round(minutes * (3 + ((h >> 12) % 5))), goldEarned: Math.round(minutes * 380),
+      ...base, ...taken, kills: h % 11, deaths: (h >> 4) % 10, assists: (h >> 8) % 14, teamPosition: roles[i % 5],
+      totalMinionsKilled: Math.round(minutes * (3 + ((h >> 12) % 5))), neutralMinionsKilled: 0, goldEarned: Math.round(minutes * 380),
       totalDamageDealtToChampions: Math.round(minutes * 520), visionScore: Math.round(minutes),
       item0: 3006, item1: 0, item2: 0, item3: 0, item4: 0, item5: 0, item6: 3340,
       challenges: { killParticipation: ((h >> 16) % 60) / 100 + 0.2, damagePerMinute: 400 + ((h >> 6) % 400) },

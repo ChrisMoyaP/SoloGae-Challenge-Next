@@ -421,3 +421,25 @@ test.describe("REQ-RF-MS-14 perfil del participante multiplataforma", () => {
     await expect(page.getByText("Creador de contenido")).toHaveCount(0)
   })
 })
+
+test.describe("REQ-C8-MULTISTREAM Footer al final de la página", () => {
+  for (const n of [0, 1, 2, 4]) {
+    test(`con ${n} transmisiones el footer queda abajo, sin huecos ni superposición`, async ({ page, mockApi, evidence }) => {
+      if (test.info().project.name === "desktop") await page.setViewportSize({ width: 2513, height: 1352 })
+      await stubPlayers(page)
+      await mockApi("/api/twitch/live", live(n))
+      await page.goto("/multistream")
+      await expect(cells(page)).toHaveCount(n)
+      await settle(page)
+      const m = await page.evaluate(() => {
+        const footer = document.querySelector("footer.sg-footer")!.getBoundingClientRect()
+        const content = document.querySelector("[data-testid='multistream']")!.getBoundingClientRect()
+        return { bottom: footer.bottom + scrollY, top: footer.top, contentBottom: content.bottom, doc: document.documentElement.scrollHeight, overflowX: document.documentElement.scrollWidth > innerWidth }
+      })
+      expect(near(m.bottom, m.doc), JSON.stringify(m)).toBe(true)
+      expect(m.top).toBeGreaterThanOrEqual(m.contentBottom)
+      expect(m.overflowX).toBe(false)
+      await evidence(`footer-${n}-streams`)
+    })
+  }
+})

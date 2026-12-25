@@ -6,18 +6,19 @@ import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import type { PlayerSnapshots } from "@/types/Snapshot"
 import LiveBadge from "./LiveBadge"
-import MatchCard, { POSITION_ES } from "./MatchCard"
+import MatchCard from "@/components/MatchCard"
+import { csTotal } from "@/components/MatchCard/format"
 import MatchHistory from "./MatchHistory"
 import { PLATFORM_LABEL, resolveParticipantStream } from "@/lib/streams/streamUrl"
 import "./styles.css"
+import { ROLE_LABEL } from "@/constants/roles"
+import { useRuneIcons } from "@/hooks/useRuneIcons"
 import { useFavoritePlayers } from "@/hooks/useFavoritePlayers"
 import { buildOpggUrl } from "@/utils/OpGG"
 import { formatTierEs, getTierEmblemUrl } from "@/utils/playerUrl"
 import FallbackImage from "@/components/FallbackImage"
 import {
   getChampionImageUrl,
-  getDataDragonDataUrl,
-  getRuneImageUrl,
 } from "@/utils/dataDragon"
 import { ApiRequestError } from "@/lib/clientApi"
 import { PLATFORMS, resolvePlatform } from "@/constants/regions"
@@ -52,17 +53,7 @@ interface Props {
   onBack?: () => void
 }
 
-interface RuneEntry {
-  id: number
-  icon: string
-  slots: { runes: { id: number; icon: string }[] }[]
-}
-
-
 const EMPTY_SNAPSHOTS: PlayerSnapshots[] = []
-
-let cachedRunes: RuneEntry[] | null = null
-
 
 /** RF-76: misma fórmula y precisión que el ranking (`calcWinrate`). */
 function winrate(wins: number, total: number) {
@@ -147,7 +138,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   const tournament = tournamentQuery.data ?? null
   const snapshots = snapshotsQuery.data ?? EMPTY_SNAPSHOTS
   const [expandedMatch, setExpandedMatch] = useState<string | null>(null)
-  const [runes, setRunes] = useState<RuneEntry[] | null>(cachedRunes)
+  const getRuneIcon = useRuneIcons()
   const [activeTab, setActiveTab] = useState<ProfileTab>("resumen")
   const { isFavorite, toggleFavorite } = useFavoritePlayers()
 
@@ -161,36 +152,6 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   useEffect(() => {
     setExpandedMatch(null)
   }, [gameName, tagLine])
-
-  useEffect(() => {
-    if (cachedRunes) {
-      setRunes(cachedRunes)
-      return
-    }
-    fetch(getDataDragonDataUrl("runesReforged.json"))
-      .then((r) => (r.ok ? (r.json() as Promise<RuneEntry[]>) : null))
-      .then((d) => {
-        if (d) {
-          cachedRunes = d
-          setRunes(d)
-        }
-      })
-      .catch(() => {})
-  }, [])
-
-  function getRuneIcon(perkId: number | null): string | null {
-    if (!perkId || !runes) return null
-    for (const style of runes) {
-      if (style.id === perkId)
-        return getRuneImageUrl(style.icon)
-      for (const slot of style.slots) {
-        const rune = slot.runes.find((r) => r.id === perkId)
-        if (rune)
-          return getRuneImageUrl(rune.icon)
-      }
-    }
-    return null
-  }
 
   const event = getEventConfig()
   const { soloQ } = data ?? {}
@@ -216,10 +177,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
     .filter((v): v is number => v !== null)
   const avgKp = kpValues.length > 0 ? Math.round(avg(kpValues) * 100) : null
   const avgDmg = dmgValues.length > 0 ? Math.round(avg(dmgValues)) : null
-  const avgCs =
-    matches.length > 0
-      ? Math.round(avg(matches.map((m) => m.totalMinionsKilled)))
-      : null
+  const csValues = matches.map(csTotal).filter((v): v is number => v !== null)
+  const avgCs = csValues.length > 0 ? Math.round(avg(csValues)) : null
   // Ciclo 8: canal de streaming (stream_url o, si falta, el usuario de Twitch heredado).
   const streamChannel = data ? resolveParticipantStream(data.streamUrl, data.twitchUsername) : null
   const topPos =
@@ -312,7 +271,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                   <span className="sg-prof-chip">SoloQ</span>
                   <span className="sg-prof-chip">
                     {topPos
-                      ? `Rol: ${POSITION_ES[topPos] ?? topPos}`
+                      ? `Rol: ${ROLE_LABEL[topPos] ?? topPos}`
                       : "Rol sin datos"}
                   </span>
                 </div>
@@ -452,7 +411,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                   <div className="sg-prof-info-row">
                     <span className="sg-prof-info-label">⚔️ Rol principal</span>
                     <span className="sg-prof-info-val">
-                      {topPos ? (POSITION_ES[topPos] ?? topPos) : "Sin datos"}
+                      {topPos ? (ROLE_LABEL[topPos] ?? topPos) : "Sin datos"}
                     </span>
                   </div>
                   <div className="sg-prof-info-row">
@@ -461,7 +420,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                     </span>
                     <span className="sg-prof-info-val">
                       {secPos
-                        ? (POSITION_ES[secPos] ?? secPos)
+                        ? (ROLE_LABEL[secPos] ?? secPos)
                         : "Sin datos"}
                     </span>
                   </div>
@@ -719,12 +678,12 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                   <div className="sg-prof-metric-icon gold">🛡️</div>
                   <div>
                     <div className="sg-prof-metric-label">
-                      Súbditos por partida
+                      CS por partida
                     </div>
                     <div className="sg-prof-metric-val">
                       {avgCs !== null ? avgCs : "—"}
                     </div>
-                    <div className="sg-prof-metric-sub">CS promedio</div>
+                    <div className="sg-prof-metric-sub">Súbditos + monstruos</div>
                   </div>
                 </div>
               </div>

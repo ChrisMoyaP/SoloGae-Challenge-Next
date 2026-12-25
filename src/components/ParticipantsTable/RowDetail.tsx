@@ -1,58 +1,17 @@
 "use client"
 
-import { calcKda, formatKda } from "@/utils/kda"
-import { formatEventShortDateTime } from "@/constants/events"
-import { useEffect, useState } from "react"
+import { formatKda } from "@/utils/kda"
+import { useEffect, useMemo, useState } from "react"
 import type { PlayerDetail } from "@/types/MatchSummary"
-import { ROLE_LABEL } from "@/constants/roles"
-import FallbackImage from "@/components/FallbackImage"
-import {
-  getChampionImageUrl,
-  getDataDragonDataUrl,
-  getRuneImageUrl,
-} from "@/utils/dataDragon"
+import MatchCard from "@/components/MatchCard"
+import { mergeMatchPages } from "@/components/PlayerProfile/matchPages"
+import { usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
+import { useRuneIcons } from "@/hooks/useRuneIcons"
 
 interface Props {
   gameName: string
   tagLine: string
 }
-
-interface RuneEntry {
-  id: number
-  icon: string
-  slots: { runes: { id: number; icon: string }[] }[]
-}
-
-let runesCache: RuneEntry[] | null = null
-let runesPromise: Promise<RuneEntry[] | null> | null = null
-
-function loadRunes(): Promise<RuneEntry[] | null> {
-  if (runesCache) return Promise.resolve(runesCache)
-  if (!runesPromise) {
-    runesPromise = fetch(getDataDragonDataUrl("runesReforged.json"))
-      .then((r) => (r.ok ? (r.json() as Promise<RuneEntry[]>) : null))
-      .then((data) => {
-        runesCache = data
-        return data
-      })
-      .catch(() => null)
-  }
-  return runesPromise
-}
-
-function formatDuration(seconds: number) {
-  const m = Math.floor(seconds / 60)
-  const s = String(seconds % 60).padStart(2, "0")
-  return `${m}:${s}`
-}
-
-/** KDA de una partida (RF-61: definición única en src/utils/kda). */
-function kdaRatio(kills: number, deaths: number, assists: number) {
-  return calcKda({ kills, deaths, assists })
-}
-
-/** RF-83: fecha y hora de la partida en la zona del torneo (no la del navegador). */
-const formatDate = formatEventShortDateTime
 
 type Tab = "historial" | "stats"
 
@@ -60,9 +19,15 @@ export default function RowDetail({ gameName, tagLine }: Props) {
   const [tab, setTab] = useState<Tab>("historial")
   const [data, setData] = useState<PlayerDetail | null>(null)
   const [loading, setLoading] = useState(true)
-  const [runes, setRunes] = useState<RuneEntry[] | null>(null)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const getRuneIcon = useRuneIcons()
+  // Misma consulta (y caché) que la pestaña Historial del perfil.
+  const history = usePlayerMatchesQuery(gameName, tagLine, true)
+  const { matches, total } = useMemo(() => mergeMatchPages(history.data?.pages), [history.data?.pages])
 
+  // Los promedios solo se piden al abrir su pestaña.
   useEffect(() => {
+    if (tab !== "stats") return
     setLoading(true)
     setData(null)
     fetch(
@@ -74,23 +39,7 @@ export default function RowDetail({ gameName, tagLine }: Props) {
       })
       .catch(() => {})
       .finally(() => setLoading(false))
-  }, [gameName, tagLine])
-
-  useEffect(() => {
-    loadRunes().then(setRunes)
-  }, [])
-
-  function getRuneIcon(perkId: number | null): string | null {
-    if (!perkId || !runes) return null
-    for (const style of runes) {
-      if (style.id === perkId) return getRuneImageUrl(style.icon)
-      for (const slot of style.slots) {
-        const rune = slot.runes.find((r) => r.id === perkId)
-        if (rune) return getRuneImageUrl(rune.icon)
-      }
-    }
-    return null
-  }
+  }, [gameName, tagLine, tab])
 
   const s = data?.stats
 
@@ -111,62 +60,38 @@ export default function RowDetail({ gameName, tagLine }: Props) {
         </button>
       </div>
 
-      {loading && <div className="row-detail-loading">Cargando...</div>}
-
-      {!loading &&
-        tab === "historial" &&
-        (data && data.matches.length > 0 ? (
-          <div className="row-detail-matches">
-            {data.matches.map((m) => {
-              const ratio = kdaRatio(m.kills, m.deaths, m.assists)
-              const runeIcon = getRuneIcon(m.keystoneId)
-              return (
-                <div
-                  key={m.matchId}
-                  className={`row-match ${m.win ? "win" : "loss"}`}
-                >
-                  <span className="row-match-result">
-                    {m.win ? "Victoria" : "Derrota"}
-                  </span>
-                  <FallbackImage
-                    src={getChampionImageUrl(m.championName)}
-                    alt={m.championName}
-                    className="row-match-champ"
-                  />
-                  {runeIcon && (
-                    <FallbackImage
-                      src={runeIcon}
-                      alt="keystone"
-                      className="row-match-rune"
-                    />
-                  )}
-                  <span className="row-match-champ-name">{m.championName}</span>
-                  <span className="row-match-role">
-                    {ROLE_LABEL[m.teamPosition] ?? m.teamPosition}
-                  </span>
-                  <span className="row-match-kda">
-                    {m.kills}/{m.deaths}/{m.assists}
-                    <span className="row-match-ratio">
-                      {" "}
-                      ({ratio.toFixed(2)})
-                    </span>
-                  </span>
-                  <span className="row-match-cs">
-                    {m.totalMinionsKilled} CS
-                  </span>
-                  <span className="row-match-duration">
-                    {formatDuration(m.duration)}
-                  </span>
-                  <span className="row-match-date">
-                    {formatDate(m.gameStartTimestamp)}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        ) : (
+      {tab === "historial" &&
+        (history.isLoading ? (
+          <div className="row-detail-loading">Cargando...</div>
+        ) : history.isError && matches.length === 0 ? (
+          <p className="row-detail-empty">No se pudo cargar el historial. Intenta nuevamente más tarde.</p>
+        ) : matches.length === 0 ? (
           <p className="row-detail-empty">Sin partidas registradas todavía.</p>
+        ) : (
+          <div className="row-detail-matches" data-testid="ranking-match-history">
+            <div className="match-list">
+              {matches.map((m) => (
+                <MatchCard
+                  key={m.matchId}
+                  match={m}
+                  expanded={expanded === m.matchId}
+                  onToggle={() => setExpanded(expanded === m.matchId ? null : m.matchId)}
+                  runeIcon={getRuneIcon(m.keystoneId)}
+                />
+              ))}
+            </div>
+            {history.isFetchNextPageError && (
+              <p className="row-detail-empty">No se pudieron cargar más partidas. Intenta nuevamente.</p>
+            )}
+            {history.hasNextPage && (
+              <button type="button" className="sg-btn-ghost row-detail-more" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+                {history.isFetchingNextPage ? "Cargando…" : `Cargar más partidas (${matches.length} de ${total})`}
+              </button>
+            )}
+          </div>
         ))}
+
+      {loading && tab === "stats" && <div className="row-detail-loading">Cargando...</div>}
 
       {!loading &&
         tab === "stats" &&

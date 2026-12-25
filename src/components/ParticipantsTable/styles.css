@@ -537,94 +537,15 @@
 .row-detail-matches {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 320px;
+  gap: 8px;
+  max-height: 520px;
   overflow-y: auto;
 }
 
-.row-match {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border-left: 3px solid transparent;
-  background: var(--bg2);
-  font-size: 0.8rem;
-}
-
-.row-match.win {
-  border-left-color: var(--teal);
-}
-
-.row-match.loss {
-  border-left-color: var(--coral);
-}
-
-.row-match-result {
-  width: 56px;
+.row-detail-more {
+  align-self: center;
   flex-shrink: 0;
-  font-weight: 700;
-  font-size: 0.75rem;
-}
-
-.row-match.win .row-match-result {
-  color: var(--teal);
-}
-
-.row-match.loss .row-match-result {
-  color: var(--coral);
-}
-
-.row-match-champ {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.row-match-rune {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.row-match-champ-name {
-  min-width: 90px;
-  flex-shrink: 0;
-}
-
-.row-match-role {
-  color: var(--text-muted);
-  min-width: 60px;
-  flex-shrink: 0;
-}
-
-.row-match-kda {
-  min-width: 110px;
-  flex-shrink: 0;
-}
-
-.row-match-ratio {
-  color: var(--text-muted);
-}
-
-.row-match-cs {
-  color: var(--text-muted);
-  min-width: 55px;
-  flex-shrink: 0;
-}
-
-.row-match-duration {
-  color: var(--text-muted);
-  min-width: 45px;
-  flex-shrink: 0;
-}
-
-.row-match-date {
-  color: var(--text-muted);
-  margin-left: auto;
-  white-space: nowrap;
+  margin-top: 4px;
 }
 
 .row-detail-stats-grid {

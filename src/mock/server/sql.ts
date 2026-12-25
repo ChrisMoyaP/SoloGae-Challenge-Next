@@ -4,7 +4,8 @@ import {
   insertImportedParticipant, simNow, visibleMatches, visibleSnapshots, world, type MockWorld,
 } from "./store"
 import { mockSyncFor } from "./syncStates"
-import { leagueEntries } from "./fetchInterceptor"
+import { toStoredStats } from "@/lib/ingest/matchDetail"
+import { leagueEntries, matchDetail, splitMockCs } from "./fetchInterceptor"
 import { isDemoMode } from "@/mock/guard"
 
 /**
@@ -85,6 +86,15 @@ const asc = <T,>(key: (x: T) => number | string) => (a: T, b: T) => {
 const riotIdMatch = (p: MockParticipant, gameName: unknown, tagLine: unknown) =>
   p.gameName.toLowerCase() === lower(gameName) && p.tagLine.toLowerCase() === lower(tagLine)
 
+/** participants_json como lo guarda la ingesta: estadísticas de los diez y detalle ampliado solo del propio. */
+function storedMembers(m: MockMatchRow) {
+  const stats = new Map(matchDetail(m.matchId)?.info.participants.map((p) => [p.puuid, p]))
+  return m.participants.map((p) => {
+    const raw = stats.get(p.puuid)
+    return raw ? { ...p, stats: toStoredStats(raw, p.championName === m.championName && p.teamId === m.teamId) } : p
+  })
+}
+
 function matchColumns(m: MockMatchRow): Row {
   return {
     match_id: m.matchId,
@@ -97,13 +107,13 @@ function matchColumns(m: MockMatchRow): Row {
     assists: m.assists,
     team_id: m.teamId,
     team_position: m.teamPosition,
-    total_minions_killed: m.totalMinionsKilled,
+    total_minions_killed: splitMockCs(m).totalMinionsKilled,
     kill_participation: m.killParticipation,
     damage_per_minute: m.damagePerMinute,
     keystone_id: m.keystoneId,
     item0: m.items[0], item1: m.items[1], item2: m.items[2],
     item3: m.items[3], item4: m.items[4], item5: m.items[5],
-    participants_json: m.participants,
+    participants_json: storedMembers(m),
   }
 }
 
@@ -459,6 +469,26 @@ const HANDLERS: Handler[] = [
         .sort(asc((x) => -x.m.gameStartTimestamp))
         .slice(0, num(v[4]))
         .map(({ m }) => matchColumns(m)),
+  },
+  {
+    name: "historial-participante-id",
+    test: has("SELECT id FROM participants WHERE LOWER(game_name) = LOWER(?) AND LOWER(tag_line) = LOWER(?)"),
+    run: (w, v) => w.participants.filter((p) => riotIdMatch(p, v[0], v[1])).slice(0, 1).map((p) => ({ id: p.id })),
+  },
+  {
+    name: "historial-pagina",
+    test: has("participants_json FROM match_participants WHERE participant_id = ?", "LIMIT ? OFFSET ?"),
+    run: (w, v) =>
+      visibleMatches(w)
+        .filter((m) => m.participantId === str(v[0]) && m.gameStartTimestamp >= num(v[1]) && m.gameStartTimestamp < num(v[2]))
+        .sort((a, b) => b.gameStartTimestamp - a.gameStartTimestamp || b.matchId.localeCompare(a.matchId))
+        .slice(num(v[4]), num(v[4]) + num(v[3]))
+        .map(matchColumns),
+  },
+  {
+    name: "historial-total",
+    test: has("SELECT COUNT(*)::int AS total FROM match_participants WHERE participant_id = ?"),
+    run: (w, v) => [{ total: visibleMatches(w).filter((m) => m.participantId === str(v[0]) && m.gameStartTimestamp >= num(v[1]) && m.gameStartTimestamp < num(v[2])).length }],
   },
   {
     name: "detalle-agregado",

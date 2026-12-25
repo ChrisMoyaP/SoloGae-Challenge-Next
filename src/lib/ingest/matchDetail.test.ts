@@ -47,10 +47,23 @@ describe("validateMatchDetail", () => {
       matchId: "LA2_100", championName: "Ahri", win: true, kills: 5, teamPosition: "MIDDLE",
       keystoneId: 8112, killParticipation: 0.5, items: [1, 2, 0, 0, 0, 0],
     })
-    expect(r.row.participantsJson).toEqual([
+    expect(r.row.participantsJson).toMatchObject([
       { puuid: "me", championName: "Ahri", teamId: 100, name: "Yo" },
       { puuid: "other", championName: "Zed", teamId: 200, name: "Rival" },
     ])
+  })
+
+  it("guarda las estadísticas de cada jugador y deja null (no 0) lo que Riot no entrega", () => {
+    const r = validateMatchDetail(detail({ participant: { totalDamageDealtToChampions: 21000, totalDamageDealt: 150000, totalDamageTaken: 18000, wardsPlaced: 0, wardsKilled: 2, visionScore: 15, neutralMinionsKilled: 8, item6: 3340 } }), "LA2_100", "me", cfg)
+    if (!r.ok) throw new Error("debería ser válida")
+    const [me, other] = r.row.participantsJson
+    expect(me.stats).toMatchObject({
+      totalDamageDealtToChampions: 21000, totalDamageTaken: 18000, visionScore: 15, totalMinionsKilled: 200, neutralMinionsKilled: 8, teamPosition: "MIDDLE",
+      own: { totalDamageDealt: 150000, wardsPlaced: 0, wardsKilled: 2, items: [1, 2, null, null, null, null, 3340] },
+    })
+    expect(other.stats).toMatchObject({ totalDamageTaken: null, visionScore: null, kills: null, win: null })
+    // Minimización: de los demás jugadores no se guarda el detalle ampliado.
+    expect(other.stats).not.toHaveProperty("own")
   })
 
   it("rechaza estructura inválida", () => {

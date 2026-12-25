@@ -10,7 +10,7 @@
   el periodo, así que las ediciones no se mezclan en el sitio.
 - Las tablas (`participants`, `rank_snapshots`, `match_participants`, `participant_sanctions`,
   `prize_draws`, `participant_sync_status`) conservan los datos sin eliminación automática.
-- `match_participants` guarda también el Riot ID, el campeón y el equipo de los **otros jugadores** de
+- `match_participants` guarda también el Riot ID, el campeón, el equipo y las estadísticas mínimas (SoloGae Score) de los **otros jugadores** de
   cada partida (personas ajenas al torneo).
 - Los mensajes de contacto no se guardan en la base: se conservan en el correo de la organización hasta
   12 meses después de resolver la consulta (decisión del ciclo 5, aplicada manualmente).
