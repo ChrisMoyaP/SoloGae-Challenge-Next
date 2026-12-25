@@ -74,7 +74,8 @@ export function buildContactEmail(input: ContactInput, receivedAt: Date): Contac
   }
 }
 
-export type SendResult = "sent" | "provider_error"
+/** `duplicate`: Resend ya procesó un envío con la misma clave de idempotencia (últimas 24 h). */
+export type SendResult = "sent" | "duplicate" | "provider_error"
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails"
 const SEND_TIMEOUT_MS = 10_000
@@ -109,6 +110,12 @@ export async function sendWithResend(
       cache: "no-store",
     })
     if (!res.ok) {
+      // La hora del cuerpo cambia en cada intento: un reenvío idéntico llega con la misma clave y otro
+      // contenido. Los demás 409 (p. ej. envío simultáneo en curso) siguen siendo errores reintentables.
+      if (res.status === 409) {
+        const body = (await res.json().catch(() => null)) as { name?: unknown } | null
+        if (body?.name === "invalid_idempotent_request") return "duplicate"
+      }
       console.error("[contact] El proveedor de correo rechazó el envío. Estado:", res.status)
       return "provider_error"
     }

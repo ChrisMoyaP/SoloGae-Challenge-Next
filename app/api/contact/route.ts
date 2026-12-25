@@ -131,6 +131,8 @@ export async function POST(req: NextRequest) {
     result = "provider_error"
   }
 
+  // Resend ya había recibido esta consulta (otra instancia, o pasados los 10 minutos en memoria).
+  if (result === "duplicate") return reply(409, { status: "duplicate" })
   if (result !== "sent") {
     recent.forget(fingerprint) // permite reintentar
     return reply(502, { status: "error" })

@@ -164,6 +164,13 @@ describe("RF-104 — /api/contact", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
+    it("Resend ya recibió la consulta (fuera del registro en memoria) → 409 duplicate, no error", async () => {
+      stubResend(new Response('{"name":"invalid_idempotent_request"}', { status: 409 }))
+      const res = await POST(post(valid()))
+      expect(res.status).toBe(409)
+      expect(await res.json()).toEqual({ status: "duplicate" })
+    })
+
     it("rate limiting por IP → 429 con Retry-After", async () => {
       const fetchMock = stubResend()
       for (let i = 0; i < 5; i++) expect((await POST(post(valid(i), { ip: "10.9.9.9" }))).status).toBe(200)
