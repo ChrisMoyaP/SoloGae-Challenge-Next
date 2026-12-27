@@ -76,17 +76,17 @@ body {
   }
 }
 
-/* Contenedor principal */
+/* Contenedor principal (RF-06, ciclo 10): 96 % del ancho, hasta 1900 px. */
 .sg-container,
 .page-wrapper {
-  max-width: 1440px;
+  width: min(96%, 1900px);
   margin: 0 auto;
-  padding: 0 1.5rem;
 }
 
 @media (max-width: 640px) {
   .sg-container,
   .page-wrapper {
+    width: 100%;
     padding: 0 1rem;
   }
 }

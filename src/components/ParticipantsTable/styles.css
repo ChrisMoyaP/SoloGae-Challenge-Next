@@ -743,3 +743,8 @@
   white-space: nowrap;
   vertical-align: middle;
 }
+
+/* RF-06 (ciclo 10): en 320-360 px el rango no cabe en dos columnas. */
+@media (max-width: 360px) {
+  .participants-table tbody tr.participant-row { grid-template-columns: minmax(0, 1fr); }
+}
