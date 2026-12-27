@@ -6,6 +6,7 @@ import type { TopsResponse, BestDaysResponse, TopEntry, DayDelta } from "@/types
 import type { CoincidenciasResponse, DuelPair, RecentCoincidenceMatch } from "@/types/Coincidencias"
 import { buildPlayerUrl } from "@/utils/playerUrl"
 import { formatCalendarDayMonth, formatEventShortDateTime } from "@/constants/events"
+import ResultPill from "@/components/ResultPill"
 import "./styles.css"
 
 const STAT_CARDS: {
@@ -124,7 +125,7 @@ function RecentMatchCard({ match }: { match: RecentCoincidenceMatch }) {
             <span className="recent-match-player-alias">{p.alias}</span>
             <span className="recent-match-player-champ">{p.championName}</span>
             <span className="recent-match-player-kda">{p.kills}/{p.deaths}/{p.assists}</span>
-            <span className="recent-match-player-result">{p.win ? "Victoria" : "Derrota"}</span>
+            <ResultPill win={p.win} duration={match.duration} />
           </div>
         ))}
       </div>

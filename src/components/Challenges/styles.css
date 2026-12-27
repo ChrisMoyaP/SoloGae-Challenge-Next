@@ -83,8 +83,10 @@
 
 .chl-table .num {
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
+
+/* RF-09: separa una cifra (a la derecha) del texto de la columna siguiente. */
+.chl-table .num + :not(.num) { padding-left: 1.6rem; }
 
 .chl-empty {
   margin: 0;

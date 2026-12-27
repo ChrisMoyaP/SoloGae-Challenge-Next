@@ -126,9 +126,9 @@ export default function HomePage() {
                   <th>#</th>
                   <th>Jugador</th>
                   <th>Rango</th>
-                  <th>LP</th>
-                  <th><abbr title="Victorias" aria-label="Victorias">V</abbr></th>
-                  <th><abbr title="Derrotas" aria-label="Derrotas">D</abbr></th>
+                  <th className="num">LP</th>
+                  <th className="num"><abbr title="Victorias" aria-label="Victorias">V</abbr></th>
+                  <th className="num"><abbr title="Derrotas" aria-label="Derrotas">D</abbr></th>
                 </tr>
               </thead>
               <tbody>
@@ -199,13 +199,13 @@ export default function HomePage() {
                             "—"
                           )}
                         </td>
-                        <td>
+                        <td className="num">
                           <span className="sg-home-lp">{solo ? solo.lp.toLocaleString("es-CL") : "—"}</span>
                         </td>
-                        <td style={{ fontWeight: 600 }}>
+                        <td className="num" style={{ fontWeight: 600 }}>
                           {item.tournament.wins}
                         </td>
-                        <td style={{ color: "var(--text-muted)" }}>
+                        <td className="num" style={{ color: "var(--text-muted)" }}>
                           {item.tournament.losses}
                         </td>
                       </tr>

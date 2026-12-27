@@ -136,6 +136,11 @@
   vertical-align: middle;
 }
 
+.participants-table td:nth-child(2) { white-space: nowrap; }
+
+/* RF-09 (ciclo 10): cifras a la derecha, bajo su encabezado (en móvil la fila es una tarjeta). */
+.participants-table .num { text-align: right; }
+
 .participants-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -170,6 +175,8 @@
 
 /* Posiciones */
 .pos-badge {
+  display: inline-block;
+  min-width: 1.2rem; /* la flecha no se mueve entre la posición 9 y la 10 */
   font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1rem;
   font-weight: 700;
@@ -476,7 +483,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 3px 8px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-decoration: none !important;
 }

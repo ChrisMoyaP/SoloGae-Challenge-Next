@@ -216,3 +216,43 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })
+
+test.describe("REQ-RF-C10-09 Alineación del historial", () => {
+  test("las columnas coinciden entre partidas con distinto resultado y cifras", async ({ page, mockApi, evidence, errorLog }) => {
+    mockApi("/api/player", { ...playerProfile, matches: ALL.slice(0, 5).map((m) => ({ ...m, item6: 3340 })) })
+    await page.route("**/api/player/matches?**", fulfillMatches)
+    await page.goto(PROFILE)
+    const widths = test.info().project.name === "desktop" ? [1920, 1440, 1100, 768] : [412, 320]
+    for (const tab of ["resumen", "historial"]) {
+      if (tab === "historial") await page.getByTestId("ver-todas-partidas").click()
+      await expect(page.getByTestId("match-card").nth(2)).toBeVisible()
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 })
+        const m = await page.evaluate(() => {
+          const cards = Array.from(document.querySelectorAll('[data-testid="match-card"]'))
+          const spread = (sel: string) => {
+            const xs = cards.map((c) => c.querySelector(sel)!.getBoundingClientRect().left)
+            return Math.max(...xs) - Math.min(...xs)
+          }
+          const pills = cards.map((c) => c.querySelector(".mc-id .mc-sub > :first-child")!).filter((p) => /^(Victoria|Derrota|Remake)$/.test(p.textContent!)).map((p) => p.getBoundingClientRect().width)
+          const overlaps = cards.filter((c) => {
+            const id = c.querySelector(".mc-id-text .mc-sub > :last-child")!.getBoundingClientRect(), kda = c.querySelector(".mc-kda")!.getBoundingClientRect()
+            const kp = document.createRange()
+            kp.selectNodeContents(c.querySelector(".mc-kda .mc-sub")!)
+            const cs = c.querySelector(".mc-cs")!.getBoundingClientRect(), r = kp.getBoundingClientRect()
+            return (id.right > kda.left && id.bottom > kda.top && id.top < kda.bottom) || (r.right > cs.left && r.bottom > cs.top && r.top < cs.bottom)
+          }).length
+          return { spread: Object.fromEntries([".mc-kda", ".mc-cs", ".mc-items", ".mc-toggle"].map((s) => [s, spread(s)])), pills: Math.max(...pills) - Math.min(...pills), overlaps, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+        })
+        const where = `${tab} ${width}px`
+        for (const [sel, v] of Object.entries(m.spread)) expect(v, `${where} ${sel}`).toBeLessThanOrEqual(1)
+        expect(m.pills, where).toBeLessThanOrEqual(1)
+        expect(m.overlaps, where).toBe(0)
+        expect(m.overflow, where).toBeLessThanOrEqual(0)
+      }
+      await page.setViewportSize({ width: widths[1], height: 900 })
+      await evidence(`columnas-${tab}`)
+    }
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+})

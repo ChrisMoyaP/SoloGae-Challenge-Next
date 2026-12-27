@@ -311,16 +311,16 @@ const ParticipantsTable = ({
               <th onClick={() => setSort("tier")} style={{ cursor: "pointer" }}>
                 Rango{renderArrow("tier")}
               </th>
-              <th onClick={() => setSort("lp")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("lp")} style={{ cursor: "pointer" }}>
                 LP{renderArrow("lp")}
               </th>
-              <th onClick={() => setSort("wins")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("wins")} style={{ cursor: "pointer" }}>
                 Victorias{renderArrow("wins")}
               </th>
-              <th onClick={() => setSort("losses")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("losses")} style={{ cursor: "pointer" }}>
                 Derrotas{renderArrow("losses")}
               </th>
-              <th onClick={() => setSort("winrate")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("winrate")} style={{ cursor: "pointer" }}>
                 WR{renderArrow("winrate")}
               </th>
               <th onClick={() => setSort("lpToday")} style={{ cursor: "pointer" }} title="Variación de LP en las últimas 24 horas">
@@ -483,19 +483,19 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="LP" className="lp-font">
+                      <td data-label="LP" className="lp-font num">
                         {solo ? solo.lp.toLocaleString("es-CL") : "—"}
                       </td>
 
-                      <td data-label="Victorias" className="wins-cell">
+                      <td data-label="Victorias" className="wins-cell num">
                         {item.tournament.wins}
                       </td>
 
-                      <td data-label="Derrotas" className="losses-cell">
+                      <td data-label="Derrotas" className="losses-cell num">
                         {item.tournament.losses}
                       </td>
 
-                      <td data-label="WR">
+                      <td data-label="WR" className="num">
                         {item.tournament.games > 0 ? (
                           <span className="wr-badge">
                             {calcWinrate(item.tournament.wins, item.tournament.losses)}%

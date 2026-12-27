@@ -56,6 +56,7 @@ body {
     radial-gradient(circle at 85% 10%, rgba(124, 58, 237, 0.07) 0%, transparent 45%);
   background-attachment: fixed;
   color: var(--ivory);
+  font-variant-numeric: tabular-nums; /* RF-09: cifras del mismo ancho en todas las columnas */
   margin: 0;
   padding: 0;
   min-height: 100dvh;
@@ -596,6 +597,9 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
+/* RF-09 (ciclo 10): cifras a la derecha, bajo su encabezado. */
+.sg-mini-table .num { text-align: right; }
+
 .sg-mini-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -636,7 +640,7 @@ body {
 
 .sg-recent-item {
   display: grid;
-  grid-template-columns: 1.2fr auto auto auto;
+  grid-template-columns: minmax(0, 1fr) 4.6rem 5.6rem 6.4rem;
   align-items: center;
   gap: 0.75rem;
   padding: 0.65rem 0.85rem;
@@ -675,41 +679,33 @@ body {
   text-overflow: ellipsis;
 }
 
-.sg-pill-win {
-  background: var(--teal-dim);
-  color: var(--teal);
-  border: 1px solid rgba(0, 229, 194, 0.3);
-  padding: 0.18rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
+/* RF-09 (ciclo 10): las tres etiquetas de resultado comparten medida; así no desplazan las columnas. */
+.sg-pill-win,
+.sg-pill-loss,
 .sg-pill-remake {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 4.6rem;
+  padding: 0.18rem 0.55rem;
   border: 1px solid var(--border);
-  padding: 0.18rem 0.55rem;
   border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 700;
+  white-space: nowrap;
 }
-
-.sg-pill-loss {
-  background: var(--coral-dim);
-  color: var(--coral);
-  border: 1px solid rgba(255, 107, 107, 0.3);
-  padding: 0.18rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
+.sg-pill-win { background: var(--teal-dim); color: var(--teal); border-color: rgba(0, 229, 194, 0.3); }
+.sg-pill-loss { background: var(--coral-dim); color: var(--coral); border-color: rgba(255, 107, 107, 0.3); }
+.sg-pill-remake { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
 
 .sg-recent-kda {
   font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-weight: 700;
   font-size: 0.92rem;
   color: var(--ivory);
+  text-align: center;
+  white-space: nowrap;
 }
 
 .sg-recent-time {
@@ -891,11 +887,6 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .sg-recent-item {
-    grid-template-columns: 1fr auto;
-    row-gap: 0.35rem;
-  }
-
   .sg-recent-time {
     font-size: 0.7rem;
   }
@@ -1058,7 +1049,13 @@ body {
 /* Ajustes tras revisión visual */
 .sg-hero.sg-hero--streams.sg-home-streams { align-items: stretch; text-align: left; }
 /* Lado a lado: las filas se reparten el alto común, sea cual sea el número de participantes o partidas. */
-.sg-home-recent { display: flex; flex-direction: column; }
+.sg-home-recent { display: flex; flex-direction: column; container: homerecent / inline-size; }
+/* RF-09: tarjeta angosta → dos líneas, para no recortar los nombres (igual que en móvil). */
+@container homerecent (max-width: 500px) {
+  .sg-recent-item { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.35rem; }
+  .sg-recent-item > :is(.sg-pill-win, .sg-pill-loss, .sg-pill-remake) { justify-self: end; }
+  .sg-recent-kda { text-align: left; }
+}
 @media (min-width: 901px) {
   .sg-home-ranking-body { flex: 1; display: flex; flex-direction: column; }
   .sg-home-ranking .sg-mini-table { flex: 1; }
@@ -1076,9 +1073,11 @@ body {
 /* Teléfonos estrechos: un nombre largo pasa a dos líneas en vez de empujar las columnas. */
 @media (max-width: 400px) {
   .sg-home-ranking .sg-mini-table th,
-  .sg-home-ranking .sg-mini-table td { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.78rem; }
+  .sg-home-ranking .sg-mini-table td { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.74rem; }
   .sg-home-ranking .sg-mini-table th { font-size: 0.65rem; letter-spacing: 0; }
   .sg-home-ranking .sg-player-cell { overflow-wrap: anywhere; }
+  .sg-home-ranking .sg-mini-table td:nth-child(3),
+  .sg-home-ranking .tier-tag { white-space: normal; } /* RF-09: el rango cede ancho al nombre */
   .sg-home-grid > .sg-card { padding: 1rem 0.85rem; }
   .sg-home-grid .sg-section-title { font-size: 1rem; }
   .sg-home-grid :is(.sg-badge, .sg-btn-ghost) { white-space: nowrap; }

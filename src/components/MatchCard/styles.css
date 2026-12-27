@@ -106,7 +106,7 @@
 /* Angosto (móvil) por defecto; se amplía según el ancho del contenedor. */
 .mc-row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: minmax(7.8rem, 1fr) 1fr auto; /* RF-09: «10.50 KDA · KP 100%» no pisa los CS */
   grid-template-areas:
     "id    id    toggle"
     "kda   cs    cs"
@@ -164,7 +164,7 @@
 /* Mediano (Resumen): dos filas. */
 @container match-list (min-width: 560px) {
   .mc-row {
-    grid-template-columns: minmax(0, 1.35fr) auto auto auto 28px;
+    grid-template-columns: minmax(0, 1fr) 7.6rem 4rem 6.2rem 28px; /* RF-09: columnas fijas entre tarjetas */
     grid-template-areas:
       "id    kda   cs    meta  toggle"
       "dmg   items items wards wards"
