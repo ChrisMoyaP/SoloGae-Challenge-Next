@@ -7,12 +7,13 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* RF-07 (ciclo 10): logotipo · navegación centrada · indicadores y buscador. */
 .sg-navbar-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   height: 68px;
-  gap: 1.5rem;
+  gap: clamp(1.25rem, 2.5vw, 3rem);
 }
 
 .sg-brand {
@@ -21,7 +22,7 @@
   gap: 0.7rem;
   text-decoration: none;
   color: var(--ivory);
-  flex-shrink: 0;
+  justify-self: start;
 }
 
 .sg-brand-shield {
@@ -55,7 +56,7 @@
 .sg-nav-links {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: clamp(0rem, 0.8vw, 1rem);
 }
 
 .sg-nav-link {
@@ -101,7 +102,26 @@
 .sg-nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  justify-self: end;
+  gap: 0.75rem;
+}
+
+/* Buscador separado de los indicadores y de su misma altura. */
+.sg-nav-actions > .sg-icon-btn { width: 40px; height: 40px; }
+.sg-nav-actions > .sg-indicators + * { position: relative; margin-left: 0.75rem; }
+.sg-nav-actions > .sg-indicators + *::before {
+  content: "";
+  position: absolute;
+  left: -0.8rem;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--border);
+}
+
+/* Con el buscador abierto no caben los tres grupos: el campo reemplaza a los indicadores. */
+@media (max-width: 1280px) {
+  .sg-nav-actions:has(.sg-nav-search-form) .sg-indicators { display: none; }
 }
 
 .sg-icon-btn {
@@ -147,9 +167,19 @@
 }
 
 @media (max-width: 900px) {
+  /* Navegación en la barra inferior: quedan dos grupos, uno a cada lado. */
+  .sg-navbar-inner {
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+  }
+
   .sg-nav-links {
     display: none;
   }
+
+  .sg-nav-actions { gap: 0.6rem; }
+  .sg-nav-actions > .sg-indicators + * { margin-left: 0; }
+  .sg-nav-actions > .sg-indicators + *::before { display: none; }
 
   .sg-brand-sub {
     display: none;
