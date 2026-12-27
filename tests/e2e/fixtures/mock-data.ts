@@ -52,11 +52,9 @@ export const prediction: PredictionEntry[] = SEEDS.map((s, i) => ({
   alias: s.alias,
   gameName: s.alias,
   tagLine: "E2E",
-  currentRankValue: 2800 - i * 300,
   winrate: Math.round((s.wins / (s.wins + s.losses)) * 100),
-  avgDailyRankValue: 15 - i * 4,
-  score: 90 - i * 12,
-  pct: [38, 26, 17, 12, 7][i],
+  // El último no tiene datos suficientes (distinto de una opción baja).
+  pct: [55, 30, 14.7, 0.3, null][i],
 }))
 
 export const snapshots: PlayerSnapshots[] = SEEDS.map((s, i) => ({

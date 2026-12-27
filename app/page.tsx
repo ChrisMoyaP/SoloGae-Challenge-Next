@@ -423,7 +423,7 @@ export default function HomePage() {
               <div className="sg-summary-kicker">PREDICCIÓN</div>
               <h2 className="sg-summary-heading">Predicción de ganador</h2>
               <div className="sg-summary-meta">
-                {topPrediction
+                {topPrediction?.pct != null
                   ? `Favorito actual: ${topPrediction.alias} (${topPrediction.pct.toFixed(1)}%)`
                   : "Aún no hay datos para calcular la predicción."}
               </div>
