@@ -1,12 +1,13 @@
 import type { MockMatchRow, MockParticipant, MockSnapshot } from "../../../mocks/types"
 import { calcRankValue } from "@/utils/calcRankValue"
 import {
-  insertImportedParticipant, simNow, visibleMatches, visibleSnapshots, world, type MockWorld,
+  insertImportedParticipant, liveRank, simNow, visibleMatches, visibleSnapshots, world, type MockWorld,
 } from "./store"
 import { mockSyncFor } from "./syncStates"
 import { toStoredStats } from "@/lib/ingest/matchDetail"
 import { leagueEntries, matchDetail, splitMockCs } from "./fetchInterceptor"
 import { isDemoMode } from "@/mock/guard"
+import { toEventDateString } from "@/constants/events"
 
 /**
  * RF-84 — Sustituto de `sql` (Neon) para el modo simulación.
@@ -358,9 +359,17 @@ const HANDLERS: Handler[] = [
 
   // ── Snapshots.
   {
-    name: "snapshots-hoy-leaderboard",
-    test: has("rs.snapshot_date = ?::date AND ?::boolean"),
-    run: (w, v) => (v[1] ? snapshotRows(w, v[0], v[0]).map(({ p, rankValue }) => ({ game_name: p.gameName, tag_line: p.tagLine, rank_value: rankValue })) : []),
+    // RF-01 (ciclo 10): rango que tenía cada participante hace 24 h (o al inicio del torneo).
+    name: "tendencia-capturas",
+    test: has("SELECT DISTINCT ON (c.participant_id) c.participant_id, c.rank_value, c.captured_at FROM rank_snapshot_captures c"),
+    run: (w, v) => {
+      const at = Math.max(Date.parse(str(v[3])), Date.parse(str(v[1])))
+      if (at >= Date.parse(str(v[2]))) return []
+      return activeParticipants(w).flatMap((p) => {
+        const r = liveRank(p, w, at)
+        return r ? [{ participant_id: p.id, rank_value: calcRankValue(r.tier, r.rank, r.lp), captured_at: new Date(at).toISOString() }] : []
+      })
+    },
   },
   {
     name: "snapshots-hoy",
@@ -394,18 +403,15 @@ const HANDLERS: Handler[] = [
         .map(({ s, rankValue }) => ({ snapshot_date: s.date, tier: s.tier, rank: s.rank, lp: s.lp, rank_value: rankValue })),
   },
   {
-    name: "prediccion-promedio",
-    test: has("AVG(rank_value)::float AS avg_rank_value FROM rank_snapshots"),
+    name: "prediccion-linea-base",
+    test: has("SELECT DISTINCT ON (participant_id) participant_id, snapshot_date::text AS snapshot_date, rank_value FROM rank_snapshots"),
     run: (w, v) => {
       // RF-80: la ruta envía la ventana ya calculada (7 días exactos).
-      const groups = new Map<string, number[]>()
-      for (const s of visibleSnapshots(w)) {
-        if (s.date < str(v[0]) || s.date > str(v[1])) continue
-        const list = groups.get(s.participantId) ?? []
-        list.push(calcRankValue(s.tier, s.rank, s.lp))
-        groups.set(s.participantId, list)
+      const first = new Map<string, Row>()
+      for (const { s, p, rankValue } of snapshotRows(w, v[0], v[1], false).sort(asc((x) => x.s.date))) {
+        if (!first.has(p.id)) first.set(p.id, { participant_id: p.id, snapshot_date: s.date, rank_value: rankValue })
       }
-      return [...groups].map(([id, xs]) => ({ participant_id: id, avg_rank_value: avg(xs) }))
+      return [...first.values()]
     },
   },
 
@@ -565,13 +571,25 @@ const HANDLERS: Handler[] = [
   },
   {
     name: "prediccion-participantes",
-    test: has("COALESCE(t.games, 0)::int AS tournament_games"),
+    test: has("SELECT p.id, p.game_name, p.tag_line, p.alias, p.puuid, to_jsonb(p) ->> 'competition_status' AS competition_status"),
+    run: (w) => activeParticipants(w).map((p) => ({
+      id: p.id, game_name: p.gameName, tag_line: p.tagLine, alias: p.alias, puuid: p.puuid,
+      competition_status: p.competitionStatus, prize_eligible: p.prizeEligible ? "true" : "false", twitch_username: p.twitchUsername,
+    })),
+  },
+  {
+    name: "prediccion-dias",
+    test: has("MIN(game_start_timestamp) AS first_ts, MAX(game_start_timestamp) AS last_ts FROM match_participants"),
     run: (w, v) => {
-      const ms = windowMatches(w, v[0], v[1])
-      return activeParticipants(w).map((p) => {
-        const { games, wins } = countWins(ms.filter((x) => x.p.id === p.id).map((x) => x.m))
-        return { id: p.id, game_name: p.gameName, tag_line: p.tagLine, alias: p.alias, puuid: p.puuid, region: p.region, tournament_games: games, tournament_wins: wins }
-      })
+      const groups = new Map<string, MockMatchRow[]>()
+      for (const { m } of windowMatches(w, v[0], v[1]).sort(asc((x) => x.m.gameStartTimestamp))) {
+        const key = `${m.participantId}|${toEventDateString(new Date(m.gameStartTimestamp))}`
+        groups.set(key, [...(groups.get(key) ?? []), m])
+      }
+      return [...groups].map(([key, ms]) => ({
+        participant_id: key.split("|")[0], ...countWins(ms),
+        first_ts: String(ms[0].gameStartTimestamp), last_ts: String(ms[ms.length - 1].gameStartTimestamp),
+      }))
     },
   },
   {

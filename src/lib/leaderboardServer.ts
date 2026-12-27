@@ -9,10 +9,11 @@ import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { Rank } from "@/types/Rank"
 import type { SoloQSnapshot } from "@/types/Closure"
 import { mainRole } from "@/lib/leaderboardRole"
-import { getEventSnapshotDateRange, toEventDateString, type EventConfig } from "@/constants/events"
+import { getEventSnapshotDateRange, type EventConfig } from "@/constants/events"
 import { loadSuspensionPeriods } from "@/lib/suspensionsServer"
 import { isDuringSuspension } from "@/lib/suspensions"
 import { isRemake } from "@/lib/matchRules"
+import { computeLpTrend, loadTrendBaselines } from "@/lib/lpTrend"
 
 /** Fila de partida de un participante con suspensiones (para descontar las partidas suspendidas). */
 interface SuspendedMatchRow {
@@ -57,12 +58,6 @@ interface ParticipantDBRow {
   stream_url?: string | null
 }
 
-interface TodayRow {
-  game_name: string
-  tag_line: string
-  rank_value: number
-}
-
 /** RF-82: partidas agregadas por participante y posición (en vez de una fila por partida). */
 interface PositionAggRow {
   participant_id: string
@@ -97,10 +92,9 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
   const startMs = cfg.start.getTime()
   const endMs = cfg.end.getTime()
   const { from, to } = getEventSnapshotDateRange(cfg)
-  // "Hoy" en America/Santiago; fuera del periodo no hay snapshot del día que comparar.
-  const today = toEventDateString(new Date())
-  const todayInPeriod = today >= from && today <= to
-  const [participants, todayRows, positionRows, recentRows, snapshotRows, suspensions] = await Promise.all([
+  // RF-01: la tendencia se mide hasta ahora o, si el torneo ya terminó, hasta su fin.
+  const trendRefMs = Math.min(Date.now(), endMs)
+  const [participants, trendBaselines, positionRows, recentRows, snapshotRows, suspensions] = await Promise.all([
     sql`
       SELECT
         id,
@@ -118,12 +112,7 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
       WHERE active = true
       ORDER BY created_at ASC
     ` as unknown as Promise<ParticipantDBRow[]>,
-    sql`
-      SELECT p.game_name, p.tag_line, rs.rank_value
-      FROM rank_snapshots rs
-      JOIN participants p ON p.id = rs.participant_id
-      WHERE p.active = true AND rs.snapshot_date = ${today}::date AND ${todayInPeriod}::boolean
-    ` as unknown as Promise<TodayRow[]>,
+    loadTrendBaselines(cfg, trendRefMs),
     // RF-82: antes se descargaba una fila por partida de todos los participantes. Ahora la base
     // agrega por posición (totales y rol) y entrega solo las últimas 10 partidas (racha).
     sql`
@@ -185,11 +174,6 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
       }),
   )
 
-  const todayMap: Record<string, number> = {}
-  for (const r of todayRows) {
-    todayMap[`${r.game_name}#${r.tag_line}`] = r.rank_value
-  }
-
   const positionsByPlayer = new Map<string, PositionAggRow[]>()
   for (const row of positionRows) {
     if (!positionsByPlayer.has(row.participant_id)) positionsByPlayer.set(row.participant_id, [])
@@ -217,27 +201,25 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
 
       const frozen = options.frozen
       const [riotData, inGame] = frozen
-        ? [{ puuid: p.puuid ?? "", riotId: key, soloQ: frozenSoloQ(frozen.get(p.id) ?? null) }, false]
+        ? [{ puuid: p.puuid ?? "", riotId: key, soloQ: frozenSoloQ(frozen.get(p.id) ?? null), rankCheckedAt: new Date(trendRefMs).toISOString() }, false]
         : await Promise.all([
             // Ciclo 9: rango y "en partida" desde Neon (los escriben los trabajos); nunca Riot por visita.
             getStoredSoloQ(p.gameName, p.tagLine, p.puuid).catch(() => ({
               puuid: p.puuid ?? "",
               riotId: key,
               soloQ: null,
+              rankCheckedAt: null,
             })),
             getStoredActiveGame(p.puuid).then((g) => g !== null),
           ])
 
-      let lpToday: number | null = null
-      const snapshotRankValue = todayMap[key] ?? null
-      if (snapshotRankValue !== null && riotData.soloQ) {
-        const currentRankValue = calcRankValue(
-          riotData.soloQ.tier,
-          riotData.soloQ.rank,
-          riotData.soloQ.lp,
-        )
-        lpToday = currentRankValue - snapshotRankValue
-      }
+      const trend = computeLpTrend(
+        riotData.soloQ && riotData.rankCheckedAt
+          ? { rankValue: calcRankValue(riotData.soloQ.tier, riotData.soloQ.rank, riotData.soloQ.lp), atMs: new Date(riotData.rankCheckedAt).getTime() }
+          : null,
+        trendBaselines.get(p.id),
+        trendRefMs,
+      )
 
       const pPositions = positionsByPlayer.get(p.id) ?? []
       const suspended = suspendedTotals.get(p.id) ?? { games: 0, wins: 0 }
@@ -277,7 +259,8 @@ export async function buildLeaderboardRows(cfg: EventConfig, options: Leaderboar
             : null,
         },
         online: false,
-        lpToday,
+        lpToday: trend?.delta ?? null,
+        lpTrendSince: trend?.sinceIso ?? null,
         role: mainRole(pPositions.map((g) => ({ ...g, games: Number(g.games) }))),
         streak: (recentByPlayer.get(p.id) ?? []).slice(0, STREAK_LENGTH),
         lpUpDays,

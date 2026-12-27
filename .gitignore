@@ -43,3 +43,6 @@ next-env.d.ts
 .admin-logs/
 .env.revision.local
 /.next-review/
+
+# Graphify: grafo local de código (generado)
+/graphify-out/

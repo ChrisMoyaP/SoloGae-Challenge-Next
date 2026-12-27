@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { calcRankValue } from "@/utils/calcRankValue"
-import { divisionLabel, formatRankDelta, rankAxis } from "./scale"
+import { divisionLabel, formatRankDelta, rankAxis, unrankedBand } from "./scale"
 
 describe("eje de rango ajustado (gráfico de evolución)", () => {
   it("etiqueta el inicio de cada división según calcRankValue", () => {
@@ -22,6 +22,17 @@ describe("eje de rango ajustado (gráfico de evolución)", () => {
     expect(rankAxis([2412]).domain).toEqual([2300, 2600])
     expect(rankAxis([300, 2500]).ticks.every((t) => t % 400 === 0)).toBe(true)
     expect(rankAxis([]).domain).toEqual([0, 3000])
+  })
+})
+
+describe("franja sin clasificar", () => {
+  it("queda bajo la escala, con una altura distinta por jugador", () => {
+    const { bottom, middle, values } = unrankedBand([2200, 2600], 3)
+    expect(bottom).toBe(2120)
+    expect(middle).toBe(2160)
+    expect(new Set(values).size).toBe(3)
+    expect(values.every((v) => v < 2200 && v > bottom)).toBe(true)
+    expect(unrankedBand([2200, 2600], 1).values).toEqual([middle])
   })
 })
 

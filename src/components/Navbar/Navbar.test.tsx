@@ -21,7 +21,8 @@ describe("Navbar (RF-03: sitio público sin login)", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ streamers: [] }) }),
+      // RF-03 (ciclo 10): la barra muestra el pozo (ranking y desafíos).
+      vi.fn(async (url: string) => ({ ok: true, json: async () => (url === "/api/leaderboard" ? [] : {}) })),
     )
   })
 

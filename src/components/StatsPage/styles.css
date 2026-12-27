@@ -159,7 +159,7 @@
 
 .day-delta-row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto 3rem;
   align-items: center;
   gap: 0.75rem;
   background: var(--bg3);
@@ -183,6 +183,7 @@
   font-weight: 700;
   font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1rem;
+  text-align: right;
 }
 
 .day-delta-value.up   { color: var(--teal); }
@@ -226,7 +227,7 @@
 
 .duel-leaderboard-row {
   display: grid;
-  grid-template-columns: 80px 1fr auto;
+  grid-template-columns: clamp(5rem, 12vw, 10rem) minmax(0, 1fr) 9.5rem;
   align-items: center;
   gap: 0.75rem;
   font-size: 0.8rem;
@@ -253,6 +254,7 @@
 }
 
 .duel-leaderboard-value {
+  text-align: right;
   color: var(--text-muted);
   font-size: 0.72rem;
   white-space: nowrap;
@@ -273,16 +275,16 @@
 }
 
 .duel-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); /* el marcador queda al centro con cualquier nombre */
   align-items: center;
-  justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.82rem;
   margin-bottom: 0.4rem;
 }
 
 .duel-alias {
   font-weight: 600;
-  max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -364,7 +366,8 @@
 
 .recent-match-player {
   display: grid;
-  grid-template-columns: 90px 100px 80px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.5rem 4.6rem;
+  align-items: center;
   gap: 0.5rem;
   font-size: 0.78rem;
   padding: 2px 0;
@@ -376,16 +379,11 @@
 .recent-match-player.loss { border-left-color: var(--red); }
 
 .recent-match-player-alias { font-weight: 600; }
+.recent-match-player-alias,
+.recent-match-player-champ { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-match-player-kda { text-align: center; }
 .recent-match-player-champ,
 .recent-match-player-kda   { color: var(--text-muted); }
-
-.recent-match-player-result {
-  text-align: right;
-  font-weight: 600;
-}
-
-.recent-match-player.win  .recent-match-player-result { color: var(--green); }
-.recent-match-player.loss .recent-match-player-result { color: var(--red); }
 
 .stats-load-more {
   display: block;
@@ -403,4 +401,13 @@
 .stats-load-more:hover {
   color: white;
   border-color: #555;
+}
+
+/* RF-09 (ciclo 10): en móvil los nombres tienen su propio espacio; las cifras siguen en columna. */
+@media (max-width: 560px) {
+  .duel-leaderboard-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.25rem; }
+  .duel-leaderboard-bar-wrap { grid-row: 2; grid-column: 1 / -1; }
+  .recent-match-player { grid-template-columns: minmax(0, 1fr) 4.5rem 4.6rem; row-gap: 0; }
+  .recent-match-player-champ { grid-row: 2; grid-column: 1; }
+  .recent-match-player > :not(.recent-match-player-alias, .recent-match-player-champ) { grid-row: 1 / 3; }
 }

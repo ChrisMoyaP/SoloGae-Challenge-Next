@@ -1,4 +1,5 @@
 import { test, expect, relevantErrors } from "./fixtures/test"
+import { leaderboard } from "./fixtures/mock-data"
 import { buildPlayerUrl } from "@/utils/playerUrl"
 
 /** Datos reales de preproducción del 20/12 (hora de Chile = UTC-3). */
@@ -56,6 +57,29 @@ test.describe("REQ-RF-C9-06 evolución de rango cada 30 minutos (OBS-06)", () =>
     await req48
     await chart.getByRole("button", { name: "Diario" }).click()
     await expect(chart.getByTestId("rank-chart-badge")).toHaveText("Histórico")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+
+  test("quien no tiene rango aparece al final, en la franja Sin clasificar", async ({ page, mockApi, evidence, errorLog }) => {
+    const row = (alias: string, ranked: boolean) => ({ ...leaderboard[0], base: { ...leaderboard[0].base, alias, gameName: alias }, data: { ...leaderboard[0].data, soloQ: ranked ? leaderboard[0].data.soloQ : null } })
+    mockApi("/api/leaderboard", [row("Diego", true), row("Meeex", true), row("Nueva A", false), row("Nueva B", false)])
+    await page.goto("/ranking")
+    const chart = page.getByTestId("rank-chart")
+    await chart.scrollIntoViewIfNeeded()
+    const band = chart.locator(".recharts-cartesian-axis-tick-value", { hasText: "Sin clasificar" })
+    await expect(band).toHaveCount(1)
+    const lowest = chart.locator(".recharts-cartesian-axis-tick-value", { hasText: "Esm III" })
+    expect((await band.boundingBox())!.y).toBeGreaterThan((await lowest.boundingBox())!.y)
+    await expect(chart.locator(".recharts-line-curve")).toHaveCount(4)
+    await evidence("evolucion-sin-clasificar")
+
+    await chart.getByRole("button", { name: "Cada 30 min · 24 h" }).click()
+    await expect(chart.locator(".recharts-line-curve")).toHaveCount(4)
+    await expect(chart.locator(".recharts-line-dot")).toHaveCount(7) // sin capturas inventadas
+    // Ocultar a los sin clasificar quita la franja.
+    await chart.locator(".recharts-legend-item", { hasText: "Nueva A" }).click()
+    await chart.locator(".recharts-legend-item", { hasText: "Nueva B" }).click()
+    await expect(band).toHaveCount(0)
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })

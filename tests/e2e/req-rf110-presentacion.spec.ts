@@ -18,11 +18,11 @@ test.describe("REQ-RF-110 Textos en español", () => {
 test.describe("REQ-RF-111 Fechas y horarios", () => {
   test("el periodo del torneo se muestra sin segundos", async ({ page, evidence, errorLog }) => {
     await page.goto("/")
-    const meta = page.getByTestId("home-period").locator(".sg-summary-meta") // Ciclo 9: el periodo es la 2.ª tarjeta
+    // RF-04 (ciclo 10): el periodo pasó de la tarjeta de Inicio al contador de la barra superior.
+    const timer = page.getByTestId("tournament-timer")
     // Periodo E2E: [23-nov-2026, 1-dic-2026) → último instante 30 nov. 23:59:59 (se muestra sin segundos).
-    await expect(meta).toHaveText("23 nov. 2026 – 30 nov. 2026, 23:59 h")
+    await expect(timer).toHaveAttribute("title", /^23 nov\. 2026 – 30 nov\. 2026, 23:59 h/)
     await expect(page.locator("body")).not.toContainText("23:59:59")
-    await meta.scrollIntoViewIfNeeded()
     await evidence("inicio-periodo-sin-segundos")
     await page.goto("/reglamento")
     await expect(page.locator("main")).toContainText("15 de febrero de 2027")

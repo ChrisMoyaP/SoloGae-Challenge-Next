@@ -136,6 +136,11 @@
   vertical-align: middle;
 }
 
+.participants-table td:nth-child(2) { white-space: nowrap; }
+
+/* RF-09 (ciclo 10): cifras a la derecha, bajo su encabezado (en móvil la fila es una tarjeta). */
+.participants-table .num { text-align: right; }
+
 .participants-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -170,6 +175,8 @@
 
 /* Posiciones */
 .pos-badge {
+  display: inline-block;
+  min-width: 1.2rem; /* la flecha no se mueve entre la posición 9 y la 10 */
   font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1rem;
   font-weight: 700;
@@ -374,6 +381,17 @@
 
 .trend-neutral {
   color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+/* RF-01: la tendencia es un botón que abre su explicación. */
+.trend-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  white-space: nowrap;
+  cursor: help;
 }
 
 /* Racha (dots) */
@@ -465,7 +483,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 3px 8px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-decoration: none !important;
 }
@@ -731,4 +749,9 @@
   line-height: 1.6;
   white-space: nowrap;
   vertical-align: middle;
+}
+
+/* RF-06 (ciclo 10): en 320-360 px el rango no cabe en dos columnas. */
+@media (max-width: 360px) {
+  .participants-table tbody tr.participant-row { grid-template-columns: minmax(0, 1fr); }
 }

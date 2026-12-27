@@ -43,3 +43,16 @@ export function buildIntradayData(players: readonly PlayerIntraday[]): ChartPoin
 export function chartValues(data: readonly ChartPoint[], aliases: readonly string[]): number[] {
   return data.flatMap((p) => aliases.map((a) => p[a]).filter((v): v is number => typeof v === "number"))
 }
+
+/** Agrega a cada punto los jugadores sin clasificar, a la altura de su franja (nunca con un rango). */
+export function withUnranked(data: readonly ChartPoint[], aliases: readonly string[], values: readonly number[], label: string): ChartPoint[] {
+  if (aliases.length === 0) return [...data]
+  return data.map((p) => {
+    const point: ChartPoint = { ...p }
+    aliases.forEach((alias, i) => {
+      point[alias] = values[i]
+      point[`${alias}_meta`] = label
+    })
+    return point
+  })
+}

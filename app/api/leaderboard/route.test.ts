@@ -14,7 +14,8 @@ vi.mock("@/lib/liveStatus", () => ({
 
 function route(q: string) {
   if (q.includes("FROM participants\n") || q.includes("FROM participants\r\n")) return "participants"
-  if (q.includes("rs.snapshot_date = ")) return "today"
+  // RF-01 (ciclo 10): reemplaza al snapshot de hoy (se sobrescribía cada 30 min y la tendencia daba 0).
+  if (q.includes("FROM rank_snapshot_captures")) return "trend"
   // RF-82: totales por posición (GROUP BY) y últimas 10 partidas (ROW_NUMBER).
   if (q.includes("FROM match_participants") && q.includes("GROUP BY mp.participant_id, mp.team_position")) return "matches"
   if (q.includes("FROM match_participants") && q.includes("ROW_NUMBER()")) return "recent"
@@ -81,7 +82,30 @@ describe("GET /api/leaderboard", () => {
       Date.parse("2026-12-01T00:00:00-03:00"),
       10,
     ])
-    expect(calls.find((c) => c.kind === "today")!.values).toEqual(["2026-11-25", true])
     expect(calls.find((c) => c.kind === "snapshots")!.values).toEqual(["2026-11-23", "2026-11-30"])
+  })
+
+  it("RF-01: tendencia = rango actual − captura más próxima a hace 24 h, con su hora real de lectura", async () => {
+    const since = "2026-11-24T14:58:00.000Z"
+    sqlMock.mockImplementation((strings: TemplateStringsArray) => {
+      const kind = route(strings.join("?"))
+      const p = (id: string, gameName: string) => ({ id, gameName, tagLine: "LAS", alias: gameName, twitch: "", puuid: null })
+      if (kind === "participants") return Promise.resolve([p("a", "Sube"), p("b", "Igual"), p("c", "SinHistoria")])
+      if (kind === "trend") {
+        return Promise.resolve([
+          { participant_id: "a", rank_value: 1590, captured_at: new Date(since) }, // GOLD I 0 = 1600
+          { participant_id: "b", rank_value: 1610, captured_at: since },
+        ])
+      }
+      return Promise.resolve([])
+    })
+    fetchSoloQ.mockResolvedValue({ puuid: "", riotId: "x", soloQ: { tier: "GOLD", rank: "I", lp: 10, wins: 1, losses: 1 }, rankCheckedAt: "2026-11-25T14:50:00.000Z" })
+    const { GET } = await import("./route")
+    const rows = await (await GET()).json()
+    const byAlias = Object.fromEntries(rows.map((r: { base: { alias: string }; lpToday: number | null; lpTrendSince: string | null }) => [r.base.alias, [r.lpToday, r.lpTrendSince]]))
+    expect(byAlias).toEqual({ Sube: [20, since], Igual: [0, since], SinHistoria: [null, null] })
+    const call = sqlMock.mock.calls.find((c) => route((c[0] as TemplateStringsArray).join("?")) === "trend")!
+    // Ventana: 24 h + 6 h de margen, recortada al periodo; objetivo: hace 24 h exactas.
+    expect(call.slice(2)).toEqual(["2026-11-24T09:00:00.000Z", "2026-11-25T15:00:00.000Z", "2026-11-24T15:00:00.000Z"])
   })
 })

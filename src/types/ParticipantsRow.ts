@@ -20,7 +20,10 @@ export type ParticipantRow = {
   data: PublicRiotPlayer
   /** Obsoleto: el estado «En directo» sale de la consulta compartida /api/twitch/live (OBS-02). */
   online: boolean
+  /** RF-01: variación de LP en las últimas 24 h (src/lib/lpTrend.ts); null = datos insuficientes. */
   lpToday: number | null
+  /** Hora real (ISO) de la lectura con la que se compara. Ausente en resultados congelados antiguos. */
+  lpTrendSince?: string | null
   role: string | null
   streak: boolean[]
   lpUpDays: number

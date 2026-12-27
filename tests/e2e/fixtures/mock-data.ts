@@ -39,6 +39,7 @@ export const leaderboard: ParticipantRow[] = SEEDS.map((s, i) => ({
   },
   online: i < 2,
   lpToday: [12, -8, 0, 21, null][i] ?? null,
+  lpTrendSince: i < 4 ? "2026-11-27T15:00:00.000Z" : null,
   role: s.role,
   streak: [true, false, true, true, false],
   lpUpDays: 4 - (i % 3),
@@ -51,11 +52,9 @@ export const prediction: PredictionEntry[] = SEEDS.map((s, i) => ({
   alias: s.alias,
   gameName: s.alias,
   tagLine: "E2E",
-  currentRankValue: 2800 - i * 300,
   winrate: Math.round((s.wins / (s.wins + s.losses)) * 100),
-  avgDailyRankValue: 15 - i * 4,
-  score: 90 - i * 12,
-  pct: [38, 26, 17, 12, 7][i],
+  // El último no tiene datos suficientes (distinto de una opción baja).
+  pct: [55, 30, 14.7, 0.3, null][i],
 }))
 
 export const snapshots: PlayerSnapshots[] = SEEDS.map((s, i) => ({
@@ -113,6 +112,19 @@ export const coincidencias: CoincidenciasResponse = {
 }
 
 export const liveGames: LiveGamesResponse = { games: [] }
+
+/** Partida en curso ficticia (RF-05): `tracked` = posición 0-9 → alias (0-4 azul, 5-9 rojo). */
+export function liveGameMock(gameId: number, tracked: Record<number, string>, startedMsAgo: number, platform = "LA2"): LiveGamesResponse["games"][number] {
+  const champs = ["Garen", "LeeSin", "Ahri", "Jinx", "Thresh", "Darius", "Vi", "Zed", "Caitlyn", "Lulu"]
+  return {
+    gameId, platform, queueId: 420, queueName: "Ranked Solo/Duo", gameLengthSeconds: 0, gameStartTime: Date.now() - startedMsAgo,
+    trackedAliases: Object.values(tracked),
+    players: champs.map((championName, i) => ({
+      riotId: i === 3 ? "NombreDeInvocadorLargo#E2E" : `Rival ${i}#E2E`, championId: i + 1, championName, teamId: i < 5 ? 100 : 200,
+      spell1Id: 4, spell2Id: 14, isTracked: i in tracked, trackedAlias: tracked[i] ?? null,
+    })),
+  }
+}
 
 // ── Desafíos (ciclo 2: seis categorías): calculados con la misma lógica que el servidor ──
 // Escenario ficticio: MockAlfa/MockBeta/MockDelta superan 100 partidas; MockGamma (85) y

@@ -7,6 +7,7 @@ import {
   YAxis,
   Tooltip,
   Legend,
+  ReferenceArea,
   CartesianGrid,
   ResponsiveContainer,
 } from "recharts"
@@ -14,13 +15,17 @@ import type { PlayerSnapshots } from "@/types/Snapshot"
 import { useMemo, useState } from "react"
 import { formatEventShortDateTime, formatEventTime } from "@/constants/events"
 import { useIntradaySnapshotsQuery } from "@/hooks/useSharedQueries"
-import { buildDailyData, buildIntradayData, chartValues, type ChartPoint } from "./chartData"
-import { divisionLabel, rankAxis } from "./scale"
+import { buildDailyData, buildIntradayData, chartValues, withUnranked, type ChartPoint } from "./chartData"
+import { divisionLabel, rankAxis, UNRANKED_LABEL, unrankedBand } from "./scale"
 import "./styles.css"
 
 interface Props {
   players: PlayerSnapshots[]
+  /** Participantes sin rango en SoloQ: se muestran en la franja "Sin clasificar" (si no tienen capturas). */
+  unranked?: readonly string[]
 }
+
+const NO_UNRANKED: readonly string[] = []
 
 /**
  * Evolución de rango.
@@ -95,7 +100,7 @@ function CustomTooltip({ active, payload, label, intraday }: CustomTooltipProps)
   )
 }
 
-export default function RankChart({ players }: Props) {
+export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [mode, setMode] = useState<Mode>("daily")
   const intraday = mode !== "daily"
@@ -111,19 +116,32 @@ export default function RankChart({ players }: Props) {
   }
 
   // Mismo orden (y color) de jugadores en ambas vistas.
-  const aliases = useMemo(() => {
+  const rankedAliases = useMemo(() => {
     const set = new Set(players.map((p) => p.alias))
     for (const p of intradayQuery.data?.players ?? []) set.add(p.alias)
     return [...set]
   }, [players, intradayQuery.data?.players])
 
-  const chartData: ChartPoint[] = useMemo(
+  // Los sin clasificar van al final para no cambiar el color de los demás.
+  const unrankedAliases = useMemo(() => unranked.filter((a) => !rankedAliases.includes(a)), [unranked, rankedAliases])
+  const aliases = useMemo(() => [...rankedAliases, ...unrankedAliases], [rankedAliases, unrankedAliases])
+
+  const rankedData: ChartPoint[] = useMemo(
     () => (intraday ? buildIntradayData(intradayQuery.data?.players ?? []) : buildDailyData(players)),
     [intraday, intradayQuery.data?.players, players],
   )
   const axis = useMemo(
-    () => rankAxis(chartValues(chartData, aliases.filter((a) => !hidden.has(a)))),
-    [chartData, aliases, hidden],
+    () => rankAxis(chartValues(rankedData, rankedAliases.filter((a) => !hidden.has(a)))),
+    [rankedData, rankedAliases, hidden],
+  )
+  const visibleUnranked = useMemo(() => unrankedAliases.filter((a) => !hidden.has(a)), [unrankedAliases, hidden])
+  const band = useMemo(
+    () => (visibleUnranked.length > 0 ? unrankedBand(axis.domain, visibleUnranked.length) : null),
+    [axis, visibleUnranked],
+  )
+  const chartData = useMemo(
+    () => (band ? withUnranked(rankedData, visibleUnranked, band.values, UNRANKED_LABEL) : rankedData),
+    [rankedData, visibleUnranked, band],
   )
   const lastSlot = intraday ? chartData[chartData.length - 1]?.x : undefined
 
@@ -188,15 +206,16 @@ export default function RankChart({ players }: Props) {
               minTickGap={intraday ? 24 : 5}
             />
             <YAxis
-              domain={axis.domain}
-              ticks={axis.ticks}
+              domain={band ? [band.bottom, axis.domain[1]] : axis.domain}
+              ticks={band ? [band.middle, ...axis.ticks] : axis.ticks}
               allowDataOverflow
-              tickFormatter={divisionLabel}
+              tickFormatter={(v: number) => (band && v < axis.domain[0] ? UNRANKED_LABEL : divisionLabel(v))}
               tick={{ fill: "#8B95A5", fontSize: 11 }}
               tickLine={false}
               axisLine={false}
-              width={64}
+              width={band ? 84 : 64}
             />
+            {band && <ReferenceArea y1={band.bottom} y2={axis.domain[0]} fill="var(--text-muted)" fillOpacity={0.07} stroke="none" />}
             <Tooltip content={<CustomTooltip intraday={intraday} />} />
             <Legend
               wrapperStyle={{
@@ -226,7 +245,8 @@ export default function RankChart({ players }: Props) {
                 dataKey={alias}
                 stroke={COLORS[i % COLORS.length]}
                 strokeWidth={2}
-                dot={{ r: intraday ? 2 : 3, fill: COLORS[i % COLORS.length] }}
+                strokeDasharray={unrankedAliases.includes(alias) ? "6 5" : undefined}
+                dot={unrankedAliases.includes(alias) ? false : { r: intraday ? 2 : 3, fill: COLORS[i % COLORS.length] }}
                 activeDot={{ r: 5 }}
                 connectNulls={false}
                 hide={hidden.has(alias)}

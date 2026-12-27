@@ -113,10 +113,10 @@ export async function loadStoredLive(nowMs: number = Date.now()): Promise<Stored
   return { byRiotId, byPuuid }
 }
 
-/** Mismo formato que fetchRiotPlayerSoloQ, desde Neon (sin Riot). */
+/** Mismo formato que fetchRiotPlayerSoloQ, desde Neon (sin Riot), más la hora real de la lectura del rango. */
 export async function getStoredSoloQ(gameName: string, tagLine: string, knownPuuid?: string | null) {
   const entry = (await loadStoredLive()).byRiotId.get(riotKey(gameName, tagLine))
-  return { puuid: entry?.puuid ?? knownPuuid ?? "", riotId: `${gameName}#${tagLine}`, soloQ: entry?.soloQ ?? null }
+  return { puuid: entry?.puuid ?? knownPuuid ?? "", riotId: `${gameName}#${tagLine}`, soloQ: entry?.soloQ ?? null, rankCheckedAt: entry?.rankCheckedAt ?? null }
 }
 
 /** Partida en curso guardada por el último trabajo (null si no hay o ya no es reciente). */

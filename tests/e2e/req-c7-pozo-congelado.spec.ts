@@ -22,8 +22,10 @@ test.describe("REQ-RF-C7-05 pozo congelado servido por el servidor", () => {
     await evidence("stats-pozo-congelado")
 
     await page.goto("/")
-    await expect(page.getByText(/Pozo congelado:/)).toBeVisible()
-    await expect(page.getByText(/20 participantes confirmados \(congelado\)/)).toBeVisible()
+    // RF-03/RF-04 (ciclo 10): el pozo de Inicio está en la barra superior.
+    const pool = page.getByTestId("tournament-indicators").getByRole("link")
+    await expect(pool).toContainText("$300.000")
+    await expect(pool).toHaveAttribute("title", /Pozo definitivo/)
     await expect(page.locator("main")).not.toContainText(/pagos confirmados/i)
     await evidence("inicio-pozo-congelado")
     expect(relevantErrors(errorLog)).toEqual([])
@@ -38,8 +40,7 @@ test.describe("REQ-RF-C7-05 pozo congelado servido por el servidor", () => {
     await expect(page.getByText("Participantes confirmados (estimación)")).toBeVisible()
     await evidence("stats-pozo-calculado")
     await page.goto("/")
-    await expect(page.getByText(/Total estimado:/)).toBeVisible()
-    await expect(page.getByText(/23 participantes confirmados ·/)).toBeVisible()
+    await expect(page.getByTestId("tournament-indicators").getByRole("link")).toContainText(/Pozo estimado\s*\$345\.000/)
     expect(relevantErrors(errorLog)).toEqual([])
   })
 

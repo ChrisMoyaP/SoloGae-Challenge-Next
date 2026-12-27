@@ -34,6 +34,7 @@ const ACCOUNTS = [
   { gameName: "Meeex", tagLine: "LAS", alias: "Meeex", region: "LA2", streamUrl: null },
   { gameName: "Flyypy", tagLine: "6969", alias: "Flyypy", region: "LA2", streamUrl: "https://www.twitch.tv/flyypy" },
   { gameName: "Camión de Fletes", tagLine: "nya", alias: "Camión de Fletes", region: "LA2", streamUrl: null },
+  { gameName: "JB THE VOICE 123", tagLine: "XANEL", alias: "JB THE VOICE 123", region: "LA2", streamUrl: null },
 ]
 
 function readEnvFile(file) {

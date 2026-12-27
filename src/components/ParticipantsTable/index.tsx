@@ -18,6 +18,7 @@ import { Fragment, useEffect, useMemo } from "react"
 import FallbackImage from "@/components/FallbackImage"
 import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
 import StreamCell from "./StreamCell"
+import TrendCell from "./TrendCell"
 import { leaderboardAdminFlags, prizeIneligibilityReason } from "@/lib/eligibility"
 import { useRankingUiStore, type SortKey } from "@/stores/useRankingUiStore"
 import { PLATFORMS, platformLabel, resolvePlatform as resolvePlatformSafe } from "@/constants/regions"
@@ -310,19 +311,19 @@ const ParticipantsTable = ({
               <th onClick={() => setSort("tier")} style={{ cursor: "pointer" }}>
                 Rango{renderArrow("tier")}
               </th>
-              <th onClick={() => setSort("lp")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("lp")} style={{ cursor: "pointer" }}>
                 LP{renderArrow("lp")}
               </th>
-              <th onClick={() => setSort("wins")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("wins")} style={{ cursor: "pointer" }}>
                 Victorias{renderArrow("wins")}
               </th>
-              <th onClick={() => setSort("losses")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("losses")} style={{ cursor: "pointer" }}>
                 Derrotas{renderArrow("losses")}
               </th>
-              <th onClick={() => setSort("winrate")} style={{ cursor: "pointer" }}>
+              <th className="num" onClick={() => setSort("winrate")} style={{ cursor: "pointer" }}>
                 WR{renderArrow("winrate")}
               </th>
-              <th onClick={() => setSort("lpToday")} style={{ cursor: "pointer" }}>
+              <th onClick={() => setSort("lpToday")} style={{ cursor: "pointer" }} title="Variación de LP en las últimas 24 horas">
                 Tendencia{renderArrow("lpToday")}
               </th>
               <th>Racha</th>
@@ -482,19 +483,19 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="LP" className="lp-font">
+                      <td data-label="LP" className="lp-font num">
                         {solo ? solo.lp.toLocaleString("es-CL") : "—"}
                       </td>
 
-                      <td data-label="Victorias" className="wins-cell">
+                      <td data-label="Victorias" className="wins-cell num">
                         {item.tournament.wins}
                       </td>
 
-                      <td data-label="Derrotas" className="losses-cell">
+                      <td data-label="Derrotas" className="losses-cell num">
                         {item.tournament.losses}
                       </td>
 
-                      <td data-label="WR">
+                      <td data-label="WR" className="num">
                         {item.tournament.games > 0 ? (
                           <span className="wr-badge">
                             {calcWinrate(item.tournament.wins, item.tournament.losses)}%
@@ -505,17 +506,7 @@ const ParticipantsTable = ({
                       </td>
 
                       <td data-label="Tendencia">
-                        {item.lpToday === null || item.lpToday === 0 ? (
-                          <span className="trend-neutral">—</span>
-                        ) : item.lpToday > 0 ? (
-                          <span className="trend-up">
-                            ↑ +{item.lpToday}
-                          </span>
-                        ) : (
-                          <span className="trend-down">
-                            ↓ {item.lpToday}
-                          </span>
-                        )}
+                        <TrendCell delta={item.lpToday} since={item.lpTrendSince} />
                       </td>
 
                       <td data-label="Racha">

@@ -7,6 +7,7 @@ import type { MockDataset } from "../../../mocks/types"
 import { buildPerformanceSeries, type HistoryMatch } from "@/lib/history/performanceSeries"
 import { REMAKE_MAX_DURATION_SECONDS } from "@/lib/matchRules"
 import { calcWinrate } from "@/utils/CalcWinrate"
+import { isPrizeEligible, leaderboardAdminFlags } from "@/lib/eligibility"
 
 /**
  * RF-123 — Partidas válidas iniciadas durante una suspensión registrada. El ranking y los desafíos
@@ -87,7 +88,7 @@ describe("RF-76 consistencia entre pantallas", () => {
 
     let withRemakes = 0
     let withSuspensions = 0
-    for (const row of leaderboard as { base: { gameName: string; tagLine: string }; tournament: { games: number; wins: number; losses: number } }[]) {
+    for (const row of leaderboard as { base: { gameName: string; tagLine: string; competitionStatus: string; prizeEligible: boolean; twitch: string }; tournament: { games: number; wins: number; losses: number } }[]) {
       const key = row.base.gameName.toLowerCase()
       const c = ch.get(key)!
       const t = ts.get(key)!
@@ -101,7 +102,10 @@ describe("RF-76 consistencia entre pantallas", () => {
       expect(t.wins + t.losses, `estadísticas ${key}`).toBe(games)
       expect(t.wins, `estadísticas ${key}`).toBe(wins)
       expect(t.wr, `WR ${key}`).toBe(calcWinrate(wins, games - wins))
-      expect(pr.get(key)!.winrate, `predicción ${key}`).toBeCloseTo(games ? (wins / games) * 100 : 0, 9)
+      // RF-02 (ciclo 10): la predicción solo incluye a quienes pueden ganar.
+      const eligible = isPrizeEligible(leaderboardAdminFlags(row.base))
+      expect(pr.has(key), `predicción ${key}`).toBe(eligible)
+      if (eligible) expect(pr.get(key)!.winrate, `predicción ${key}`).toBeCloseTo(games ? (wins / games) * 100 : 0, 9)
       const detail = await json(await detailRoute.GET(new NextRequest(`http://x/api/participants/detail?gameName=${row.base.gameName}&tagLine=${row.base.tagLine}`)))
       expect(detail.stats.games, `perfil ${key}`).toBe(games)
       expect(detail.stats.wins, `perfil ${key}`).toBe(wins)

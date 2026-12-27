@@ -113,7 +113,7 @@ test.describe("REQ-RF-92 participantes no elegibles", () => {
     await sim.scenario("finished")
   })
 
-  test("Campeón general y Jugadores destacados sin descalificados; el ranking los identifica", async ({ page }) => {
+  test("Campeón general sin descalificados; el ranking los identifica", async ({ page }) => {
     await open(page, "/stats")
     const champion = page.locator('[data-category="champion"]')
     await expect(champion.locator(".chl-board li").first()).toBeVisible()
@@ -123,11 +123,7 @@ test.describe("REQ-RF-92 participantes no elegibles", () => {
       await expect(page.locator(`[data-category="${id}"] .chl-board`)).not.toContainText("Descalificado")
     }
 
-    await open(page, "/")
-    const featured = page.locator(".sg-featured-grid")
-    await expect(featured.locator(".sg-featured-card").first()).toBeVisible()
-    await expect(featured).not.toContainText("Descalificado")
-
+    // RF-05 (ciclo 10): Inicio ya no tiene «Jugadores destacados».
     await open(page, "/ranking")
     await expect(page.getByTestId("admin-status").filter({ hasText: "Descalificado" }).first()).toBeVisible()
   })

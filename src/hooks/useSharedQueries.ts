@@ -141,12 +141,12 @@ export function useTournamentStatsQuery() {
   return useQuery({ queryKey: queryKeys.tournamentStats(), queryFn: ({ signal }) => fetchApi<TournamentStats>("/api/tournament-stats", signal), staleTime: 5 * 60_000 })
 }
 
-export function useLiveGamesQuery() {
+export function useLiveGamesQuery(refetchIntervalMs = 30_000) {
   return useQuery({
     queryKey: queryKeys.liveGames,
     queryFn: ({ signal }) => fetchApi<LiveGamesResponse>("/api/riot/live-games", signal),
     staleTime: 25_000,
-    refetchInterval: 30_000,
+    refetchInterval: refetchIntervalMs,
     refetchIntervalInBackground: false,
   })
 }

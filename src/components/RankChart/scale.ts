@@ -41,3 +41,19 @@ export function formatRankDelta(values: readonly number[]): string {
   if (diff === 0) return "±0 LP"
   return diff > 0 ? `+${diff} LP` : `−${Math.abs(diff)} LP`
 }
+
+export const UNRANKED_LABEL = "Sin clasificar"
+
+/**
+ * Franja "Sin clasificar" bajo la escala: quien aún no tiene rango se ve al final sin asignarle LP.
+ * `values` da una altura por jugador (separadas para que no se tapen); no son puntajes.
+ */
+export function unrankedBand(domain: readonly [number, number], count: number): { bottom: number; middle: number; values: number[] } {
+  const [lo, hi] = domain
+  const height = (hi - lo) * 0.2
+  return {
+    bottom: lo - height,
+    middle: lo - height / 2,
+    values: Array.from({ length: count }, (_, i) => lo - (height * (i + 1)) / (count + 1)),
+  }
+}

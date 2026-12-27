@@ -3,14 +3,46 @@
 import Link from "next/link"
 import type { PredictionEntry } from "@/types/Prediction"
 import { buildPlayerUrl } from "@/utils/playerUrl"
+import InfoTooltip from "@/components/InfoTooltip"
+import { getEventConfig } from "@/constants/events"
+import { predictionWeights, tournamentProgress, type PredictionWeights } from "@/lib/prediction"
 
 interface Props {
   entries: PredictionEntry[]
 }
 
+const FACTORS: { key: keyof PredictionWeights; label: string; help: string }[] = [
+  { key: "rank", label: "Rango y LP actuales", help: "distancia al líder" },
+  { key: "evolution", label: "Evolución de LP", help: "últimos 7 días" },
+  { key: "activity", label: "Actividad reciente", help: "baja al dejar de jugar y se recupera al volver" },
+  { key: "winrate", label: "Winrate", help: "ajustado por cantidad de partidas" },
+  { key: "consistency", label: "Regularidad", help: "días con partidas" },
+]
+
+/** Se monta al abrir el tooltip: los pesos dependen de la hora actual (solo cliente). */
+function PredictionHelp() {
+  const weights = predictionWeights(tournamentProgress(Date.now(), getEventConfig()))
+  return (
+    <>
+      <p style={{ margin: 0 }}>Estimación orientativa, no una probabilidad validada estadísticamente. No afecta el ranking, los premios ni las reglas.</p>
+      <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
+        {FACTORS.map((f) => (
+          <li key={f.key}>
+            <strong>{f.label}</strong> ({Math.round(weights[f.key] * 100)} %): {f.help}.
+          </li>
+        ))}
+      </ul>
+      <p style={{ margin: 0 }}>Los pesos cambian con el torneo: al comienzo importa más el crecimiento y, cerca del cierre, el rango.</p>
+    </>
+  )
+}
+
 const POSITION_COLOR = ["var(--gold)", "#cbd5e1", "#d97706"]
 
 export default function PredictionPanel({ entries }: Props) {
+  const ranked = entries.filter((e): e is PredictionEntry & { pct: number } => e.pct !== null)
+  const noData = entries.filter((e) => e.pct === null)
+
   if (!entries.length) {
     return (
       <div className="sg-card sg-prediction" id="prediccion">
@@ -24,14 +56,19 @@ export default function PredictionPanel({ entries }: Props) {
   return (
     <div className="sg-card sg-prediction" id="prediccion">
       <div className="sg-section-header">
-        <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
-          Predicción de ganador
-        </h2>
-        <span className="sg-badge sg-badge-tournament">Rango y winrate</span>
+        <div className="sg-section-title-group">
+          <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
+            Predicción de ganador
+          </h2>
+          <InfoTooltip label="Cómo se calcula la predicción" title="Cómo se calcula">
+            <PredictionHelp />
+          </InfoTooltip>
+        </div>
+        <span className="sg-badge sg-badge-tournament">Estimación orientativa</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-        {entries.map((entry, idx) => {
+        {ranked.map((entry, idx) => {
           const isFirst = idx === 0
           const barColor = isFirst
             ? "linear-gradient(90deg, var(--teal), var(--purple))"
@@ -109,12 +146,18 @@ export default function PredictionPanel({ entries }: Props) {
                   color: isFirst ? "var(--teal)" : "var(--ivory)",
                 }}
               >
-                {entry.pct.toFixed(1)}%
+                {entry.pct < 0.1 ? "<0.1" : entry.pct.toFixed(1)}%
               </div>
             </Link>
           )
         })}
       </div>
+
+      {noData.length > 0 && (
+        <p style={{ margin: "0.85rem 0 0", fontSize: "0.8rem", color: "var(--text-muted)" }} data-testid="prediction-no-data">
+          <strong>Sin datos suficientes:</strong> {noData.map((e) => e.alias).join(", ")}. Aún no tienen rango en SoloQ registrado.
+        </p>
+      )}
     </div>
   )
 }

@@ -439,3 +439,9 @@ Se eliminan PAR-07, CFG-07, O9 y el ítem 9 del backlog de la auditoría, así c
 - Validaciones pendientes antes de producción (se mantienen): `pnpm test:db` en una rama aislada y captura real contra Riot (RF-C9-03 y RF-C9-04).
 - Confirmar con la organización el uso público de la identidad del streamer en la DEMO (D10).
 - Cierre: sigue siendo manual (D2), con `scripts/admin/closure.mjs` (ciclo 7, RF-C7-09).
+
+## Ciclo 10 (cerrado 2026-12-27)
+
+RF-01 a RF-09: COMPLETADO, a la espera de revisión para publicar en preproducción. Detalle: `docs/CYCLE_10_REPORT.md`.
+
+- Pendiente: aclarar la prueba de `app/api/jobs/jobs.test.ts` que ya fallaba antes del ciclo (captura periódica).
