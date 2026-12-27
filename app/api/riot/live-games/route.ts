@@ -16,20 +16,17 @@ const QUEUE_NAMES: Record<number, string> = {
 }
 
 async function getChampionMap(): Promise<Record<number, string>> {
+  // RF-05: un fallo puntual de Data Dragon no se guarda (antes dejaba 24 h sin imágenes).
   return withServerCache("ddragon:champions", 86_400, async () => {
-    try {
-      const res = await fetch(getDataDragonDataUrl("champion.json"))
-      if (!res.ok) return {}
-      const data = await res.json() as { data: Record<string, { key: string; id: string }> }
-      const map: Record<number, string> = {}
-      for (const champ of Object.values(data.data)) {
-        map[Number(champ.key)] = champ.id
-      }
-      return map
-    } catch {
-      return {}
+    const res = await fetch(getDataDragonDataUrl("champion.json"))
+    if (!res.ok) throw new Error(`Data Dragon respondió ${res.status}`)
+    const data = await res.json() as { data: Record<string, { key: string; id: string }> }
+    const map: Record<number, string> = {}
+    for (const champ of Object.values(data.data)) {
+      map[Number(champ.key)] = champ.id
     }
-  })
+    return map
+  }).catch(() => ({}))
 }
 
 interface ParticipantDB {

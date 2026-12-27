@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 import { test, expect, relevantErrors } from "./fixtures/test"
 import { leaderboard, liveStreamsMock } from "./fixtures/mock-data"
 
-/** Ciclo 9 — Inicio como dashboard: Ranking + Streams, Últimas partidas + Destacados (sin tarjetas inferiores desde RF-04, ciclo 10). */
+/** Ciclo 9 — Inicio como dashboard: Ranking + Streams, Últimas partidas + Partidas en curso (sin tarjetas inferiores desde RF-04, ciclo 10). */
 async function stubTwitchPlayer(page: Page) {
   await page.route("https://player.twitch.tv/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><html><body style=\"margin:0;background:#18181b\"></body></html>" }),
@@ -34,7 +34,7 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
     const ranking = await box(page, "home-ranking")
     const streams = await box(page, "home-streams-card")
     const recent = await box(page, "home-recent")
-    const featured = await box(page, "home-featured")
+    const liveMatches = await box(page, "home-live-matches")
     await expect(page.locator(".sg-home-bottom")).toHaveCount(0)
 
     if (test.info().project.name === "desktop") {
@@ -48,10 +48,10 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
       expect(streams.height).toBeLessThanOrEqual(ranking.height + 2)
       // Fila 2 debajo, en dos columnas.
       expect(recent.y).toBeGreaterThan(ranking.y + ranking.height - 1)
-      expect(Math.abs(recent.y - featured.y)).toBeLessThanOrEqual(2)
+      expect(Math.abs(recent.y - liveMatches.y)).toBeLessThanOrEqual(2)
     } else {
-      // Móvil: Ranking → Streams → Últimas partidas → Destacados.
-      const ys = [ranking.y, streams.y, recent.y, featured.y]
+      // Móvil: Ranking → Streams → Últimas partidas → Partidas en curso.
+      const ys = [ranking.y, streams.y, recent.y, liveMatches.y]
       expect([...ys].sort((a, b) => a - b)).toEqual(ys)
       expect(streams.height).toBeLessThan(400)
       await expect(page.locator(".sg-mobile-tabbar")).toBeVisible()

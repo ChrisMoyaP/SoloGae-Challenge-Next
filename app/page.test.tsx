@@ -7,6 +7,7 @@ vi.mock("@/hooks/useSharedQueries", () => ({
   // RF-C6-15: el pozo usa el cierre informado por /api/challenges (sin datos: pozo estimado).
   useChallengesQuery: () => ({ data: undefined }),
   useTwitchLiveQuery: () => ({ data: undefined }),
+  useLiveGamesQuery: () => ({ data: { games: [] } }),
 }))
 
 import HomePage from "./page"
@@ -42,15 +43,16 @@ describe("HomePage CTAs (RF-03)", () => {
     expect(screen.queryByText(/TU HISTORIA/i)).toBeNull()
   })
 
-  it("dashboard: Ranking+Streams y Últimas partidas+Destacados, sin las tarjetas inferiores (RF-04, ciclo 10)", () => {
+  it("dashboard: Ranking+Streams y Últimas partidas+Partidas en curso, sin las tarjetas inferiores (RF-04, ciclo 10)", () => {
     const { container } = render(<HomePage />)
     const order = Array.from(container.querySelectorAll('[data-testid^="home-"]')).map((el) => el.getAttribute("data-testid"))
-    expect(order.filter((id) => ["home-ranking", "home-streams-card", "home-recent", "home-featured"].includes(id!))).toEqual([
-      "home-ranking", "home-streams-card", "home-recent", "home-featured",
+    expect(order.filter((id) => ["home-ranking", "home-streams-card", "home-recent", "home-live-matches"].includes(id!))).toEqual([
+      "home-ranking", "home-streams-card", "home-recent", "home-live-matches",
     ])
     // El pozo y el contador están en la barra superior; la predicción, en Ranking.
     expect(container.querySelector(".sg-summary-card, .countdown-card")).toBeNull()
     expect(screen.queryByText(/Predicción de ganador|Pozo del torneo/)).toBeNull()
+    expect(screen.queryByText("Jugadores destacados")).toBeNull() // RF-05 (ciclo 10)
     expect(screen.getByText("Aún no hay participantes en el ranking.")).toBeTruthy()
     expect(screen.getByTestId("home-live-pill").textContent).toContain("Sin directos")
     expect(screen.queryByTestId("home-streams-expand")).toBeNull() // sin directos no se ofrece expandir

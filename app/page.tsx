@@ -5,7 +5,6 @@ import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { getEventConfig } from "@/constants/events"
 import { FEATURES } from "@/constants/features"
-import { calcWinrate } from "@/utils/CalcWinrate"
 import {
   buildPlayerUrl,
   formatTierEs,
@@ -14,7 +13,7 @@ import {
 import { getChampionImageUrl } from "@/utils/dataDragon"
 import FallbackImage from "@/components/FallbackImage"
 import ResultPill from "@/components/ResultPill"
-import { prizeEligibleRows } from "@/lib/eligibility"
+import LiveMatches from "@/components/LiveMatches"
 import { formatClp } from "@/constants/edition"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
 import {
@@ -80,9 +79,6 @@ export default function HomePage() {
       )
       .catch(() => {})
   }, [])
-
-  // RF-92: Jugadores destacados solo entre participantes habilitados para premios.
-  const featuredPlayers = prizeEligibleRows(rows).slice(0, 4)
 
   // Streams: el contador del encabezado usa la misma consulta compartida que el módulo (sin peticiones extra).
   const showStreams = !FEATURES.homeHeroContent && FEATURES.homeStreams
@@ -254,7 +250,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* ── Fila 2: Últimas partidas + Jugadores destacados ── */}
+      {/* ── Fila 2: Últimas partidas + Partidas en curso ── */}
       <section className="sg-home-mid">
         {/* Últimas partidas */}
         <div className="sg-card" data-testid="home-recent">
@@ -306,59 +302,7 @@ export default function HomePage() {
             )}
           </div>
         </div>
-        {/* Jugadores destacados (Top 4 habilitados para premios, RF-92) */}
-        <div className="sg-card" data-testid="home-featured">
-          <div className="sg-section-header">
-            <h2 className="sg-section-title">Jugadores destacados</h2>
-            <Link href="/ranking" className="sg-btn-ghost">
-              Ver todos →
-            </Link>
-          </div>
-
-          <div className="sg-featured-grid">
-            {loading
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="sg-featured-card">
-                    <div className="sg-featured-avatar-wrap" />
-                    <div className="sg-featured-info">
-                      <div className="sg-featured-name">Cargando...</div>
-                      <div className="sg-featured-tier">Actualizando información</div>
-                    </div>
-                  </div>
-                ))
-              : featuredPlayers.map((p) => {
-                  const solo = p.data.soloQ
-                  // WR de las partidas del torneo (no de la temporada ranked de Riot)
-                  const wr = calcWinrate(p.tournament.wins, p.tournament.losses)
-                  return (
-                    <Link
-                      key={`${p.base.gameName}#${p.base.tagLine}`}
-                      href={buildPlayerUrl(p.base.gameName, p.base.tagLine)}
-                      className="sg-featured-card"
-                    >
-                      <div className="sg-featured-avatar-wrap">
-                        <FallbackImage
-                          src={getTierEmblemUrl(solo?.tier)}
-                          alt={solo?.tier ?? "Tier"}
-                          className="sg-featured-avatar"
-                        />
-                      </div>
-                      <div className="sg-featured-info">
-                        <div className="sg-featured-name">
-                          {p.base.alias || p.base.gameName}
-                        </div>
-                        <div className="sg-featured-tier">
-                          {formatTierEs(solo?.tier, solo?.rank)}
-                        </div>
-                        <div className="sg-featured-wr">
-                          <span>👑</span> {wr}% WR
-                        </div>
-                      </div>
-                    </Link>
-                  )
-                })}
-          </div>
-        </div>
+        <LiveMatches />
       </section>
 
       {SHOW_COMMUNITY_BANNER && <CommunityBanner />}

@@ -113,6 +113,19 @@ export const coincidencias: CoincidenciasResponse = {
 
 export const liveGames: LiveGamesResponse = { games: [] }
 
+/** Partida en curso ficticia (RF-05): `tracked` = posición 0-9 → alias (0-4 azul, 5-9 rojo). */
+export function liveGameMock(gameId: number, tracked: Record<number, string>, startedMsAgo: number, platform = "LA2"): LiveGamesResponse["games"][number] {
+  const champs = ["Garen", "LeeSin", "Ahri", "Jinx", "Thresh", "Darius", "Vi", "Zed", "Caitlyn", "Lulu"]
+  return {
+    gameId, platform, queueId: 420, queueName: "Ranked Solo/Duo", gameLengthSeconds: 0, gameStartTime: Date.now() - startedMsAgo,
+    trackedAliases: Object.values(tracked),
+    players: champs.map((championName, i) => ({
+      riotId: i === 3 ? "NombreDeInvocadorLargo#E2E" : `Rival ${i}#E2E`, championId: i + 1, championName, teamId: i < 5 ? 100 : 200,
+      spell1Id: 4, spell2Id: 14, isTracked: i in tracked, trackedAlias: tracked[i] ?? null,
+    })),
+  }
+}
+
 // ── Desafíos (ciclo 2: seis categorías): calculados con la misma lógica que el servidor ──
 // Escenario ficticio: MockAlfa/MockBeta/MockDelta superan 100 partidas; MockGamma (85) y
 // MockEpsilon (20) no. MockAlfa y MockBeta empatan en El Constante (8 días).
