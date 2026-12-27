@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
 import BrandShield from "@/components/BrandShield"
+import TournamentIndicators from "@/components/TournamentIndicators"
 import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
 import "./styles.css"
 
@@ -74,6 +75,7 @@ export default function Navbar() {
 
           {/* Right actions */}
           <div className="sg-nav-actions">
+            <TournamentIndicators />
             {searchOpen ? (
               <form onSubmit={handleSearchSubmit} className="sg-nav-search-form">
                 <input
