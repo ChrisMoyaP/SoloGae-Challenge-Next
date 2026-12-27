@@ -1208,3 +1208,11 @@ pagos ni sorteos reales, sin llamadas reales a Twitch o Riot en las pruebas.
   - Vitest de Inicio y HomeStreams: 13/13.
   - E2E del nuevo `req-c9-inicio-dashboard.spec.ts` más las regresiones de Inicio (RF-73, RF-132, RF-28 responsive de 1920 a 360 px, RF-110/111, C8 Multistream, C7 pozo): 86/86.
   - DEMO (`demo:build` y `test:e2e:demo`): build OK y 6/6.
+
+---
+
+## Ciclo 10 — RF-01 a RF-09 (2026-12-27)
+
+Nueve requerimientos COMPLETADOS, un commit local por requerimiento sobre `0b973bb`. Sin migraciones, push ni despliegues.
+Validación: tipos, lint, build aislado, 267 E2E y 59 E2E de simulación correctos; Vitest 867/868 (la falla de `jobs.test.ts` es anterior al ciclo).
+Detalle, decisiones, riesgos y reversión: `docs/CYCLE_10_REPORT.md`.
