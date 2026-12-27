@@ -72,14 +72,14 @@ test.describe("REQ-RF-89 modo simulación", () => {
   test("Próximamente: cuenta regresiva y sin partidas", async ({ page, sim, evidence }) => {
     await sim.scenario("soon")
     await open(page, "/")
-    await expect(page.locator(".countdown-label")).toHaveText("COMIENZA EN")
+    await expect(page.getByTestId("tournament-timer")).toContainText("Comienza en")
     await evidence("04-proximamente")
   })
 
   test("Finalizado: torneo cerrado y resultados finales", async ({ page, sim, evidence }) => {
     await sim.scenario("finished")
     await open(page, "/")
-    await expect(page.locator(".countdown-label")).toHaveText("TORNEO FINALIZADO")
+    await expect(page.getByTestId("tournament-timer")).toContainText("Finalizado")
     await open(page, "/stats")
     await expect(page.getByTestId("result-runner_up")).toHaveAttribute("data-outcome", "final")
     await evidence("05-desafios-finalizado")

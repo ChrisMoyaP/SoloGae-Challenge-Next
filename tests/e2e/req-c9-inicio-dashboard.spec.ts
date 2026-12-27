@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 import { test, expect, relevantErrors } from "./fixtures/test"
 import { leaderboard, liveStreamsMock } from "./fixtures/mock-data"
 
-/** Ciclo 9 — Inicio como dashboard: Ranking + Streams, Últimas partidas + Destacados, tarjetas compactas. */
+/** Ciclo 9 — Inicio como dashboard: Ranking + Streams, Últimas partidas + Destacados (sin tarjetas inferiores desde RF-04, ciclo 10). */
 async function stubTwitchPlayer(page: Page) {
   await page.route("https://player.twitch.tv/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><html><body style=\"margin:0;background:#18181b\"></body></html>" }),
@@ -35,7 +35,7 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
     const streams = await box(page, "home-streams-card")
     const recent = await box(page, "home-recent")
     const featured = await box(page, "home-featured")
-    const period = await box(page, "home-period")
+    await expect(page.locator(".sg-home-bottom")).toHaveCount(0)
 
     if (test.info().project.name === "desktop") {
       // Fila 1: ranking a la izquierda (~55 %) y streams a la derecha (~45 %), misma fila.
@@ -49,16 +49,9 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
       // Fila 2 debajo, en dos columnas.
       expect(recent.y).toBeGreaterThan(ranking.y + ranking.height - 1)
       expect(Math.abs(recent.y - featured.y)).toBeLessThanOrEqual(2)
-      // Fila 3: tres tarjetas de igual ancho, en orden Pozo · Periodo · Predicción.
-      const cards = page.locator(".sg-home-bottom > .sg-summary-card")
-      await expect(cards).toHaveCount(3)
-      const widths = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))
-      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2)
-      await expect(cards.locator(".sg-summary-heading").first()).toHaveText("Pozo del torneo")
-      expect(period.y).toBeGreaterThan(recent.y)
     } else {
-      // Móvil: Ranking → Streams → Últimas partidas → Destacados → tarjetas.
-      const ys = [ranking.y, streams.y, recent.y, featured.y, period.y]
+      // Móvil: Ranking → Streams → Últimas partidas → Destacados.
+      const ys = [ranking.y, streams.y, recent.y, featured.y]
       expect([...ys].sort((a, b) => a - b)).toEqual(ys)
       expect(streams.height).toBeLessThan(400)
       await expect(page.locator(".sg-mobile-tabbar")).toBeVisible()

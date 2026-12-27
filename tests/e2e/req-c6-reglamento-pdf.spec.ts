@@ -115,11 +115,10 @@ test.describe("REQ-RF-C8-04 reglamento: verificación de identidad competitiva y
   })
 })
 
-test.describe("REQ-RF-C8-05 Inicio: predicción resumida", () => {
-  test("el enlace de la predicción lleva a la sección de predicción en Ranking", async ({ page, errorLog }) => {
-    await page.goto("/")
-    await page.getByRole("link", { name: "Ver la predicción en Ranking" }).click()
-    await expect(page).toHaveURL(/\/ranking#prediccion$/)
+test.describe("REQ-RF-C8-05 Predicción completa en Ranking", () => {
+  // RF-04 (ciclo 10): se retiró la tarjeta resumida de Inicio; el ancla de Ranking se mantiene.
+  test("el ancla /ranking#prediccion muestra la predicción", async ({ page, errorLog }) => {
+    await page.goto("/ranking#prediccion")
     await expect(page.locator("#prediccion")).toBeVisible()
     expect(relevantErrors(errorLog)).toEqual([])
   })

@@ -120,7 +120,8 @@ test.describe("REQ-RF-C7-08 operación automática (simulación)", () => {
     await open(page, "/premios")
     await expect(page.getByTestId("prize-pool-total")).toHaveText(total ?? "")
     await open(page, "/")
-    await expect(page.locator(".sg-summary-meta").getByText(/Pozo congelado:/)).toBeVisible()
+    // RF-04 (ciclo 10): el pozo de Inicio está en la barra superior.
+    await expect(page.getByTestId("tournament-indicators").getByRole("link")).toHaveAttribute("title", /Pozo definitivo/)
   })
 
   test("/api/jobs está bloqueado en simulación (403)", async ({ page }) => {

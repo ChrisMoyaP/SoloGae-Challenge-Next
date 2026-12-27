@@ -3,11 +3,7 @@
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
-import Countdown from "@/components/Countdown"
-import {
-  formatEventRange,
-  getEventConfig,
-} from "@/constants/events"
+import { getEventConfig } from "@/constants/events"
 import { FEATURES } from "@/constants/features"
 import { calcWinrate } from "@/utils/CalcWinrate"
 import {
@@ -19,11 +15,10 @@ import { getChampionImageUrl } from "@/utils/dataDragon"
 import FallbackImage from "@/components/FallbackImage"
 import ResultPill from "@/components/ResultPill"
 import { prizeEligibleRows } from "@/lib/eligibility"
-import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
+import { formatClp } from "@/constants/edition"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
 import {
   useLeaderboardQuery,
-  usePredictionQuery,
   useTwitchLiveQuery,
 } from "@/hooks/useSharedQueries"
 
@@ -67,16 +62,14 @@ const HomeStreams = dynamic(() => import("@/components/HomeStreams"), {
 export default function HomePage() {
   const event = getEventConfig()
   const leaderboard = useLeaderboardQuery()
-  const predictionQuery = usePredictionQuery()
   const rows = leaderboard.data ?? []
-  const predictions = predictionQuery.data ?? []
   const loading = leaderboard.isLoading
   const [recentMatches, setRecentMatches] = useState<RecentTournamentMatch[]>(
     [],
   )
 
   // Pozo dinámico (RF-15): cálculo centralizado en usePrizeDistribution.
-  const { distribution: prizeDistribution, basis: prizeBasis } = usePrizeDistribution()
+  const { distribution: prizeDistribution } = usePrizeDistribution()
   const prizeLabel = formatClp(prizeDistribution.total)
 
   useEffect(() => {
@@ -90,7 +83,6 @@ export default function HomePage() {
 
   // RF-92: Jugadores destacados solo entre participantes habilitados para premios.
   const featuredPlayers = prizeEligibleRows(rows).slice(0, 4)
-  const topPrediction = predictions[0]
 
   // Streams: el contador del encabezado usa la misma consulta compartida que el módulo (sin peticiones extra).
   const showStreams = !FEATURES.homeHeroContent && FEATURES.homeStreams
@@ -365,79 +357,6 @@ export default function HomePage() {
                     </Link>
                   )
                 })}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Fila 3: Pozo · Periodo con cuenta regresiva · Predicción ── */}
-      <section className="sg-summary-grid sg-home-bottom">
-        {/* Card 2: Torneo / Premio Total */}
-        <div className="sg-summary-card">
-          <div className="sg-summary-top">
-            <div className="sg-summary-icon gold">🏆</div>
-            <div>
-              <div className="sg-summary-kicker">PREMIO</div>
-              <h2 className="sg-summary-heading">Pozo del torneo</h2>
-              <div className="sg-summary-meta">
-                {prizeBasis === "frozen" ? "Pozo congelado" : "Total estimado"}:{" "}
-                <strong style={{ color: "var(--teal)" }}>
-                  {prizeLabel} CLP
-                </strong>
-              </div>
-            </div>
-          </div>
-          <div className="sg-summary-footer">
-            <span>
-              {prizeDistribution.participants}{" "}
-              {prizeBasis === "frozen" ? "participantes confirmados (congelado)" : "participantes confirmados"} ·{" "}
-              {formatClp(ENTRY_FEE_CLP)} c/u
-            </span>
-            <Link
-              href="/premios"
-              className="sg-arrow-circle"
-              aria-label="Ver distribución de premios"
-            >
-              →
-            </Link>
-          </div>
-        </div>
-
-        {/* Card 1: Temporada Actual + Countdown */}
-        <div className="sg-summary-card" data-testid="home-period">
-          <div className="sg-summary-top">
-            <div className="sg-summary-icon teal">✦</div>
-            <div>
-              <div className="sg-summary-kicker">PERIODO DEL TORNEO</div>
-              <h2 className="sg-summary-heading">{event.name}</h2>
-              <div className="sg-summary-meta">{formatEventRange(event)}</div>
-            </div>
-          </div>
-          <Countdown start={event.start} end={event.end} compact />
-        </div>
-
-        {/* Card 3: Desafío Activo / Predicción */}
-        <div className="sg-summary-card">
-          <div className="sg-summary-top">
-            <div className="sg-summary-icon coral">⚡</div>
-            <div>
-              <div className="sg-summary-kicker">PREDICCIÓN</div>
-              <h2 className="sg-summary-heading">Predicción de ganador</h2>
-              <div className="sg-summary-meta">
-                {topPrediction?.pct != null
-                  ? `Favorito actual: ${topPrediction.alias} (${topPrediction.pct.toFixed(1)}%)`
-                  : "Aún no hay datos para calcular la predicción."}
-              </div>
-            </div>
-          </div>
-          <div className="sg-summary-footer">
-            <span>Predicción completa en Ranking</span>
-            <Link
-              href="/ranking#prediccion"
-              className="sg-arrow-circle"
-              aria-label="Ver la predicción en Ranking"
-            >
-              →
-            </Link>
           </div>
         </div>
       </section>
