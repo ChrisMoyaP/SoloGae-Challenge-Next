@@ -85,9 +85,7 @@ export default function HomePage() {
   const live = useTwitchLiveQuery()
   const liveCount = live.data?.streamers?.length ?? 0
   const liveUnverified = live.data?.status === "unverified"
-  // Con directos el panel es más alto y caben 8; cuando se apilan (≤ 1024 px) el CSS deja las 5 primeras.
-  const showTop8 = showStreams && liveCount > 0
-  const topPlayers = rows.slice(0, showTop8 ? 8 : 5)
+  const topPlayers = rows.slice(0, 5)
   const [streamsExpanded, setStreamsExpanded] = useState(false)
   useEffect(() => {
     if (liveCount === 0) setStreamsExpanded(false)
@@ -102,18 +100,18 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ── Fila 1: Ranking actual (55 %) + Streams en directo (45 %) ── */}
+      {/* RF-08 (ciclo 10): 2 × 2 → Ranking | Streams / Últimas partidas | Partidas en curso. */}
       <section
-        className={`sg-home-top${showStreams ? "" : " sg-home-top--solo"}${streamsExpanded ? " is-streams-expanded" : ""}`}
-        data-testid="home-top"
+        className={`sg-home-grid${showStreams ? "" : " sg-home-grid--solo"}${streamsExpanded ? " is-streams-expanded" : ""}`}
+        data-testid="home-grid"
       >
-        {/* Ranking actual (Top 5, u 8 con directos): protagonista del Inicio */}
+        {/* Ranking actual */}
         <div className="sg-card sg-home-ranking" data-testid="home-ranking">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
               <h2 className="sg-section-title">Ranking actual</h2>
               <span className="sg-badge sg-badge-teal" data-testid="home-ranking-top">
-                {showTop8 ? <><span className="sg-home-top8">Top 8</span><span className="sg-home-top5">Top 5</span></> : "Top 5"}
+                Top 5
               </span>
             </div>
             <Link href="/ranking" className="sg-btn-ghost">
@@ -248,12 +246,9 @@ export default function HomePage() {
             <HomeStreams />
           </section>
         )}
-      </section>
 
-      {/* ── Fila 2: Últimas partidas + Partidas en curso ── */}
-      <section className="sg-home-mid">
         {/* Últimas partidas */}
-        <div className="sg-card" data-testid="home-recent">
+        <div className="sg-card sg-home-recent" data-testid="home-recent">
           <div className="sg-section-header">
             <h2 className="sg-section-title">Últimas partidas</h2>
             <Link href="/stats" className="sg-btn-ghost">

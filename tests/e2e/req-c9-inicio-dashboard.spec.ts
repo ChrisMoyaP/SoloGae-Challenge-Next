@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { test, expect, relevantErrors } from "./fixtures/test"
-import { leaderboard, liveStreamsMock } from "./fixtures/mock-data"
+import { leaderboard, liveGameMock, liveStreamsMock } from "./fixtures/mock-data"
 
 /** Ciclo 9 — Inicio como dashboard: Ranking + Streams, Últimas partidas + Partidas en curso (sin tarjetas inferiores desde RF-04, ciclo 10). */
 async function stubTwitchPlayer(page: Page) {
@@ -13,6 +13,21 @@ async function box(page: Page, testId: string) {
   const b = await page.getByTestId(testId).boundingBox()
   expect(b, testId).not.toBeNull()
   return b!
+}
+
+type Box = Awaited<ReturnType<typeof box>>
+/** RF-08 (ciclo 10): 2 × 2 con igual ancho, igual alto, bordes alineados y separación de 16–20 px. */
+function expectGrid(topLeft: Box, topRight: Box, bottomLeft: Box, bottomRight: Box) {
+  for (const b of [topRight, bottomLeft, bottomRight]) {
+    expect(Math.abs(b.width - topLeft.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(b.height - topLeft.height)).toBeLessThanOrEqual(1)
+  }
+  expect(Math.abs(topLeft.y - topRight.y) + Math.abs(bottomLeft.y - bottomRight.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(topLeft.x - bottomLeft.x) + Math.abs(topRight.x - bottomRight.x)).toBeLessThanOrEqual(1)
+  for (const gap of [topRight.x - topLeft.x - topLeft.width, bottomLeft.y - topLeft.y - topLeft.height]) {
+    expect(gap).toBeGreaterThanOrEqual(16)
+    expect(gap).toBeLessThanOrEqual(20)
+  }
 }
 
 async function noHorizontalOverflow(page: Page) {
@@ -38,17 +53,8 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
     await expect(page.locator(".sg-home-bottom")).toHaveCount(0)
 
     if (test.info().project.name === "desktop") {
-      // Fila 1: ranking a la izquierda (~55 %) y streams a la derecha (~45 %), misma fila.
-      expect(Math.abs(ranking.y - streams.y)).toBeLessThanOrEqual(2)
-      expect(streams.x).toBeGreaterThan(ranking.x + ranking.width - 1)
-      const ratio = ranking.width / (ranking.width + streams.width)
-      expect(ratio).toBeGreaterThan(0.52)
-      expect(ratio).toBeLessThan(0.58)
-      // Estado vacío compacto: no más alto que el ranking.
-      expect(streams.height).toBeLessThanOrEqual(ranking.height + 2)
-      // Fila 2 debajo, en dos columnas.
-      expect(recent.y).toBeGreaterThan(ranking.y + ranking.height - 1)
-      expect(Math.abs(recent.y - liveMatches.y)).toBeLessThanOrEqual(2)
+      // RF-08 (ciclo 10): 2 × 2 de tarjetas idénticas (reemplaza el 55/45 del ciclo 9).
+      expectGrid(ranking, streams, recent, liveMatches)
     } else {
       // Móvil: Ranking → Streams → Últimas partidas → Partidas en curso.
       const ys = [ranking.y, streams.y, recent.y, liveMatches.y]
@@ -61,33 +67,41 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
-  test("con transmisiones y más participantes: Top 8 de igual alto que los directos; Top 5 en móvil", async ({ page, mockApi, evidence, errorLog }) => {
+  // RF-08 (ciclo 10): siempre Top 5; reemplaza el Top 8 con directos del ciclo 9.
+  test("RF-08: con directos, partidas y nombres largos, cuatro tarjetas iguales sin recortes a cualquier ancho", async ({ page, mockApi, errorLog }) => {
     const many = Array.from({ length: 12 }, (_, i) => {
       const r = leaderboard[i % leaderboard.length]
-      return { ...r, base: { ...r.base, alias: `Jugador ${i + 1}`, gameName: `Jugador${i + 1}` } }
+      return { ...r, base: { ...r.base, alias: i === 1 ? "InvocadorLargo16" : `Jugador ${i + 1}`, gameName: `Jugador${i + 1}` } }
     })
     mockApi("/api/leaderboard", many)
-    mockApi("/api/twitch/live", liveStreamsMock(3))
+    mockApi("/api/twitch/live", liveStreamsMock(6))
+    mockApi("/api/riot/live-games", { games: [liveGameMock(1, { 2: "Jugador 1", 8: "InvocadorLargo16" }, 60_000), liveGameMock(2, { 5: "Jugador 3" }, 30_000)] })
     await stubTwitchPlayer(page)
     await page.goto("/")
     await expect(page.getByTestId("home-streams")).toHaveAttribute("data-state", "live")
-    const desktop = test.info().project.name === "desktop"
-    await expect(page.getByTestId("home-ranking").locator("tbody tr:visible")).toHaveCount(desktop ? 8 : 5)
-    await expect(page.getByTestId("home-ranking-top").locator("span:visible")).toHaveText(desktop ? "Top 8" : "Top 5")
-    if (desktop) {
-      for (const width of [1440, 1100]) {
-        await page.setViewportSize({ width, height: 900 })
-        const ranking = await box(page, "home-ranking")
-        const streams = await box(page, "home-streams-card")
-        expect(Math.abs(ranking.height - streams.height)).toBeLessThanOrEqual(2)
-        // El ranking no estira el panel de transmisiones: su contenido llega hasta abajo.
-        const hs = await box(page, "home-streams")
-        expect(streams.y + streams.height - (hs.y + hs.height)).toBeLessThan(30)
-      }
-      await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.getByTestId("live-match")).toBeVisible()
+    await expect(page.getByTestId("home-ranking").locator("tbody tr")).toHaveCount(5)
+    await expect(page.getByTestId("home-ranking-top")).toHaveText("Top 5")
+    const project = test.info().project.name
+    for (const width of project === "desktop" ? [2560, 1920, 1650, 1440, 1280, 1024, 901, 768] : [412, 360, 320]) {
+      await page.setViewportSize({ width, height: 1000 })
+      const [ranking, streams, recent, matches] = await Promise.all(["home-ranking", "home-streams-card", "home-recent", "home-live-matches"].map((id) => box(page, id)))
+      if (width > 900) expectGrid(ranking, streams, recent, matches)
+      else expect(new Set([ranking, streams, recent, matches].map((b) => Math.round(b.x))).size).toBe(1)
+      const clipped = await page.evaluate(() => ["home-ranking", "home-streams-card", "home-recent", "home-live-matches"].filter((id) => {
+        const card = document.querySelector(`[data-testid="${id}"]`)!
+        const limit = card.getBoundingClientRect()
+        return Array.from(card.querySelectorAll("*")).some((el) => {
+          const r = el.getBoundingClientRect()
+          return r.width > 0 && !el.closest(".hs-list") && (r.right > limit.right + 1 || r.bottom > limit.bottom + 1)
+        })
+      }))
+      expect(clipped, `${width}px`).toEqual([])
+      const p = (await page.locator(".hs-player").boundingBox())!
+      expect(Math.abs(p.width / p.height - 16 / 9), `${width}px`).toBeLessThan(0.03)
+      await noHorizontalOverflow(page)
+      await page.screenshot({ path: `evidencias/capturas/RF-C10-08/${project}/inicio-${width}.png`, fullPage: true })
     }
-    await noHorizontalOverflow(page)
-    await evidence("inicio-dashboard-top8")
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
@@ -119,6 +133,8 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
       expect(Math.abs(beside.y - normal.y) + Math.abs(beside.height - normal.height)).toBeLessThanOrEqual(2)
       const lastRow = (await page.getByTestId("home-ranking").locator("tbody tr").last().boundingBox())!
       expect(beside.y + beside.height - (lastRow.y + lastRow.height)).toBeLessThan(40) // sin hueco bajo la última fila
+      // Marca en el propio iframe: si se recreara al cambiar de vista, se perdería.
+      await page.locator("iframe").evaluate((el) => { (el as HTMLElement).dataset.marca = "original" })
       await page.getByTestId("home-streams-expand").click()
       await expect(page.getByTestId("home-streams-expand")).toHaveAttribute("aria-pressed", "true")
       const expanded = await box(page, "home-streams-card")
@@ -133,6 +149,7 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
       await expect(page.getByTestId("home-streams-expand")).toHaveAttribute("aria-pressed", "false")
       const back = await box(page, "home-streams-card")
       expect(Math.abs(back.width - normal.width)).toBeLessThanOrEqual(2)
+      await expect(page.locator("iframe")).toHaveAttribute("data-marca", "original")
     } else {
       await expect(page.getByTestId("home-streams-expand")).toBeHidden() // en móvil ya ocupa todo el ancho
     }
