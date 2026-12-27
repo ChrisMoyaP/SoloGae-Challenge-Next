@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildDailyData, buildIntradayData, chartValues } from "./chartData"
+import { buildDailyData, buildIntradayData, chartValues, withUnranked } from "./chartData"
 
 describe("datos del gráfico de rango", () => {
   it("diario: un punto por día con el cierre", () => {
@@ -8,6 +8,12 @@ describe("datos del gráfico de rango", () => {
     ])
     expect(data.map((d) => d.x)).toEqual(["2026-12-20", "2026-12-21"])
     expect(data[0].Diego_meta).toBe("EMERALD I 12LP")
+  })
+
+  it("sin clasificar: agrega la serie con su etiqueta y no altera a los demás", () => {
+    const base = [{ x: "2026-12-20", Diego: 2412 }]
+    expect(withUnranked(base, ["JB"], [2160], "Sin clasificar")).toEqual([{ x: "2026-12-20", Diego: 2412, JB: 2160, JB_meta: "Sin clasificar" }])
+    expect(base[0]).not.toHaveProperty("JB")
   })
 
   it("cada 30 min: une franjas, no interpola huecos y marca datos reutilizados", () => {

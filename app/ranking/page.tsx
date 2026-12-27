@@ -64,6 +64,9 @@ function RankingContent() {
   const predictions = predictionQuery.data ?? EMPTY_PREDICTIONS
   const loading = leaderboard.isLoading
 
+  // Sin rango en SoloQ (cuenta nueva o en posicionamiento): franja "Sin clasificar" del gráfico.
+  const unranked = useMemo(() => rows.filter((r) => !r.data.soloQ).map((r) => r.base.alias), [rows])
+
   const kpis = useMemo(() => {
     const activeCount = rows.filter((p) => p.base.twitch !== "RETIRADO").length
     // Solo partidas del torneo (match_participants dentro del periodo), no la temporada de Riot.
@@ -160,7 +163,7 @@ function RankingContent() {
       {/* ── Gráfico de Progreso y Predicción ── */}
       <section className="bottom-panels">
         <div>
-          <RankChart players={snapshots} />
+          <RankChart players={snapshots} unranked={unranked} />
           {snapshotsQuery.isError && (
             <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", textAlign: "center" }}>
               {isRateLimited(snapshotsQuery.error)
