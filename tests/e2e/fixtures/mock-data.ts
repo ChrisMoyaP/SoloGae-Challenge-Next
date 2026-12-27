@@ -39,6 +39,7 @@ export const leaderboard: ParticipantRow[] = SEEDS.map((s, i) => ({
   },
   online: i < 2,
   lpToday: [12, -8, 0, 21, null][i] ?? null,
+  lpTrendSince: i < 4 ? "2026-11-27T15:00:00.000Z" : null,
   role: s.role,
   streak: [true, false, true, true, false],
   lpUpDays: 4 - (i % 3),

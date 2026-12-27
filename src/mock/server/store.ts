@@ -234,9 +234,8 @@ export function visibleSnapshots(w: MockWorld = world()): MockSnapshot[] {
 }
 
 /** Rango "en vivo" según Riot en el instante simulado. */
-export function liveRank(p: MockParticipant, w: MockWorld = world()): MockRank | null {
+export function liveRank(p: MockParticipant, w: MockWorld = world(), now = simNow(w)): MockRank | null {
   if (w.state.overlays.includes("noData")) return null
-  const now = simNow(w)
   let last: MockMatchRow | null = null
   for (const m of w.data.matches) {
     if (m.participantId !== p.id || m.onlyIn || !m.rankAfter) continue

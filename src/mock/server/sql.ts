@@ -1,7 +1,7 @@
 import type { MockMatchRow, MockParticipant, MockSnapshot } from "../../../mocks/types"
 import { calcRankValue } from "@/utils/calcRankValue"
 import {
-  insertImportedParticipant, simNow, visibleMatches, visibleSnapshots, world, type MockWorld,
+  insertImportedParticipant, liveRank, simNow, visibleMatches, visibleSnapshots, world, type MockWorld,
 } from "./store"
 import { mockSyncFor } from "./syncStates"
 import { toStoredStats } from "@/lib/ingest/matchDetail"
@@ -358,9 +358,17 @@ const HANDLERS: Handler[] = [
 
   // ── Snapshots.
   {
-    name: "snapshots-hoy-leaderboard",
-    test: has("rs.snapshot_date = ?::date AND ?::boolean"),
-    run: (w, v) => (v[1] ? snapshotRows(w, v[0], v[0]).map(({ p, rankValue }) => ({ game_name: p.gameName, tag_line: p.tagLine, rank_value: rankValue })) : []),
+    // RF-01 (ciclo 10): rango que tenía cada participante hace 24 h (o al inicio del torneo).
+    name: "tendencia-capturas",
+    test: has("SELECT DISTINCT ON (c.participant_id) c.participant_id, c.rank_value, c.captured_at FROM rank_snapshot_captures c"),
+    run: (w, v) => {
+      const at = Math.max(Date.parse(str(v[3])), Date.parse(str(v[1])))
+      if (at >= Date.parse(str(v[2]))) return []
+      return activeParticipants(w).flatMap((p) => {
+        const r = liveRank(p, w, at)
+        return r ? [{ participant_id: p.id, rank_value: calcRankValue(r.tier, r.rank, r.lp), captured_at: new Date(at).toISOString() }] : []
+      })
+    },
   },
   {
     name: "snapshots-hoy",
