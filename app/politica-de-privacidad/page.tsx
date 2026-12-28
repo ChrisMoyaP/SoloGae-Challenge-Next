@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 // - Base de datos: participants, rank_snapshots, match_participants (10 jugadores por partida, con
 //   las estadísticas mínimas para el SoloGae Score),
 //   participant_sanctions, prize_draws, participant_sync_status. Sin correos ni pagos.
-// - Navegador: localStorage (favoritos), sessionStorage (caché pública). Sin cookies propias.
+// - Navegador: localStorage (favoritos, modo limpio de Multistream), sessionStorage (caché pública). Sin cookies propias.
 // No afirma cumplimiento normativo (docs/PENDIENTES_LEGALES.md).
 
 const TOC: readonly LegalTocItem[] = [
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Navegación:</strong> dirección IP y datos técnicos de la conexión. El sitio no crea cookies propias
-            ni usa analítica: solo guarda tus favoritos en <code>localStorage</code> y datos públicos temporales en{" "}
+            ni usa analítica: solo guarda tus favoritos y tus preferencias de visualización en <code>localStorage</code> y datos públicos temporales en{" "}
             <code>sessionStorage</code>. El reproductor de Twitch puede usar sus propias cookies.
           </li>
         </ul>

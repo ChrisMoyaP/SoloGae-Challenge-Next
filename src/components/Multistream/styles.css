@@ -160,6 +160,14 @@
   pointer-events: auto;
   box-sizing: border-box;
 }
+/* Modo limpio: la barra solo cambia de opacidad (nunca de tamaño) y sigue alcanzable con Tab.
+   Con foco de teclado dentro no se oculta. */
+.ms-tile-bar { transition: opacity 0.18s ease; }
+.ms-tile-bar[data-shown="false"]:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+/* Franja invisible del borde superior: los iframes de terceros no informan del cursor a la página. */
+.ms-bar-zone { position: absolute; top: 0; left: 0; right: 0; height: 12px; }
+@media (pointer: coarse) { .ms-bar-zone { height: 24px; } }
+@media (prefers-reduced-motion: reduce) { .ms-tile-bar { transition: none; } }
 .ms-tile-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ms-tile-viewers { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: auto; }
 .ms-tile-name + .ms-badge, .ms-tile-name + .ms-mini { margin-left: auto; }
