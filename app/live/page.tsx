@@ -1,17 +1,9 @@
-import { redirect } from "next/navigation"
-import BannerMotto from "@/components/BannerMotto"
+"use client"
+
 import LiveGamesPage from "@/components/LiveGamesPage"
 import RightPanel from "@/components/RightPanel"
-import { FEATURES } from "@/constants/features"
 
-// Sección Torneos oculta temporalmente: el acceso directo redirige a Inicio.
-// Para reactivarla basta con FEATURES.tournamentsPage = true (src/constants/features.ts).
 export default function LiveTournamentPage() {
-  if (!FEATURES.tournamentsPage) redirect("/")
-  return <LiveTournamentContent />
-}
-
-function LiveTournamentContent() {
   return (
     <main className="sg-container sg-ranking-page">
       <section className="sg-ranking-banner">
@@ -21,22 +13,25 @@ function LiveTournamentContent() {
             PARTIDAS EN <span className="accent">VIVO</span> & STREAMS
           </h1>
           <p className="sg-hero-desc" style={{ marginBottom: 0 }}>
-            Monitoreo en tiempo real de las partidas activas de los participantes
+            Monitoreo en tiempo real de las partidas activas en el servidor LAS
             y transmisiones de Twitch.
           </p>
         </div>
 
-        <BannerMotto
-          lines={["TIEMPO REAL", "ESPECTADOR", "EN DIRECTO"]}
-          style={{ margin: 0 }}
-        />
+        <div className="sg-hero-motto" style={{ margin: 0 }}>
+          TIEMPO REAL
+          <br />
+          ESPECTADOR
+          <br />
+          <strong>EN DIRECTO</strong>
+        </div>
       </section>
 
       <section className="sg-home-split">
         <div className="sg-card">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
-              <h2 className="sg-section-title">Partidas activas</h2>
+              <h2 className="sg-section-title">Partidas activas en Riot LAS</h2>
               <span className="sg-badge sg-badge-live">● Live</span>
             </div>
           </div>

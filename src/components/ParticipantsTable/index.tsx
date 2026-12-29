@@ -8,26 +8,11 @@ import { buildOpggUrl } from "../../utils/OpGG"
 import { calcRankValue } from "../../utils/calcRankValue"
 import { buildPlayerUrl, formatTierEs, getTierEmblemUrl } from "../../utils/playerUrl"
 import { useFavoritePlayers } from "../../hooks/useFavoritePlayers"
-import dynamic from "next/dynamic"
-// RF-52: el detalle solo se usa al expandir una fila; se carga bajo demanda.
-const RowDetail = dynamic(() => import("./RowDetail"), {
-  loading: () => <div className="row-detail-loading">Cargando detalle…</div>,
-})
+import RowDetail from "./RowDetail"
 import "./styles.css"
 import { Fragment, useEffect, useMemo } from "react"
 import FallbackImage from "@/components/FallbackImage"
-import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
-import StreamCell from "./StreamCell"
-import TrendCell from "./TrendCell"
-import { leaderboardAdminFlags, prizeIneligibilityReason } from "@/lib/eligibility"
 import { useRankingUiStore, type SortKey } from "@/stores/useRankingUiStore"
-import { PLATFORMS, platformLabel, resolvePlatform as resolvePlatformSafe } from "@/constants/regions"
-import {
-  availableRegions,
-  computeGlobalPositions,
-  matchesRegionFilter,
-  participantKey,
-} from "@/utils/rankingPositions"
 
 interface Props {
   rows: ParticipantRow[]
@@ -50,6 +35,10 @@ const TIER_FILTERS = [
   { value: "IRON", label: "Hierro" },
 ]
 
+function participantKey(base: { gameName: string; tagLine: string }): string {
+  return `${base.gameName}#${base.tagLine}`
+}
+
 const ParticipantsTable = ({
   rows,
   loading,
@@ -61,8 +50,6 @@ const ParticipantsTable = ({
     setSort, setSearch, setTierFilter, setRegionFilter, setRoleFilter, setOnlyFavorites, setOnlyInGame, setExpandedKey,
   } = useRankingUiStore()
   const { favorites, toggleFavorite } = useFavoritePlayers()
-  // OBS-02: estado «En directo» desde la consulta compartida (misma caché que Inicio, Perfil y Multistream).
-  const liveStreams = useTwitchLiveQuery()
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -72,14 +59,12 @@ const ParticipantsTable = ({
     const r = params.get("role")
     const fav = params.get("fav")
     const live = params.get("live")
-    const region = params.get("region")
     if (q) setSearch(q)
-    if (region) setRegionFilter(region)
     if (t) setTierFilter(t)
     if (r) setRoleFilter(r)
     if (fav === "1") setOnlyFavorites(true)
     if (live === "1") setOnlyInGame(true)
-  }, [setOnlyFavorites, setOnlyInGame, setRegionFilter, setRoleFilter, setSearch, setTierFilter])
+  }, [setOnlyFavorites, setOnlyInGame, setRoleFilter, setSearch, setTierFilter])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -94,15 +79,13 @@ const ParticipantsTable = ({
     else params.delete("fav")
     if (onlyInGame) params.set("live", "1")
     else params.delete("live")
-    if (regionFilter && regionFilter !== "ALL") params.set("region", regionFilter)
-    else params.delete("region")
 
     const qs = params.toString()
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
     if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
       window.history.replaceState(null, "", nextUrl)
     }
-  }, [search, tierFilter, regionFilter, roleFilter, onlyFavorites, onlyInGame])
+  }, [search, tierFilter, roleFilter, onlyFavorites, onlyInGame])
 
   const renderArrow = (key: SortKey) => {
     if (sortKey !== key) return ""
@@ -124,7 +107,9 @@ const ParticipantsTable = ({
         if (currentTier !== tierFilter) return false
       }
 
-      if (!matchesRegionFilter(item, regionFilter)) return false
+      if (regionFilter !== "ALL" && regionFilter !== "LAS") {
+        return false
+      }
 
       if (onlyFavorites && !favorites.has(participantKey(item.base)))
         return false
@@ -134,10 +119,6 @@ const ParticipantsTable = ({
       return true
     })
   }, [rows, search, tierFilter, regionFilter, onlyFavorites, favorites, onlyInGame, roleFilter])
-
-  // Posición en el ranking unificado (todas las regiones); los filtros no la cambian.
-  const globalPositions = useMemo(() => computeGlobalPositions(rows), [rows])
-  const regions = useMemo(() => availableRegions(rows), [rows])
 
   const sortedRows = useMemo(() => {
     if (!sortKey || !sortDir) return filteredRows
@@ -167,25 +148,30 @@ const ParticipantsTable = ({
           valB = soloB ? soloB.lp : -1
           break
 
-        // Victorias/derrotas/WR: partidas del torneo (DB), no la temporada de Riot.
         case "wins":
-          valA = a.tournament.wins
-          valB = b.tournament.wins
+          valA = soloA ? soloA.wins : -1
+          valB = soloB ? soloB.wins : -1
           break
 
         case "losses":
-          valA = a.tournament.losses
-          valB = b.tournament.losses
+          valA = soloA ? soloA.losses : -1
+          valB = soloB ? soloB.losses : -1
           break
 
         case "games":
-          valA = a.tournament.games
-          valB = b.tournament.games
+          valA = soloA ? soloA.wins + soloA.losses : -1
+          valB = soloB ? soloB.wins + soloB.losses : -1
           break
 
         case "winrate":
-          valA = a.tournament.games > 0 ? a.tournament.wins / a.tournament.games : -1
-          valB = b.tournament.games > 0 ? b.tournament.wins / b.tournament.games : -1
+          valA =
+            soloA && soloA.wins + soloA.losses > 0
+              ? soloA.wins / (soloA.wins + soloA.losses)
+              : -1
+          valB =
+            soloB && soloB.wins + soloB.losses > 0
+              ? soloB.wins / (soloB.wins + soloB.losses)
+              : -1
           break
 
         case "lpToday":
@@ -247,11 +233,7 @@ const ParticipantsTable = ({
           aria-label="Filtrar por región"
         >
           <option value="ALL">Todas las regiones</option>
-          {regions.map((p) => (
-            <option key={p} value={p}>
-              {PLATFORMS[p].label} ({PLATFORMS[p].name})
-            </option>
-          ))}
+          <option value="LAS">LAS (Latinoamérica Sur)</option>
         </select>
 
         <select
@@ -298,7 +280,7 @@ const ParticipantsTable = ({
         )}
       </div>
 
-      <div className="participants-table-container sg-parchment">
+      <div className="participants-table-container">
         <table className="participants-table">
           <thead>
             <tr>
@@ -311,24 +293,24 @@ const ParticipantsTable = ({
               <th onClick={() => setSort("tier")} style={{ cursor: "pointer" }}>
                 Rango{renderArrow("tier")}
               </th>
-              <th className="num" onClick={() => setSort("lp")} style={{ cursor: "pointer" }}>
+              <th onClick={() => setSort("lp")} style={{ cursor: "pointer" }}>
                 LP{renderArrow("lp")}
               </th>
-              <th className="num" onClick={() => setSort("wins")} style={{ cursor: "pointer" }}>
+              <th onClick={() => setSort("wins")} style={{ cursor: "pointer" }}>
                 Victorias{renderArrow("wins")}
               </th>
-              <th className="num" onClick={() => setSort("losses")} style={{ cursor: "pointer" }}>
+              <th onClick={() => setSort("losses")} style={{ cursor: "pointer" }}>
                 Derrotas{renderArrow("losses")}
               </th>
-              <th className="num" onClick={() => setSort("winrate")} style={{ cursor: "pointer" }}>
+              <th onClick={() => setSort("winrate")} style={{ cursor: "pointer" }}>
                 WR{renderArrow("winrate")}
               </th>
-              <th onClick={() => setSort("lpToday")} style={{ cursor: "pointer" }} title="Variación de LP en las últimas 24 horas">
+              <th onClick={() => setSort("lpToday")} style={{ cursor: "pointer" }}>
                 Tendencia{renderArrow("lpToday")}
               </th>
               <th>Racha</th>
-              <th>Directos</th>
-              <th>Enlaces</th>
+              <th>Twitch</th>
+              <th>Stats</th>
             </tr>
           </thead>
           {!loading && (
@@ -347,7 +329,7 @@ const ParticipantsTable = ({
                   </td>
                 </tr>
               )}
-              {sortedRows.map((item) => {
+              {sortedRows.map((item, idx) => {
                 const solo = item.data.soloQ
                 const riotId =
                   item.data.riotId ??
@@ -355,7 +337,6 @@ const ParticipantsTable = ({
                 const key = participantKey(item.base)
                 const isFavorite = favorites.has(key)
                 const isExpanded = expandedKey === key
-                const pos = globalPositions.get(key) ?? 0
                 const playerHref = buildPlayerUrl(
                   item.base.gameName,
                   item.base.tagLine,
@@ -365,7 +346,7 @@ const ParticipantsTable = ({
                   <Fragment key={key}>
                     <tr
                       onClick={() => setExpandedKey(isExpanded ? null : key)}
-                      className={`participant-row${pos === 1 ? " rank-top-1" : ""}`}
+                      className={`participant-row${idx === 0 ? " rank-top-1" : ""}`}
                     >
                       <td data-label="Fav">
                         <button
@@ -388,17 +369,16 @@ const ParticipantsTable = ({
                       <td data-label="#">
                         <span
                           className={
-                            pos === 1
+                            idx === 0
                               ? "pos-badge pos-1"
-                              : pos === 2
+                              : idx === 1
                                 ? "pos-badge pos-2"
-                                : pos === 3
+                                : idx === 2
                                   ? "pos-badge pos-3"
                                   : "pos-badge"
                           }
-                          title="Posición en el ranking general"
                         >
-                          {pos}
+                          {idx + 1}
                         </span>
                         <span className="expand-caret">
                           {isExpanded ? "▾" : "▸"}
@@ -409,7 +389,7 @@ const ParticipantsTable = ({
                         <div className="player-identity-cell">
                           <FallbackImage
                             src={getTierEmblemUrl(solo?.tier)}
-                            alt={formatTierEs(solo?.tier)}
+                            alt={solo?.tier ?? "Unranked"}
                             className="player-row-avatar"
                           />
                           <div className="player-identity-texts">
@@ -427,15 +407,6 @@ const ParticipantsTable = ({
                               >
                                 {item.base.alias || item.base.gameName}
                               </Link>
-                              {(() => {
-                                // RF-92: se muestra con fines informativos, identificado como no habilitado.
-                                const reason = prizeIneligibilityReason(leaderboardAdminFlags(item.base))
-                                return reason ? (
-                                  <span className="admin-status-badge" data-testid="admin-status" title={`${reason}: no compite por premios`}>
-                                    {reason}
-                                  </span>
-                                ) : null
-                              })()}
                               {item.inGame && (
                                 <span
                                   className="in-game-badge"
@@ -445,15 +416,7 @@ const ParticipantsTable = ({
                                 </span>
                               )}
                             </div>
-                            <span className="player-riotid-sub">
-                              {riotId}
-                              <span
-                                className="region-chip"
-                                title={PLATFORMS[resolvePlatformSafe(item.base.region)].name}
-                              >
-                                {platformLabel(item.base.region)}
-                              </span>
-                            </span>
+                            <span className="player-riotid-sub">{riotId}</span>
                           </div>
                         </div>
                       </td>
@@ -471,7 +434,7 @@ const ParticipantsTable = ({
                           >
                             <FallbackImage
                               src={getTierEmblemUrl(solo.tier)}
-                              alt={formatTierEs(solo.tier)}
+                              alt={solo.tier}
                               className="tier-mini-crest"
                             />
                             {formatTierEs(solo.tier, solo.rank)}
@@ -483,22 +446,22 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="LP" className="lp-font num">
+                      <td data-label="LP" className="lp-font">
                         {solo ? solo.lp.toLocaleString("es-CL") : "—"}
                       </td>
 
-                      <td data-label="Victorias" className="wins-cell num">
-                        {item.tournament.wins}
+                      <td data-label="Victorias" className="wins-cell">
+                        {solo ? solo.wins : "—"}
                       </td>
 
-                      <td data-label="Derrotas" className="losses-cell num">
-                        {item.tournament.losses}
+                      <td data-label="Derrotas" className="losses-cell">
+                        {solo ? solo.losses : "—"}
                       </td>
 
-                      <td data-label="WR" className="num">
-                        {item.tournament.games > 0 ? (
+                      <td data-label="WR">
+                        {solo ? (
                           <span className="wr-badge">
-                            {calcWinrate(item.tournament.wins, item.tournament.losses)}%
+                            {calcWinrate(solo.wins, solo.losses)}%
                           </span>
                         ) : (
                           "—"
@@ -506,7 +469,17 @@ const ParticipantsTable = ({
                       </td>
 
                       <td data-label="Tendencia">
-                        <TrendCell delta={item.lpToday} since={item.lpTrendSince} />
+                        {item.lpToday === null || item.lpToday === 0 ? (
+                          <span className="trend-neutral">—</span>
+                        ) : item.lpToday > 0 ? (
+                          <span className="trend-up">
+                            ↑ +{item.lpToday}
+                          </span>
+                        ) : (
+                          <span className="trend-down">
+                            ↓ {item.lpToday}
+                          </span>
+                        )}
                       </td>
 
                       <td data-label="Racha">
@@ -528,11 +501,20 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="Directos">
+                      <td data-label="Twitch">
                         {item.base.twitch === "RETIRADO" ? (
                           <span className="status-retired">RETIRADO</span>
-                        ) : item.base.stream ? (
-                          <StreamCell channel={item.base.stream} live={liveStreams.data} />
+                        ) : item.base.twitch ? (
+                          <a
+                            href={`https://twitch.tv/${item.base.twitch}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className={`twitch-pill ${item.online ? "online" : "offline"}`}
+                          >
+                            <span className="twitch-dot" />
+                            {item.online ? "En vivo" : "Offline"}
+                          </a>
                         ) : (
                           <span style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
                             —
@@ -540,7 +522,7 @@ const ParticipantsTable = ({
                         )}
                       </td>
 
-                      <td data-label="Enlaces">
+                      <td data-label="Stats">
                         <div className="row-actions-cell">
                           <Link
                             href={playerHref}
@@ -553,7 +535,6 @@ const ParticipantsTable = ({
                             href={buildOpggUrl(
                               item.base.gameName,
                               item.base.tagLine,
-                              item.base.region,
                             )}
                             target="_blank"
                             rel="noreferrer"
@@ -591,7 +572,7 @@ const ParticipantsTable = ({
 
       {loading && (
         <div className="loading">
-          Actualizando ranking...
+          Actualizando clasificación en tiempo real...
         </div>
       )}
     </>

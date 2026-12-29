@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176" viewBox="0 0 176 176">
-  <!-- Marco de acero: doble bisel de pizarra, cantoneras de bronce y gema turquesa. Se usa como border-image (corte 64). -->
-  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b06a"/><stop offset=".4" stop-color="#9a7038"/><stop offset="1" stop-color="#5e4220"/></linearGradient><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop stop-color="#b9fff6"/><stop offset=".45" stop-color="#22b3b0"/><stop offset="1" stop-color="#0a4a4e"/></radialGradient><g id="c"><path d="M1 1H52V8L46 14H26L14 26V46L8 52H1z" fill="url(#b)" stroke="#120c05" stroke-width="2"/>
- <path d="M5 5H47V7L44 10H24L10 24V44L7 47H5z" fill="none" stroke="#e8c98d" stroke-opacity=".6" stroke-width="1.3"/>
- <path d="M52 5h10M5 52v10" stroke="#8fb0c2" stroke-width="2"/>
- <circle cx="11.5" cy="11.5" r="4.5" fill="url(#g)" stroke="#120c05" stroke-width="1.5"/></g></defs>
-  <g fill="none"><path d="M1.0 1.0H175.0V175.0H1.0z" stroke="#04080c" stroke-width="2"/><path d="M3.0 3.0H173.0V173.0H3.0z" stroke="#5f7e92" stroke-width="2"/><path d="M7.5 7.5H168.5V168.5H7.5z" stroke="#2b4152" stroke-width="7"/><path d="M11.75 11.75H164.25V164.25H11.75z" stroke="#6f8ea1" stroke-width="1.5"/><path d="M13.5 13.5H162.5V162.5H13.5z" stroke="#060c12" stroke-width="2"/></g>
-  <use href="#c"/><use href="#c" transform="matrix(-1 0 0 1 176 0)"/><use href="#c" transform="matrix(1 0 0 -1 0 176)"/><use href="#c" transform="matrix(-1 0 0 -1 176 176)"/>
-</svg>

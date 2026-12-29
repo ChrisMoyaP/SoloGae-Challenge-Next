@@ -5,7 +5,7 @@
 .player-page {
   width: 100%;
   padding: 1.25rem 0 2.5rem;
-  color: var(--text);
+  color: var(--ivory);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -15,7 +15,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--accent);
+  color: var(--teal);
   text-decoration: none;
   font-size: 0.86rem;
   font-weight: 600;
@@ -34,6 +34,11 @@
 /* ── Hero Banner del Jugador ── */
 .sg-prof-banner {
   position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(95deg, rgba(15, 17, 23, 0.94) 0%, rgba(21, 26, 38, 0.86) 55%, rgba(30, 36, 56, 0.72) 100%),
+    radial-gradient(circle at 80% 25%, rgba(124, 58, 237, 0.28), rgba(0, 229, 194, 0.16) 55%, transparent 80%);
   padding: 2rem 2.25rem;
   display: flex;
   align-items: center;
@@ -52,8 +57,8 @@
   height: 96px;
   border-radius: 50%;
   padding: 3px;
-  background: linear-gradient(135deg, var(--accent), var(--bronze));
-  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
+  background: linear-gradient(135deg, var(--teal), var(--purple));
+  box-shadow: 0 0 24px rgba(0, 229, 194, 0.28);
   flex-shrink: 0;
 }
 
@@ -80,10 +85,10 @@
 
 .sg-prof-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 2.1rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
   line-height: 1;
 }
 
@@ -103,7 +108,7 @@
 .sg-prof-online-dot {
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--win);
+  color: var(--teal);
 }
 
 .sg-prof-bio {
@@ -120,9 +125,9 @@
 }
 
 .sg-prof-chip {
-  background: color-mix(in srgb, var(--bg3) 85%, transparent);
+  background: rgba(30, 36, 49, 0.85);
   border: 1px solid var(--border);
-  color: var(--text);
+  color: var(--ivory);
   font-size: 0.72rem;
   font-weight: 500;
   padding: 0.22rem 0.65rem;
@@ -141,7 +146,7 @@
   margin: 0;
   font-size: 0.84rem;
   font-style: italic;
-  color: color-mix(in srgb, var(--text) 72%, transparent);
+  color: rgba(245, 247, 250, 0.72);
   text-align: right;
   max-width: 240px;
 }
@@ -160,7 +165,6 @@
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.1rem;
   overflow-x: auto;
-  scroll-margin-top: 88px;
 }
 
 .sg-prof-tab {
@@ -178,12 +182,12 @@
 }
 
 .sg-prof-tab:hover {
-  color: var(--text);
+  color: var(--ivory);
 }
 
 .sg-prof-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  color: var(--teal);
+  border-bottom-color: var(--teal);
 }
 
 /* ── Top Grid (3 Cards) ── */
@@ -194,10 +198,9 @@
 }
 
 .sg-prof-card-title {
-  font-family: var(--font-title);
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
   margin: 0 0 0.9rem;
 }
 
@@ -220,14 +223,14 @@
   width: 84px;
   height: 84px;
   object-fit: contain;
-  filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--accent) 20%, transparent));
+  filter: drop-shadow(0 6px 18px rgba(0, 229, 194, 0.2));
 }
 
 .sg-prof-tier-title {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1.45rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
   margin-top: 0.35rem;
 }
 
@@ -253,7 +256,7 @@
 
 .sg-prof-rank-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--bronze));
+  background: linear-gradient(90deg, var(--teal), var(--purple));
   border-radius: 99px;
 }
 
@@ -293,7 +296,7 @@
 .sg-prof-wl-icon {
   width: 30px;
   height: 30px;
-  border-radius: var(--radius);
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -301,13 +304,13 @@
 }
 
 .sg-prof-wl-icon.teal {
-  background: var(--win-dim);
-  color: var(--win);
+  background: var(--teal-dim);
+  color: var(--teal);
 }
 
 .sg-prof-wl-icon.coral {
-  background: var(--loss-dim);
-  color: var(--loss);
+  background: var(--coral-dim);
+  color: var(--coral);
 }
 
 .sg-prof-wl-label {
@@ -316,10 +319,10 @@
 }
 
 .sg-prof-wl-val {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
   line-height: 1.05;
 }
 
@@ -341,10 +344,10 @@
 
 .sg-prof-donut-center {
   position: absolute;
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
 }
 
 .sg-prof-donut-caption {
@@ -354,11 +357,10 @@
 
 .sg-prof-detail-btn {
   width: 100%;
-  background: var(--btn-bg);
-  box-shadow: var(--relief);
+  background: var(--bg3);
   border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: var(--radius);
+  color: var(--ivory);
+  border-radius: 8px;
   padding: 0.5rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -367,7 +369,38 @@
 }
 
 .sg-prof-detail-btn:hover {
-  border-color: var(--accent);
+  border-color: var(--teal);
+}
+
+/* Card 3: Información */
+.sg-prof-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.sg-prof-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.sg-prof-info-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sg-prof-info-label {
+  color: var(--text-muted);
+}
+
+.sg-prof-info-val {
+  font-weight: 600;
+  color: var(--ivory);
 }
 
 /* ── Mid Grid: Tendencia + Campeones favoritos ── */
@@ -377,7 +410,64 @@
   gap: 1.15rem;
 }
 
-/* ── Datos principales ── */
+.sg-prof-champs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 0.75rem;
+}
+
+.sg-prof-champ-tile {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.sg-prof-champ-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 229, 194, 0.4);
+}
+
+.sg-prof-champ-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+.sg-prof-champ-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ivory);
+  margin-top: 0.2rem;
+}
+
+.sg-prof-champ-wr {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+.sg-prof-champ-games {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+/* ── Bottom Grid: Últimas partidas + Datos principales ── */
+.sg-prof-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.15rem;
+  align-items: start;
+}
+
 .sg-prof-metrics-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -387,7 +477,7 @@
 .sg-prof-metric-box {
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 12px;
   padding: 1.1rem;
   display: flex;
   align-items: center;
@@ -397,7 +487,7 @@
 .sg-prof-metric-icon {
   width: 40px;
   height: 40px;
-  border-radius: var(--radius);
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -406,18 +496,18 @@
 }
 
 .sg-prof-metric-icon.teal {
-  background: var(--accent-dim);
-  color: var(--accent);
+  background: var(--teal-dim);
+  color: var(--teal);
 }
 
 .sg-prof-metric-icon.gold {
-  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  background: rgba(240, 180, 41, 0.14);
   color: var(--gold);
 }
 
 .sg-prof-metric-icon.purple {
-  background: var(--bronze-dim);
-  color: var(--gold);
+  background: var(--purple-dim);
+  color: #c4b5fd;
 }
 
 .sg-prof-metric-label {
@@ -426,10 +516,10 @@
 }
 
 .sg-prof-metric-val {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1.65rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
   line-height: 1.1;
   margin-top: 2px;
 }
@@ -439,6 +529,256 @@
   color: var(--text-muted);
   margin-top: 2px;
 }
+
+/* ── Historial de Partidas Expandible ── */
+.match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.match-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.match-card.win {
+  border-left-color: var(--teal);
+}
+
+.match-card.loss {
+  border-left-color: var(--coral);
+}
+
+.match-card-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.match-champ-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.match-champ-name {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.match-kda {
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-size: 0.96rem;
+  color: var(--ivory);
+  font-weight: 700;
+  min-width: 72px;
+}
+
+.match-duration {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.match-expand {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.match-detail-kda {
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.match-detail-kda.great { color: var(--teal); }
+.match-detail-kda.poor  { color: var(--coral); }
+.match-detail-kda.normal { color: var(--ivory); }
+
+.match-detail-ratio {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.match-detail-stats {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.match-detail-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.match-detail-stat-value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+.match-detail-stat-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.items-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+.rune-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.match-expand-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.match-date {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.teams-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.team-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.team-title {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.2rem;
+}
+.team-title.blue { color: var(--blue); }
+.team-title.red  { color: var(--coral); }
+
+.team-player {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.team-player.is-me {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.team-champ-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* Comparativa del Torneo */
+.tournament-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: 44px 64px 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.compare-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.compare-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+.compare-bar-wrap {
+  height: 7px;
+  background: var(--bg3);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.compare-bar-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 99px;
+}
+
+.compare-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.compare-avg-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.compare-indicator {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+.compare-indicator.above { color: var(--teal); background: var(--teal-dim); }
+.compare-indicator.below { color: var(--coral); background: var(--coral-dim); }
+.compare-indicator.equal { color: var(--text-muted); background: var(--bg3); }
 
 .profile-loading,
 .empty-state {
@@ -457,7 +797,8 @@
 /* ── Responsive ── */
 @media (max-width: 1024px) {
   .sg-prof-top-grid,
-  .sg-prof-mid-grid {
+  .sg-prof-mid-grid,
+  .sg-prof-bottom-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -487,58 +828,7 @@
     grid-template-columns: 1fr;
   }
 
+  .teams-grid {
+    grid-template-columns: 1fr;
+  }
 }
-
-.sg-prof-online-dot.is-out { color: var(--loss); }
-
-/* Datos principales en la fila superior del Resumen: más compactos. */
-.sg-prof-top-grid .sg-prof-metric-box { padding: 0.7rem; gap: 0.6rem; }
-.sg-prof-top-grid .sg-prof-metric-icon { width: 32px; height: 32px; font-size: 0.95rem; }
-.sg-prof-top-grid .sg-prof-metric-val { font-size: 1.3rem; }
-
-/* Campeones y roles del torneo. */
-.sg-champ-table { width: 100%; border-collapse: collapse; }
-.sg-champ-table th { padding: 0 0.5rem 0.4rem; text-align: left; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
-.sg-champ-table td { padding: 0.35rem 0.5rem; border-top: 1px solid var(--border); }
-.sg-champ-table :is(th, td):first-child { padding-left: 0; }
-.sg-champ-table :is(th, td):last-child { padding-right: 0; }
-.sg-champ-cell { display: flex; align-items: center; gap: 0.65rem; font-size: 0.84rem; color: var(--text); }
-.sg-champ-img { width: 36px; height: 36px; flex-shrink: 0; border-radius: var(--radius); border: 1px solid var(--border); object-fit: cover; }
-.sg-champ-kda { display: block; font-size: 0.72rem; color: var(--text-muted); }
-.sg-play-num { display: flex; align-items: center; gap: 0.6rem; font-size: 0.84rem; color: var(--text); }
-.sg-play-num .sg-play-bar { flex: 1; min-width: 36px; }
-.sg-play-num strong { width: 2.6rem; text-align: right; }
-.sg-play-bar { display: block; height: 7px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
-.sg-play-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-.is-high { color: var(--win); }
-.is-low { color: var(--loss); }
-.is-high .sg-play-bar > span { background: var(--win); }
-.is-low .sg-play-bar > span { background: var(--loss); }
-.sg-role-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem 1.5rem; margin: 0; padding: 0; list-style: none; }
-.sg-role-head { display: flex; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.84rem; color: var(--text); }
-.sg-role-sub { margin-top: 0.35rem; font-size: 0.72rem; color: var(--text-muted); }
-/* Pestaña Campeones: todas las columnas; en pantallas angostas se desplaza dentro de la tarjeta. */
-.sg-champ-scroll { overflow-x: auto; }
-.sg-champ-table.is-full { min-width: 860px; font-size: 0.84rem; color: var(--text); }
-.sg-champ-table.is-full .sg-champ-img { width: 40px; height: 40px; }
-.sg-champ-table.is-full :is(th, td):nth-child(n + 5) { text-align: center; }
-.sg-champ-table.is-records { min-width: 620px; font-size: 0.84rem; color: var(--text); }
-.sg-champ-sort { padding: 0.25rem 0; background: none; border: 0; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
-.sg-champ-sort:hover, th[aria-sort="ascending"] .sg-champ-sort, th[aria-sort="descending"] .sg-champ-sort { color: var(--accent); }
-.is-assist { color: var(--gold); }
-.sg-champ-of, .sg-champ-note { font-size: 0.72rem; color: var(--text-muted); }
-.sg-champ-note { margin: 0.75rem 0 0; }
-@media (max-width: 480px) { .sg-champ-table:not(.is-full) .sg-play-bar { display: none; } }
-
-/* Patrones de juego (Estadísticas). */
-.sg-pattern-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; margin: 0 0 1.25rem; }
-.sg-pattern-totals > div { padding: 0.7rem 0.9rem; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); }
-.sg-pattern-totals dt { font-size: 0.74rem; color: var(--text-muted); }
-.sg-pattern-totals dd { margin: 0.15rem 0 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text); }
-.sg-pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.5rem; }
-.sg-pattern-grid h3 { margin: 0 0 0.75rem; font-size: 0.84rem; color: var(--text); }
-.sg-pattern-grid ul { display: grid; gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
-.sg-pattern-grid .is-high .sg-role-head strong { color: var(--win); }
-.sg-pattern-grid .is-low .sg-role-head strong { color: var(--loss); }
-.sg-pattern-grid .is-few .sg-role-head { color: var(--text-muted); }
-.sg-pattern-grid .is-few .sg-play-bar > span { background: var(--text-muted); }

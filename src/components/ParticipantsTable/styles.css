@@ -8,6 +8,9 @@
   align-items: center;
   gap: 0.65rem;
   margin-bottom: 1rem;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 0.75rem 1rem;
 }
 
@@ -30,8 +33,8 @@
   width: 100%;
   background: var(--bg3);
   border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: var(--radius);
+  color: var(--ivory);
+  border-radius: 8px;
   padding: 0.55rem 0.85rem 0.55rem 2.15rem;
   font-size: 0.84rem;
   font-family: inherit;
@@ -44,14 +47,14 @@
 
 .toolbar-search:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--teal);
 }
 
 .toolbar-select {
   background: var(--bg3);
   border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: var(--radius);
+  color: var(--ivory);
+  border-radius: 8px;
   padding: 0.55rem 0.85rem;
   font-size: 0.82rem;
   font-family: inherit;
@@ -62,15 +65,14 @@
 
 .toolbar-select:hover,
 .toolbar-select:focus {
-  border-color: var(--accent);
+  border-color: var(--teal);
 }
 
 .toolbar-btn {
-  background: var(--btn-bg);
-  box-shadow: var(--relief);
+  background: var(--bg3);
   border: 1px solid var(--border);
   color: var(--text-muted);
-  border-radius: var(--radius);
+  border-radius: 8px;
   padding: 0.55rem 0.85rem;
   font-size: 0.8rem;
   font-weight: 600;
@@ -83,14 +85,14 @@
 }
 
 .toolbar-btn:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
+  color: var(--ivory);
+  border-color: #3f4d6b;
 }
 
 .toolbar-btn.active {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: #091316;
+  background: var(--teal);
+  border-color: var(--teal);
   font-weight: 700;
 }
 
@@ -98,6 +100,9 @@
 .participants-table-container {
   width: 100%;
   overflow-x: auto;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
 .participants-table {
@@ -108,7 +113,7 @@
 }
 
 .participants-table thead tr {
-  background: color-mix(in srgb, var(--bg3) 55%, transparent);
+  background: rgba(30, 36, 49, 0.55);
 }
 
 .participants-table th {
@@ -126,22 +131,17 @@
 
 .participants-table td {
   padding: 0.85rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 4%, transparent);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   font-size: 0.88rem;
   vertical-align: middle;
 }
-
-.participants-table td:nth-child(2) { white-space: nowrap; }
-
-/* RF-09 (ciclo 10): cifras a la derecha, bajo su encabezado (en móvil la fila es una tarjeta). */
-.participants-table .num { text-align: right; }
 
 .participants-table tbody tr:last-child td {
   border-bottom: none;
 }
 
 .participants-table tbody tr:hover {
-  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .participant-row {
@@ -150,7 +150,7 @@
 }
 
 .participant-row.rank-top-1 {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 65%);
+  background: linear-gradient(90deg, rgba(0, 229, 194, 0.06) 0%, transparent 65%);
 }
 
 /* Favorito */
@@ -170,9 +170,7 @@
 
 /* Posiciones */
 .pos-badge {
-  display: inline-block;
-  min-width: 1.2rem; /* la flecha no se mueve entre la posición 9 y la 10 */
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1rem;
   font-weight: 700;
   color: var(--text-muted);
@@ -183,11 +181,11 @@
 }
 
 .pos-2 {
-  color: var(--rank-2);
+  color: #cbd5e1;
 }
 
 .pos-3 {
-  color: var(--rank-3);
+  color: #d97706;
 }
 
 .expand-caret {
@@ -227,7 +225,7 @@
 }
 
 .player-alias-link {
-  color: var(--text);
+  color: var(--ivory);
   font-weight: 700;
   font-size: 0.92rem;
   text-decoration: none;
@@ -235,7 +233,7 @@
 }
 
 .player-alias-link:hover {
-  color: var(--accent);
+  color: var(--teal);
 }
 
 .player-riotid-sub {
@@ -247,9 +245,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: var(--win-dim);
-  color: var(--win);
-  border: 1px solid color-mix(in srgb, var(--win) 35%, transparent);
+  background: var(--teal-dim);
+  color: var(--teal);
+  border: 1px solid rgba(0, 229, 194, 0.35);
   border-radius: 99px;
   padding: 1px 7px;
   font-size: 0.66rem;
@@ -268,7 +266,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.24rem 0.6rem;
-  border-radius: var(--radius);
+  border-radius: 7px;
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;
@@ -280,23 +278,76 @@
   object-fit: contain;
 }
 
-/* Un color por rango; `--tone` lo oscurece sobre pergamino. */
-.tier-tag {
-  color: color-mix(in srgb, var(--tier, var(--text-muted)) var(--tone), var(--text));
-  background: color-mix(in srgb, var(--tier, var(--text-muted)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tier, var(--text-muted)) 45%, var(--border));
+.tier-iron {
+  color: #9ca3af;
+  background: rgba(156, 163, 175, 0.12);
+  border: 1px solid rgba(156, 163, 175, 0.25);
+}
+
+.tier-bronze {
+  color: #d97706;
+  background: rgba(217, 119, 6, 0.12);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
+.tier-silver {
+  color: #cbd5e1;
+  background: rgba(203, 213, 225, 0.12);
+  border: 1px solid rgba(203, 213, 225, 0.25);
+}
+
+.tier-gold {
+  color: var(--gold);
+  background: rgba(240, 180, 41, 0.12);
+  border: 1px solid rgba(240, 180, 41, 0.25);
+}
+
+.tier-platinum {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.tier-emerald {
+  color: var(--teal);
+  background: rgba(0, 229, 194, 0.12);
+  border: 1px solid rgba(0, 229, 194, 0.28);
+}
+
+.tier-diamond {
+  color: #a78bfa;
+  background: rgba(124, 58, 237, 0.15);
+  border: 1px solid rgba(124, 58, 237, 0.32);
+}
+
+.tier-master {
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.14);
+  border: 1px solid rgba(192, 132, 252, 0.3);
+}
+
+.tier-grandmaster {
+  color: var(--coral);
+  background: rgba(255, 107, 107, 0.14);
+  border: 1px solid rgba(255, 107, 107, 0.32);
+}
+
+.tier-challenger {
+  color: var(--gold);
+  background: rgba(240, 180, 41, 0.18);
+  border: 1px solid rgba(240, 180, 41, 0.4);
 }
 
 /* LP, Wins, Losses, Tendencia */
 .lp-font {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-weight: 700;
   font-size: 1.05rem;
-  color: var(--text);
+  color: var(--ivory);
 }
 
 .wins-cell {
-  color: var(--text);
+  color: var(--ivory);
   font-weight: 600;
 }
 
@@ -306,34 +357,23 @@
 
 .wr-badge {
   font-weight: 700;
-  color: var(--win);
+  color: var(--teal);
 }
 
 .trend-up {
-  color: var(--win);
+  color: var(--teal);
   font-weight: 700;
   font-size: 0.84rem;
 }
 
 .trend-down {
-  color: var(--loss);
+  color: var(--coral);
   font-weight: 700;
   font-size: 0.84rem;
 }
 
 .trend-neutral {
   color: var(--text-muted);
-  font-size: 0.84rem;
-}
-
-/* RF-01: la tendencia es un botón que abre su explicación. */
-.trend-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  white-space: nowrap;
-  cursor: help;
 }
 
 /* Racha (dots) */
@@ -350,11 +390,11 @@
 }
 
 .streak-dot.win {
-  background: var(--win);
+  background: var(--teal);
 }
 
 .streak-dot.loss {
-  background: var(--loss);
+  background: var(--coral);
 }
 
 /* Twitch Pill */
@@ -370,9 +410,9 @@
 }
 
 .twitch-pill.online {
-  background: var(--live-dim);
-  color: var(--live);
-  border: 1px solid color-mix(in srgb, var(--live) 35%, transparent);
+  background: var(--coral-dim);
+  color: var(--coral);
+  border: 1px solid rgba(255, 107, 107, 0.35);
 }
 
 .twitch-pill.offline {
@@ -389,7 +429,7 @@
 }
 
 .status-retired {
-  color: var(--loss);
+  color: var(--coral);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -403,10 +443,10 @@
 
 .profile-mini-btn {
   display: inline-block;
-  color: var(--accent);
-  background: var(--accent-dim);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  border-radius: var(--radius);
+  color: var(--teal);
+  background: var(--teal-dim);
+  border: 1px solid rgba(0, 229, 194, 0.3);
+  border-radius: 6px;
   padding: 3px 8px;
   font-size: 0.72rem;
   font-weight: 700;
@@ -414,26 +454,25 @@
 }
 
 .profile-mini-btn:hover {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--teal);
+  color: #091316;
 }
 
 .opgg-link {
   display: inline-block;
   color: var(--text-muted) !important;
-  background: var(--btn-bg);
-  box-shadow: var(--relief);
+  background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 6px;
   padding: 3px 8px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-decoration: none !important;
 }
 
 .opgg-link:hover {
-  color: var(--text) !important;
-  border-color: var(--border-strong);
+  color: var(--ivory) !important;
+  border-color: #4b5978;
 }
 
 /* Refresh spin */
@@ -484,8 +523,8 @@
 }
 
 .row-detail-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  color: var(--teal);
+  border-bottom-color: var(--teal);
 }
 
 .row-detail-loading,
@@ -498,13 +537,94 @@
 .row-detail-matches {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
 }
 
-.row-detail-more {
-  align-self: center;
+.row-match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  background: var(--bg2);
+  font-size: 0.8rem;
+}
+
+.row-match.win {
+  border-left-color: var(--teal);
+}
+
+.row-match.loss {
+  border-left-color: var(--coral);
+}
+
+.row-match-result {
+  width: 56px;
   flex-shrink: 0;
-  margin-top: 4px;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.row-match.win .row-match-result {
+  color: var(--teal);
+}
+
+.row-match.loss .row-match-result {
+  color: var(--coral);
+}
+
+.row-match-champ {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.row-match-rune {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.row-match-champ-name {
+  min-width: 90px;
+  flex-shrink: 0;
+}
+
+.row-match-role {
+  color: var(--text-muted);
+  min-width: 60px;
+  flex-shrink: 0;
+}
+
+.row-match-kda {
+  min-width: 110px;
+  flex-shrink: 0;
+}
+
+.row-match-ratio {
+  color: var(--text-muted);
+}
+
+.row-match-cs {
+  color: var(--text-muted);
+  min-width: 55px;
+  flex-shrink: 0;
+}
+
+.row-match-duration {
+  color: var(--text-muted);
+  min-width: 45px;
+  flex-shrink: 0;
+}
+
+.row-match-date {
+  color: var(--text-muted);
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .row-detail-stats-grid {
@@ -516,15 +636,15 @@
 .row-stat-card {
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 8px;
   padding: 10px 12px;
 }
 
 .row-stat-value {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--teal);
 }
 
 .row-stat-label {
@@ -553,7 +673,6 @@
   .participants-table-container {
     background: transparent;
     border: none;
-    box-shadow: none;
     overflow-x: visible;
   }
 
@@ -585,12 +704,12 @@
     gap: 0.5rem 0.75rem;
     background: var(--bg2);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: 14px;
     padding: 0.9rem 1rem;
   }
 
   .participants-table tbody tr.participant-row.rank-top-1 {
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    border-color: rgba(0, 229, 194, 0.45);
   }
 
   .participants-table td {
@@ -599,13 +718,12 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.25rem 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--text) 4%, transparent);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
     font-size: 0.84rem;
   }
 
   .participants-table td::before {
     content: attr(data-label);
-    font-family: var(--font-sans);
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -661,51 +779,4 @@
   .row-match-date {
     margin-left: 0;
   }
-}
-/* RF-03: servidor del participante en el ranking unificado */
-.region-chip {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0 0.35rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 0.65rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  color: var(--text-muted);
-  vertical-align: middle;
-}
-
-/* RF-92 — Participante sin derecho a premios (descalificado, retirado o sin derecho). */
-.admin-status-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.4rem;
-  padding: 0 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--loss) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--loss) 12%, transparent);
-  color: var(--loss);
-  font-size: 0.66rem;
-  font-weight: 600;
-  line-height: 1.6;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-/* RF-06 (ciclo 10): en 320-360 px el rango no cabe en dos columnas. */
-@media (max-width: 360px) {
-  .participants-table tbody tr.participant-row { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Classic: la tabla completa cabe sin desplazamiento horizontal desde 1280 px. */
-@media (min-width: 769px) and (max-width: 1500px) {
-  .participants-table :is(th, td) { padding-left: 0.35rem; padding-right: 0.35rem; }
-  .participants-table :is(th, td):first-child { padding-left: 0.7rem; }
-  .participants-table :is(th, td):last-child { padding-right: 0.7rem; }
-}
-@media (max-width: 768px) {
-  .participants-table .tier-tag { padding: 0.2rem 0.4rem; font-size: 0.74rem; }
-  .participants-table .twitch-pill { white-space: nowrap; padding: 0.2rem 0.4rem; }
 }

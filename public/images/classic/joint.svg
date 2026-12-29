@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="34" height="68" viewBox="0 0 34 68">
-  <!-- Junta entre placas de la barra, con remaches. -->
-  <defs><radialGradient id="r" cx=".35" cy=".3" r=".8"><stop stop-color="#8aa4b4"/><stop offset=".6" stop-color="#3a5061"/><stop offset="1" stop-color="#101b24"/></radialGradient></defs>
-  <path d="M20 0l-8 14v40l8 14" fill="none" stroke="#0b141c" stroke-width="2"/><path d="M22 0l-8 14v40l8 14" fill="none" stroke="#5b7586" stroke-opacity=".6"/>
-  <g fill="url(#r)" stroke="#0b141c"><circle cx="5" cy="17" r="3"/><circle cx="5" cy="51" r="3"/><circle cx="27" cy="17" r="3"/><circle cx="27" cy="51" r="3"/></g>
-</svg>

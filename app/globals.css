@@ -1,6 +1,31 @@
 /* ═══════════════════════════════════════════════════════════════════
-   SOLOGAE — base y páginas (tokens, paneles y marcos: app/classic.css)
+   SOLOGAE DESIGN SYSTEM (04. Sistema de diseño)
    ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Paleta oficial SOLOGAE */
+  --bg:           #0F1117; /* Gris oscuro base */
+  --bg1:          #0B0D13;
+  --bg2:          #151923; /* Superficie de cards */
+  --bg3:          #1E2431; /* Gris océano */
+  --border:       #262F42; /* Borde océano sutil */
+  --border-light: rgba(255, 255, 255, 0.08);
+
+  --teal:         #00E5C2; /* Teal eléctrico (Primario) */
+  --teal-dim:     rgba(0, 229, 194, 0.14);
+  --purple:       #7C3AED; /* Violeta profundo (Secundario / Torneos) */
+  --purple-dim:   rgba(124, 58, 237, 0.16);
+  --coral:        #FF6B6B; /* Coral cálido (Derrotas / En vivo) */
+  --coral-dim:    rgba(255, 107, 107, 0.15);
+  --ivory:        #F5F7FA; /* Marfil (Texto principal) */
+  --text-muted:   #8B95A5; /* Texto secundario legible */
+
+  /* Alias semánticos para componentes existentes */
+  --gold:         #F0B429;
+  --green:        #00E5C2;
+  --red:          #FF6B6B;
+  --blue:         #38BDF8;
+}
 
 /* ===== SCROLLBAR ===== */
 ::-webkit-scrollbar {
@@ -15,7 +40,7 @@
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--c-bronze);
+  background: #333f58;
 }
 
 /* ===== RESET Y BASE ===== */
@@ -24,26 +49,20 @@
 }
 
 body {
-  font-family: var(--font-sans), 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--bg);
   background-image:
-    url("/images/classic/steel.svg"),
-    radial-gradient(circle at 50% -10%, rgba(200, 155, 60, 0.13) 0%, transparent 45%),
-    linear-gradient(180deg, #101B25 0%, var(--c-night) 60%);
+    radial-gradient(circle at 15% 0%, rgba(0, 229, 194, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 85% 10%, rgba(124, 58, 237, 0.07) 0%, transparent 45%);
   background-attachment: fixed;
-  color: var(--text);
-  font-variant-numeric: tabular-nums; /* RF-09: cifras del mismo ancho en todas las columnas */
+  color: var(--ivory);
   margin: 0;
   padding: 0;
   min-height: 100dvh;
-  /* El footer queda al final de la ventana con poco contenido y baja con él cuando la supera. */
-  display: flex;
-  flex-direction: column;
   -webkit-font-smoothing: antialiased;
 }
 
 .sg-app-shell {
-  flex: 1 0 auto;
   padding-bottom: 3.5rem;
 }
 
@@ -53,17 +72,17 @@ body {
   }
 }
 
-/* Contenedor principal (RF-06, ciclo 10): 96 % del ancho, hasta 1900 px. */
+/* Contenedor principal */
 .sg-container,
 .page-wrapper {
-  width: min(96%, 1900px);
+  max-width: 1440px;
   margin: 0 auto;
+  padding: 0 1.5rem;
 }
 
 @media (max-width: 640px) {
   .sg-container,
   .page-wrapper {
-    width: 100%;
     padding: 0 1rem;
   }
 }
@@ -82,7 +101,7 @@ body {
   font-size: 0.86rem;
   font-weight: 600;
   padding: 0.62rem 1.2rem;
-  border-radius: var(--radius);
+  border-radius: 8px;
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;
@@ -95,43 +114,40 @@ body {
   font-size: 0.8rem;
 }
 
-/* Guía: placa de acero con bisel dorado. */
 .sg-btn-primary {
-  background: linear-gradient(180deg, #2B4356 0%, #16242F 55%, #1E3140 100%);
-  border: 2px solid var(--c-gold);
-  color: #F3DFAE;
+  background: var(--teal);
+  color: #091316;
   font-weight: 700;
-  box-shadow: 0 0 0 1px #1C1207, inset 0 0 0 1px #0B141C, inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 2px 5px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 18px rgba(0, 229, 194, 0.22);
 }
 
 .sg-btn-primary:hover {
-  border-color: var(--c-gold-bright);
-  color: #FFF1CB;
-  box-shadow: 0 0 0 1px #1C1207, inset 0 0 0 1px #0B141C, 0 0 12px rgba(229, 194, 113, 0.45);
+  background: #1bf2d0;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(0, 229, 194, 0.35);
 }
 
 .sg-btn-secondary {
-  background: var(--btn-bg);
-  color: var(--text);
-  border-color: var(--c-bronze);
-  box-shadow: var(--relief);
+  background: var(--bg3);
+  color: var(--ivory);
+  border-color: var(--border);
 }
 
 .sg-btn-secondary:hover {
-  border-color: var(--c-gold);
-  color: var(--accent);
+  border-color: #42506b;
+  background: #252d3d;
 }
 
 .sg-btn-purple {
-  background: linear-gradient(180deg, #A87B34 0%, var(--c-bronze) 50%, #6B4C1B 100%);
-  border-color: #3E2B0C;
-  color: #FFF6E0;
+  background: var(--purple);
+  color: var(--ivory);
   font-weight: 700;
-  box-shadow: var(--relief);
+  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.28);
 }
 
 .sg-btn-purple:hover {
-  background: linear-gradient(180deg, #BB8C40 0%, #9C722E 50%, #7A5821 100%);
+  background: #8b4bf7;
+  transform: translateY(-1px);
 }
 
 .sg-btn-ghost {
@@ -140,7 +156,7 @@ body {
   gap: 0.35rem;
   background: transparent;
   border: none;
-  color: var(--accent);
+  color: var(--teal);
   font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
@@ -160,43 +176,41 @@ body {
   align-items: center;
   gap: 0.35rem;
   padding: 0.22rem 0.65rem;
+  border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .sg-badge-live {
-  background: var(--live-dim);
-  color: var(--live);
-  border: 1px solid color-mix(in srgb, var(--live) 35%, transparent);
+  background: var(--coral-dim);
+  color: var(--coral);
+  border: 1px solid rgba(255, 107, 107, 0.35);
 }
 
 .sg-badge-tournament {
-  background: var(--bronze-dim);
-  color: var(--gold);
-  border: 1px solid color-mix(in srgb, var(--bronze) 40%, transparent);
+  background: var(--purple-dim);
+  color: #c4b5fd;
+  border: 1px solid rgba(124, 58, 237, 0.4);
 }
 
 .sg-badge-challenge {
-  background: color-mix(in srgb, var(--turquoise) 14%, transparent);
-  color: var(--turquoise);
-  border: 1px solid color-mix(in srgb, var(--turquoise) 35%, transparent);
-}
-
-.sg-badge-coral {
-  background: var(--loss-dim);
-  color: var(--loss);
-  border-color: color-mix(in srgb, var(--loss) 40%, transparent);
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--blue);
+  border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
 .sg-badge-teal {
-  background: var(--accent-dim);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--teal-dim);
+  color: var(--teal);
+  border: 1px solid rgba(0, 229, 194, 0.35);
 }
 
 /* Cards */
 .sg-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   padding: 1.25rem;
   position: relative;
   overflow: hidden;
@@ -219,11 +233,10 @@ body {
 
 .sg-section-title {
   margin: 0;
-  font-family: var(--font-title);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--text);
-  letter-spacing: 0.01em;
+  color: var(--ivory);
+  letter-spacing: -0.01em;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -240,7 +253,12 @@ body {
 /* Hero Banner */
 .sg-hero {
   position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--border);
   overflow: hidden;
+  background:
+    linear-gradient(95deg, #0D1018 0%, rgba(15, 19, 30, 0.92) 48%, rgba(20, 28, 46, 0.55) 100%),
+    radial-gradient(circle at 75% 30%, rgba(0, 229, 194, 0.22), rgba(124, 58, 237, 0.25) 55%, transparent 80%);
   padding: 2.75rem 2.5rem;
   display: grid;
   grid-template-columns: 1.25fr 1fr;
@@ -249,19 +267,13 @@ body {
   min-height: 330px;
 }
 
-/* Banner de Inicio sin contenido (FEATURES.homeHeroContent = false):
-   conserva fondo, bordes y alto en todos los anchos. */
-.sg-hero--empty {
-  min-height: 330px;
-}
-
 .sg-hero::before {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(600px circle at 80% 45%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
-    radial-gradient(500px circle at 65% 20%, color-mix(in srgb, var(--bronze) 18%, transparent), transparent 60%);
+    radial-gradient(600px circle at 80% 45%, rgba(0, 229, 194, 0.14), transparent 60%),
+    radial-gradient(500px circle at 65% 20%, rgba(124, 58, 237, 0.18), transparent 60%);
   pointer-events: none;
 }
 
@@ -272,30 +284,29 @@ body {
 }
 
 .sg-hero-kicker {
-  --accent: var(--c-gold-bright);
   display: inline-block;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--teal);
   margin-bottom: 0.65rem;
 }
 
 .sg-hero-title {
   margin: 0 0 0.85rem;
-  font-family: var(--font-brand);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: clamp(2.1rem, 4vw, 3.1rem);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--ivory);
 }
 
 .sg-hero-title .accent {
-  color: var(--c-gold-bright);
-  text-shadow: 0 0 24px rgba(229, 194, 113, 0.3);
+  color: var(--teal);
+  text-shadow: 0 0 24px rgba(0, 229, 194, 0.35);
 }
 
 .sg-hero-desc {
@@ -327,35 +338,35 @@ body {
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  background: color-mix(in srgb, var(--bg2) 72%, transparent);
+  background: rgba(21, 25, 35, 0.72);
   backdrop-filter: blur(12px);
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  border-radius: var(--radius-lg);
+  border: 1px solid rgba(0, 229, 194, 0.28);
+  border-radius: 16px;
   padding: 1rem 1.35rem;
-  box-shadow: var(--panel-shadow);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
 .sg-hero-art-logo {
   width: 84px;
   height: 84px;
   object-fit: contain;
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 35%, transparent));
+  filter: drop-shadow(0 0 14px rgba(0, 229, 194, 0.35));
 }
 
 .sg-hero-motto {
   text-align: right;
-  font-family: var(--font-brand);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.24em;
   line-height: 1.7;
-  color: color-mix(in srgb, var(--text) 65%, transparent);
+  color: rgba(245, 247, 250, 0.65);
   text-transform: uppercase;
   margin-top: auto;
 }
 
 .sg-hero-motto strong {
-  color: var(--accent);
+  color: var(--teal);
 }
 
 /* 3 Tarjetas de Resumen del Torneo */
@@ -366,6 +377,9 @@ body {
 }
 
 .sg-summary-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   padding: 1.2rem 1.3rem;
   display: flex;
   flex-direction: column;
@@ -377,7 +391,7 @@ body {
 }
 
 .sg-summary-card:hover {
-  border-color: var(--border-strong);
+  border-color: #36435e;
 }
 
 .sg-summary-top {
@@ -389,7 +403,7 @@ body {
 .sg-summary-icon {
   width: 42px;
   height: 42px;
-  border-radius: var(--radius);
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -398,21 +412,21 @@ body {
 }
 
 .sg-summary-icon.teal {
-  background: var(--accent-dim);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--teal-dim);
+  color: var(--teal);
+  border: 1px solid rgba(0, 229, 194, 0.3);
 }
 
 .sg-summary-icon.gold {
-  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  background: rgba(240, 180, 41, 0.14);
   color: var(--gold);
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  border: 1px solid rgba(240, 180, 41, 0.3);
 }
 
 .sg-summary-icon.coral {
-  background: var(--loss-dim);
-  color: var(--loss);
-  border: 1px solid color-mix(in srgb, var(--loss) 30%, transparent);
+  background: var(--coral-dim);
+  color: var(--coral);
+  border: 1px solid rgba(255, 107, 107, 0.3);
 }
 
 .sg-summary-kicker {
@@ -426,7 +440,7 @@ body {
 .sg-summary-heading {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--ivory);
   margin: 0.15rem 0;
 }
 
@@ -440,7 +454,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding-top: 0.55rem;
-  border-top: 1px solid color-mix(in srgb, var(--text) 5%, transparent);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
   font-size: 0.78rem;
   color: var(--text-muted);
 }
@@ -451,7 +465,7 @@ body {
   border-radius: 50%;
   background: var(--bg3);
   border: 1px solid var(--border);
-  color: var(--text);
+  color: var(--ivory);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -461,9 +475,9 @@ body {
 }
 
 .sg-arrow-circle:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #091316;
 }
 
 /* Jugadores destacados (Top 4) */
@@ -474,18 +488,22 @@ body {
 }
 
 .sg-featured-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 1rem 1.1rem;
   display: flex;
   align-items: center;
   gap: 0.9rem;
   text-decoration: none;
-  color: var(--text);
+  color: var(--ivory);
   transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .sg-featured-card:hover {
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  border-color: rgba(0, 229, 194, 0.45);
+  background: #181d29;
 }
 
 .sg-featured-avatar-wrap {
@@ -494,7 +512,7 @@ body {
   height: 52px;
   border-radius: 50%;
   background: var(--bg3);
-  border: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border: 2px solid rgba(0, 229, 194, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -516,7 +534,7 @@ body {
 .sg-featured-name {
   font-weight: 700;
   font-size: 0.96rem;
-  color: var(--text);
+  color: var(--ivory);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -535,7 +553,7 @@ body {
   gap: 0.35rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--win);
+  color: var(--teal);
 }
 
 /* Split Inferior: Clasificación en tiempo real + Últimas partidas */
@@ -565,18 +583,15 @@ body {
 .sg-mini-table td {
   padding: 0.75rem;
   font-size: 0.85rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 4%, transparent);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
-
-/* RF-09 (ciclo 10): cifras a la derecha, bajo su encabezado. */
-.sg-mini-table .num { text-align: right; }
 
 .sg-mini-table tbody tr:last-child td {
   border-bottom: none;
 }
 
 .sg-mini-table tbody tr:hover {
-  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .sg-player-cell {
@@ -584,12 +599,12 @@ body {
   align-items: center;
   gap: 0.65rem;
   text-decoration: none;
-  color: var(--text);
+  color: var(--ivory);
   font-weight: 600;
 }
 
 .sg-player-cell:hover {
-  color: var(--accent);
+  color: var(--teal);
 }
 
 .sg-player-mini-avatar {
@@ -606,25 +621,26 @@ body {
 .sg-recent-list {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.55rem;
 }
 
 .sg-recent-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.6rem 5.6rem 6.4rem;
+  grid-template-columns: 1.2fr auto auto auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.4rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   text-decoration: none;
-  color: var(--text);
-  font-size: 0.9rem;
-  transition: background 0.15s;
+  color: var(--ivory);
+  font-size: 0.82rem;
+  transition: border-color 0.15s;
 }
 
-.sg-recent-item:last-child { border-bottom: 0; }
 .sg-recent-item:hover {
-  background: color-mix(in srgb, var(--c-bronze) 12%, transparent);
+  border-color: #3b4866;
 }
 
 .sg-recent-who {
@@ -649,34 +665,31 @@ body {
   text-overflow: ellipsis;
 }
 
-/* RF-09 (ciclo 10): las tres etiquetas de resultado comparten medida; así no desplazan las columnas. */
-.sg-pill-win,
-.sg-pill-loss,
-.sg-pill-remake {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-width: 4.6rem;
+.sg-pill-win {
+  background: var(--teal-dim);
+  color: var(--teal);
+  border: 1px solid rgba(0, 229, 194, 0.3);
   padding: 0.18rem 0.55rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 700;
-  white-space: nowrap;
 }
-.sg-pill-win { background: var(--c-victory) linear-gradient(180deg, #26775F, var(--c-victory) 55%, #184F43); color: #E6F6EA; border-color: #0E3A30; }
-.sg-pill-loss { background: var(--c-defeat) linear-gradient(180deg, #A03330, var(--c-defeat) 55%, #6F1B1A); color: #FFE0DA; border-color: #4E1210; }
-.sg-pill-remake { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text-muted); }
+
+.sg-pill-loss {
+  background: var(--coral-dim);
+  color: var(--coral);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
 
 .sg-recent-kda {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-weight: 700;
   font-size: 0.92rem;
-  color: var(--text);
-  text-align: center;
-  white-space: nowrap;
+  color: var(--ivory);
 }
 
 .sg-recent-time {
@@ -688,6 +701,10 @@ body {
 
 /* Community Banner Footer */
 .sg-community-banner {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(90deg, rgba(15, 17, 23, 0.95) 0%, rgba(30, 36, 49, 0.82) 55%, rgba(124, 58, 237, 0.28) 100%);
   padding: 1.65rem 2rem;
   display: flex;
   align-items: center;
@@ -697,12 +714,12 @@ body {
 
 .sg-community-title {
   margin: 0;
-  font-family: var(--font-brand);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 1.45rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--ivory);
 }
 
 .sg-community-sub {
@@ -723,6 +740,11 @@ body {
 }
 
 .sg-ranking-banner {
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(95deg, #0D1018 0%, rgba(21, 25, 35, 0.9) 55%, rgba(0, 229, 194, 0.14) 100%),
+    radial-gradient(circle at 80% 35%, rgba(124, 58, 237, 0.24), transparent 65%);
   padding: 2.2rem 2.25rem;
   display: flex;
   align-items: center;
@@ -737,6 +759,9 @@ body {
 }
 
 .sg-kpi-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   padding: 1.15rem 1.3rem;
   display: flex;
   align-items: center;
@@ -751,16 +776,16 @@ body {
 }
 
 .sg-kpi-value {
-  font-family: var(--font-display);
+  font-family: var(--font-display), 'Rajdhani', sans-serif;
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--text);
+  color: var(--ivory);
 }
 
 .sg-kpi-sub {
   font-size: 0.72rem;
-  color: var(--accent);
+  color: var(--teal);
   margin-top: 0.4rem;
   font-weight: 600;
 }
@@ -774,11 +799,6 @@ body {
 
 .bottom-panels > * {
   min-width: 0;
-}
-
-.sg-rank-chart-col {
-  display: flex;
-  flex-direction: column;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -803,10 +823,6 @@ body {
     padding: 1.75rem 1.35rem;
     gap: 1.35rem;
     min-height: auto;
-  }
-
-  .sg-hero--empty {
-    min-height: 230px;
   }
 
   .sg-hero-visual {
@@ -851,216 +867,12 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .sg-recent-item {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.35rem;
+  }
+
   .sg-recent-time {
     font-size: 0.7rem;
   }
 }
-
-/* Reserva de espacio mientras carga el módulo de streams (evita saltos de diseño). */
-.hs-placeholder { min-height: 298px; }
-@media (max-width: 860px) { .hs-placeholder { min-height: 200px; } }
-
-/* Inicio → /ranking#prediccion: el ancla no queda bajo la barra fija. */
-.sg-prediction { scroll-margin-top: 88px; }
-
-/* Ciclo 9: aviso de la revisión local con datos reales. */
-.sg-review-banner { background: linear-gradient(180deg, #2E2618, #14110B); border-bottom: 1px solid var(--c-bronze); color: #E9D9B0; text-align: center; font-weight: 700; font-size: 0.85rem; padding: 6px 12px; letter-spacing: 0.02em; }
-
-/* ═══════════════════════════════════════════════════════════════════
-   Ciclo 9 — Inicio como dashboard competitivo
-   RF-08 (ciclo 10): cuadrícula 2 × 2 de tarjetas idénticas: Ranking | Streams / Partidas en curso |
-   Últimas partidas. La más alta define el alto de todas. En móvil, una columna con altos naturales.
-   ═══════════════════════════════════════════════════════════════════ */
-
-.sg-home--dashboard { gap: 1.35rem; }
-.sg-home--dashboard > section > * { min-width: 0; }
-
-.sg-home-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 18px;
-}
-.sg-home-grid--solo .sg-home-ranking { grid-column: 1 / -1; }
-/* Panel expandido: ocupa el ancho completo arriba; el ranking pasa debajo. Solo cambia el CSS: el
-   reproductor no se mueve en el DOM ni se recarga. */
-.sg-home-grid.is-streams-expanded { grid-auto-rows: auto; }
-.sg-home-grid.is-streams-expanded .sg-home-streams { order: -1; }
-.sg-home-grid.is-streams-expanded :is(.sg-home-streams, .sg-home-ranking) { grid-column: 1 / -1; }
-/* El encabezado mide lo mismo en las cuatro tarjetas. */
-.sg-home-grid :is(.sg-section-header, .sg-home-streams-head) { min-height: 34px; margin-bottom: 0.85rem; flex-wrap: nowrap; }
-.sg-home-grid .sg-section-title { font-size: 1.25rem; }
-
-/* Ranking con más protagonismo */
-.sg-home-ranking { display: flex; flex-direction: column; }
-.sg-home-ranking .sg-mini-table td { padding: 0.85rem 0.75rem; font-size: 0.95rem; }
-.sg-home-ranking .sg-player-mini-avatar { width: 32px; height: 32px; }
-
-/* Tarjeta de streams: reutiliza el fondo del banner, sin su alto mínimo ni su grilla */
-.sg-hero.sg-hero--streams.sg-home-streams {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-height: 0;
-  padding: 1.25rem;
-  container-type: inline-size;
-  container-name: homestreams;
-}
-.sg-home-streams-head {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-.sg-home-streams-head .sg-section-title { margin: 0; }
-.sg-home-live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg3);
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.sg-home-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
-.sg-home-live-pill.is-live { color: var(--live); background: var(--live-dim); border-color: color-mix(in srgb, var(--live) 35%, transparent); }
-.sg-home-live-pill.is-live .sg-home-live-dot { background: var(--live); box-shadow: 0 0 0 3px var(--live-dim); }
-.sg-home-expand { white-space: nowrap; }
-
-/* Sin transmisiones: estado vacío compacto (sin el alto reservado del banner) */
-.sg-home-streams .hs-placeholder { min-height: 180px; }
-.sg-home-streams .hs.hs-state {
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  text-align: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-}
-.sg-home-streams .hs-tv { width: 130px; }
-.sg-home-streams .hs-state-title { font-size: 1.15rem; }
-
-/* Con transmisiones, según el ancho real del panel (no de la ventana). Panel normal: reproductor a todo
-   el ancho; debajo, participantes + Modo Cine y una línea de información. */
-.sg-home-grid:not(.is-streams-expanded) .hs:not(.hs-state) {
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto;
-  align-content: space-between;
-  gap: 0.6rem 0.75rem;
-  min-height: 0;
-}
-.sg-home-grid:not(.is-streams-expanded) .hs-player { grid-column: 1 / -1; align-self: start; }
-.sg-home-grid:not(.is-streams-expanded) .hs-mode-cinema { position: static; grid-column: 2; grid-row: 2; align-self: center; }
-.sg-home-grid:not(.is-streams-expanded) .hs-list { grid-column: 1; grid-row: 2; }
-.sg-home-grid:not(.is-streams-expanded) .hs-list-head { display: none; } /* el encabezado ya da el total */
-.sg-home-grid:not(.is-streams-expanded) .hs-list ul { flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 0.3rem; scrollbar-width: thin; scrollbar-color: var(--c-bronze) transparent; }
-.sg-home-grid:not(.is-streams-expanded) .hs-list li { flex: 0 0 auto; max-width: 200px; }
-.sg-home-grid:not(.is-streams-expanded) .hs .hs-info { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; gap: 0.3rem 1rem; padding: 0; }
-.sg-home-grid:not(.is-streams-expanded) .hs-info-name { font-size: 1.15rem; }
-.sg-home-grid:not(.is-streams-expanded) .hs-info > .hs-live-badge { align-self: center; }
-.sg-home-grid:not(.is-streams-expanded) .hs-info-title { order: 1; flex: 1 0 100%; font-size: 0.8rem; -webkit-line-clamp: 1; }
-.sg-home-grid:not(.is-streams-expanded) .hs-info-stats > div { display: flex; align-items: baseline; gap: 0.35rem; }
-.sg-home-grid:not(.is-streams-expanded) .hs-info-stats dd { margin: 0; font-size: 0.95rem; }
-.sg-home-grid:not(.is-streams-expanded) .hs-info-actions { margin: 0 0 0 auto; }
-
-/* Panel ancho (pantallas grandes): información a la derecha del reproductor, desde arriba y junto a Modo
-   Cine; participantes en una fila horizontal bajo el video. */
-@container homestreams (min-width: 760px) {
-  .sg-home-grid:not(.is-streams-expanded) .hs:not(.hs-state) { grid-template-columns: minmax(0, 1fr) 240px; grid-template-rows: auto auto; align-content: center; gap: 0.75rem 1rem; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-player { grid-column: 1; grid-row: 1; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-mode-cinema { z-index: 3; grid-column: 2; grid-row: 1; place-self: start end; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-list { grid-column: 1; grid-row: 2; }
-  .sg-home-grid:not(.is-streams-expanded) .hs .hs-info { grid-column: 2; grid-row: 1 / -1; flex-flow: column; align-items: stretch; gap: 0.6rem; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-info > .hs-live-badge { align-self: flex-start; max-width: calc(100% - 7.25rem); margin: 0.2rem 0 0.4rem; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-info-name { font-size: 1.35rem; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-info-title { order: 0; flex: none; font-size: 0.85rem; -webkit-line-clamp: 4; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-info-stats { gap: 0.3rem 1rem; }
-  .sg-home-grid:not(.is-streams-expanded) .hs-info-actions { margin: auto 0 0; gap: 0.25rem; }
-}
-
-/* Fila 3: tarjetas compactas de igual ancho */
-.sg-home-bottom { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sg-home-bottom .sg-summary-card { padding: 1rem 1.15rem; gap: 0.75rem; }
-
-@media (max-width: 900px) {
-  .sg-home-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
-  .sg-home-expand { display: none; }
-}
-@media (max-width: 1024px) {
-  .sg-home-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sg-home-bottom > :last-child { grid-column: 1 / -1; }
-}
-@media (max-width: 860px) {
-  .sg-home-bottom { grid-template-columns: minmax(0, 1fr); }
-  .sg-home-bottom > :last-child { grid-column: auto; }
-}
-@media (max-width: 560px) {
-  .sg-home-grid .sg-section-title { font-size: 1.15rem; }
-  .sg-home-ranking .sg-mini-table td { padding: 0.65rem 0.5rem; font-size: 0.85rem; }
-  .sg-home-ranking .sg-mini-table th { padding: 0.55rem 0.5rem; }
-  .sg-hero.sg-hero--streams.sg-home-streams { padding: 0.85rem; }
-}
-
-/* Ajustes tras revisión visual */
-.sg-hero.sg-hero--streams.sg-home-streams { align-items: stretch; text-align: left; }
-/* Lado a lado: las filas se reparten el alto común, sea cual sea el número de participantes o partidas. */
-.sg-home-recent { display: flex; flex-direction: column; container: homerecent / inline-size; }
-/* RF-09: tarjeta angosta → dos líneas, para no recortar los nombres (igual que en móvil). */
-@container homerecent (max-width: 500px) {
-  .sg-recent-item { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.35rem; }
-  .sg-recent-item > :is(.sg-pill-win, .sg-pill-loss, .sg-pill-remake) { justify-self: end; }
-  .sg-recent-kda { text-align: left; }
-}
-@media (min-width: 901px) {
-  .sg-home-ranking-body { flex: 1; display: flex; flex-direction: column; }
-  .sg-home-ranking .sg-mini-table { flex: 1; }
-  .sg-home-ranking .sg-mini-table thead tr { height: 2.4rem; }
-  .sg-home-recent .sg-recent-list { flex: 1; }
-  .sg-home-recent .sg-recent-item { flex: 0 1 84px; }
-  .sg-home-recent .sg-recent-list > p { margin: auto; }
-}
-@media (min-width: 901px) and (max-width: 1200px) {
-  .sg-home-ranking .sg-mini-table th,
-  .sg-home-ranking .sg-mini-table td { padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.85rem; }
-  .sg-home-ranking .sg-mini-table th { font-size: 0.7rem; }
-}
-
-/* Teléfonos estrechos: un nombre largo pasa a dos líneas en vez de empujar las columnas. */
-@media (max-width: 400px) {
-  .sg-home-ranking .sg-mini-table th,
-  .sg-home-ranking .sg-mini-table td { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.74rem; }
-  .sg-home-ranking .sg-mini-table th { font-size: 0.65rem; letter-spacing: 0; }
-  .sg-home-ranking .sg-player-cell { overflow-wrap: anywhere; }
-  .sg-home-ranking .sg-mini-table td:nth-child(3),
-  .sg-home-ranking .tier-tag { white-space: normal; } /* RF-09: el rango cede ancho al nombre */
-  .sg-home-grid > .sg-card { padding: 1rem 0.85rem; }
-  .sg-home-grid .sg-section-title { font-size: 1rem; }
-  .sg-home-grid :is(.sg-badge, .sg-btn-ghost) { white-space: nowrap; }
-  .sg-home-grid .sg-btn-ghost { padding-left: 0; padding-right: 0; }
-}
-.sg-home-lp { font-family: var(--font-display); font-size: 0.98rem; font-weight: 700; }
-.sg-home-ranking .sg-mini-table abbr { text-decoration: none; cursor: help; }
-.sg-home-ranking .sg-mini-table td:nth-child(3) { white-space: nowrap; }
-@media (max-width: 560px) {
-  .sg-home-ranking .sg-player-mini-avatar { display: none; }
-  .sg-home-ranking .sg-mini-table th,
-  .sg-home-ranking .sg-mini-table td { padding-left: 0.4rem; padding-right: 0.4rem; }
-}
-
-/* Classic — rango en Inicio: emblema y texto en su color, sin placa. */
-.sg-home-tier.tier-tag { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; background: none; border: 0; padding: 0; }
-.sg-home-tier img { width: 26px; height: 26px; object-fit: contain; }
-.sg-parchment .sg-player-mini-avatar { background: radial-gradient(circle, #2A3E4E, #0E171F); border-color: #4B3A1C; padding: 4px; }
-.sg-home-ranking [data-testid="home-ranking-top"] { border-radius: 999px; background: #7C6244; color: #FBF3DF; border-color: #4B3A1C; }
-@media (max-width: 1200px) { .sg-home-tier img { display: none; } }
-
-/* Una sola columna: las partidas en curso cierran la página. */
-@media (max-width: 900px) { .sg-home--dashboard [data-testid="home-live-matches"] { order: 1; } }

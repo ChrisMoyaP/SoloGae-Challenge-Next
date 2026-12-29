@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176" viewBox="0 0 176 176">
-  <!-- Marco de pergamino: bronce biselado con cantoneras y remaches. Se usa como border-image (corte 64). -->
-  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b06a"/><stop offset=".4" stop-color="#9a7038"/><stop offset="1" stop-color="#5e4220"/></linearGradient><radialGradient id="r" cx=".35" cy=".3" r=".8"><stop stop-color="#f3d79a"/><stop offset=".6" stop-color="#8c6527"/><stop offset="1" stop-color="#3a2810"/></radialGradient><g id="c"><path d="M1 1H62V9L54 17H40L32 23H27L23 27V32L17 40V54L9 62H1z" fill="url(#b)" stroke="#1c1207" stroke-width="2"/>
- <path d="M5 5H56V8L51 13H38L30 19H25L19 25V30L13 38V51L8 56H5z" fill="none" stroke="#e8c98d" stroke-opacity=".7" stroke-width="1.4"/>
- <path d="M30 9.5c7-3 13 0 12 3.5M9.5 30c-3 7 0 13 3.5 12" fill="none" stroke="#2a1a09" stroke-width="1.8" stroke-linecap="round"/>
- <circle cx="14" cy="14" r="5.5" fill="url(#r)" stroke="#1c1207" stroke-width="1.5"/></g></defs>
-  <g fill="none"><path d="M1.0 1.0H175.0V175.0H1.0z" stroke="#0b0805" stroke-width="2"/><path d="M3.0 3.0H173.0V173.0H3.0z" stroke="#c79a55" stroke-width="2"/><path d="M8.0 8.0H168.0V168.0H8.0z" stroke="#6f5029" stroke-width="8"/><path d="M9.0 9.0H167.0V167.0H9.0z" stroke="#a87b40" stroke-width="2"/><path d="M13.0 13.0H163.0V163.0H13.0z" stroke="#241708" stroke-width="2"/><path d="M14.75 14.75H161.25V161.25H14.75z" stroke="#b58a4c" stroke-width="1.5"/></g>
-  <use href="#c"/><use href="#c" transform="matrix(-1 0 0 1 176 0)"/><use href="#c" transform="matrix(1 0 0 -1 0 176)"/><use href="#c" transform="matrix(-1 0 0 -1 176 176)"/>
-</svg>

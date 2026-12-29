@@ -4,8 +4,11 @@ import type { LiveGame, LiveGamePlayer } from "@/types/LiveGame"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
 import { getDataDragonDataUrl } from "@/utils/dataDragon"
 
-import { resolvePlatform } from "@/constants/regions"
-import { getStoredActiveGame } from "@/lib/liveStatus"
+const LA2 = "https://la2.api.riotgames.com"
+
+function riotHeaders() {
+  return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
+}
 
 const QUEUE_NAMES: Record<number, string> = {
   420: "Ranked Solo/Duo",
@@ -16,17 +19,20 @@ const QUEUE_NAMES: Record<number, string> = {
 }
 
 async function getChampionMap(): Promise<Record<number, string>> {
-  // RF-05: un fallo puntual de Data Dragon no se guarda (antes dejaba 24 h sin imágenes).
   return withServerCache("ddragon:champions", 86_400, async () => {
-    const res = await fetch(getDataDragonDataUrl("champion.json"))
-    if (!res.ok) throw new Error(`Data Dragon respondió ${res.status}`)
-    const data = await res.json() as { data: Record<string, { key: string; id: string }> }
-    const map: Record<number, string> = {}
-    for (const champ of Object.values(data.data)) {
-      map[Number(champ.key)] = champ.id
+    try {
+      const res = await fetch(getDataDragonDataUrl("champion.json"))
+      if (!res.ok) return {}
+      const data = await res.json() as { data: Record<string, { key: string; id: string }> }
+      const map: Record<number, string> = {}
+      for (const champ of Object.values(data.data)) {
+        map[Number(champ.key)] = champ.id
+      }
+      return map
+    } catch {
+      return {}
     }
-    return map
-  }).catch(() => ({}))
+  })
 }
 
 interface ParticipantDB {
@@ -34,32 +40,48 @@ interface ParticipantDB {
   game_name: string
   tag_line: string
   puuid: string | null
-  region: string | null
+}
+
+interface SpectatorParticipant {
+  puuid: string
+  championId: number
+  teamId: number
+  spell1Id: number
+  spell2Id: number
+  riotId?: string
+}
+
+interface SpectatorGame {
+  gameId: number
+  gameQueueConfigId: number
+  gameLength: number
+  gameStartTime: number
+  participants: SpectatorParticipant[]
 }
 
 export async function GET() {
   const games = await withServerCache("api:riot:live-games", 45, async () => {
     const rows = await sql`
-      SELECT p.alias, p.game_name, p.tag_line, p.puuid, to_jsonb(p) ->> 'region' AS region FROM participants p WHERE p.active = true
+      SELECT alias, game_name, tag_line, puuid FROM participants WHERE active = true
     ` as ParticipantDB[]
 
     const champMap = await getChampionMap()
-    // Clave plataforma:gameId: los gameId no son únicos entre servidores distintos.
-    const gamesById = new Map<string, LiveGame>()
-    const puuidsByGame = new Map<string, string[]>()
+    const gamesById = new Map<number, LiveGame>()
 
     await mapWithConcurrency(rows, 4, async (p) => {
-      try {
-        const platform = resolvePlatform(p.region)
-        // RF-77: consulta compartida con ranking y active-game (caché de 30 s por PUUID).
-        const game = await getStoredActiveGame(p.puuid)
-        if (!game) return
+      if (!p.puuid) return
 
-        const gameKey = `${platform}:${game.gameId}`
-        if (!gamesById.has(gameKey)) {
-          // RF-109: el PUUID solo se usa aquí, en el servidor, para identificar al participante.
-          puuidsByGame.set(gameKey, game.participants.map((sp) => sp.puuid))
+      try {
+        const res = await fetch(
+          `${LA2}/lol/spectator/v5/active-games/by-summoner/${p.puuid}`,
+          { headers: riotHeaders(), next: { revalidate: 30 } }
+        )
+        if (!res.ok) return
+        const game = await res.json() as SpectatorGame
+
+        if (!gamesById.has(game.gameId)) {
           const players: LiveGamePlayer[] = game.participants.map((sp) => ({
+            puuid:         sp.puuid,
             riotId:        sp.riotId ?? null,
             championId:    sp.championId,
             championName:  champMap[sp.championId] ?? "Unknown",
@@ -70,9 +92,8 @@ export async function GET() {
             trackedAlias:  null,
           }))
 
-          gamesById.set(gameKey, {
+          gamesById.set(game.gameId, {
             gameId:            game.gameId,
-            platform,
             queueId:           game.gameQueueConfigId,
             queueName:         QUEUE_NAMES[game.gameQueueConfigId] ?? "Partida",
             gameLengthSeconds: game.gameLength,
@@ -82,9 +103,8 @@ export async function GET() {
           })
         }
 
-        const entry = gamesById.get(gameKey)!
-        const index = p.puuid ? (puuidsByGame.get(gameKey) ?? []).indexOf(p.puuid) : -1
-        const player = index >= 0 ? entry.players[index] : undefined
+        const entry = gamesById.get(game.gameId)!
+        const player = entry.players.find((pl) => pl.puuid === p.puuid)
         if (player) {
           player.isTracked = true
           player.trackedAlias = p.alias
