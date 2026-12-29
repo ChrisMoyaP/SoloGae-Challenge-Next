@@ -12,7 +12,7 @@ registro breve de lo resuelto.
 
 | Tema | Decisión | Dónde |
 |---|---|---|
-| Fechas | 15-ene-2027 00:00 → 16-feb-2027 00:00 exclusivo (America/Santiago), 32 días | Reglamento §1 |
+| Fechas | 15-ene-2027 21:00 → 14-feb-2027 21:00 exclusivo (America/Santiago), 30 días | Reglamento §1 |
 | Cuentas | Una cuenta propia; sin Elo mínimo; máximo Maestro 100 LP (historial de la principal); cuenta principal obligatoria y revisión individual; cuenta nueva recomendada, o secundaria/existente ≤ Platino 1 | Reglamento §2 |
 | Servidores | Todos los compatibles, ranking único | Reglamento §1–2 |
 | Inscripción y pagos | Google Forms; sin inscripciones tardías; transferencia o PayPal (extranjeros); pozo confirmado al inicio; sin datos bancarios publicados | Reglamento §3 |
@@ -35,7 +35,7 @@ efecto de suspensiones, acumulación, premio sin ganador, devoluciones y desempa
 | Nombres de Riot ID de **otros jugadores** de cada partida (personas ajenas al torneo) | Decisión + jurídico | Siguen guardándose y mostrándose como antes. Alternativa técnica disponible: dejar de mostrarlos |
 | Plazo de conservación de datos de otros jugadores y del histórico | Decisión | Estrategia futura documentada en `docs/RETENCION_HISTORICA.md` (RF-129); **no implementada** |
 | Activar el formulario de contacto (Resend) | Configuración | `docs/CONFIGURACION_CONTACTO.md`. Hasta entonces, el canal de privacidad no está operativo (aviso legítimo visible en `/contacto`) |
-| Fechas en Vercel | Configuración | `NEXT_PUBLIC_EVENT_START=2027-01-15T00:00:00-03:00`, `NEXT_PUBLIC_EVENT_END=2027-02-16T00:00:00-03:00` (`docs/CONFIGURAR_EDICION.md`). No se modificó Vercel ni `.env` |
+| Fechas en Vercel | Configuración | `NEXT_PUBLIC_EVENT_START=2027-01-15T21:00:00-03:00`, `NEXT_PUBLIC_EVENT_END=2027-02-14T21:00:00-03:00` (`docs/CONFIGURAR_EDICION.md`). No se modificó Vercel ni `.env` |
 | Pagos confirmados al inicio | Configuración | Registrar los pagos verificados para pasar de pozo estimado a confirmado |
 | Migraciones RF-75 / RF-78 y tablas de RF-71 en producción | Configuración (con autorización) | Sin ellas, el sitio funciona: suspensiones y resoluciones simplemente no se aplican |
 

@@ -19,8 +19,6 @@ type TimeLeft = {
   phase: "before" | "active" | "finished" | null
 }
 
-const pad = (n: number) => String(n).padStart(2, "0")
-
 const Countdown = ({ start, end, compact = false }: Props) => {
   const [state, setState] = useState<TimeLeft>({
     days: 0,
@@ -64,6 +62,8 @@ const Countdown = ({ start, end, compact = false }: Props) => {
       : state.phase === "active"
       ? "TERMINA EN"
       : "\u00a0"
+
+  const pad = (n: number) => (state.phase === null ? "--" : String(n).padStart(2, "0"))
 
   return (
     <div className={`countdown-card${compact ? " compact" : ""}`}>

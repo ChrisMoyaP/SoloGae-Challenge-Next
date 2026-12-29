@@ -102,7 +102,7 @@ describe("rutas reales sobre la simulación", () => {
     const { GET } = await import("../../../app/api/challenges/route")
     const normal = await json(await GET())
     expect(normal.streak[0]).toMatchObject({ alias: "Racha Dorada", value: 14, tied: false })
-    expect(normal.constant[0]).toMatchObject({ alias: "Constante Eterno", value: 32, tied: false })
+    expect(normal.constant[0]).toMatchObject({ alias: "Constante Eterno", value: 31, tied: false })
     store.world().state.overlays = ["streakTie", "constantTie"]
     const tie = await json(await GET())
     expect(tie.streak.slice(0, 2).map((s: { position: number }) => s.position)).toEqual([1, 1])

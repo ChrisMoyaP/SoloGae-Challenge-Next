@@ -58,7 +58,7 @@ describe("datos de la demo", () => {
 })
 
 describe("reloj de la demo", () => {
-  const start = Date.parse("2027-01-15T00:00:00-03:00")
+  const start = Date.parse("2027-01-15T21:00:00-03:00")
 
   it("día 20 del torneo a la hora actual de Chile, igual en cualquier instancia", () => {
     const real = Date.parse("2026-12-07T15:42:10.250-03:00")

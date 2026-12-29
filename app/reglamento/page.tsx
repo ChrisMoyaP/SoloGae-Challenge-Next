@@ -80,8 +80,8 @@ export default function RulesPage() {
               <tr><th scope="row">Nombre</th><td>SoloGae {EDITION_NUMBER}</td></tr>
               <tr><th scope="row">Juego</th><td>League of Legends</td></tr>
               <tr><th scope="row">Modalidad</th><td>SoloQ clasificatoria (Ranked Solo/Duo)</td></tr>
-              <tr><th scope="row">Inicio</th><td>{formatCalendarLongDate(ANNOUNCED_DATES.start)}, a las 00:00</td></tr>
-              <tr><th scope="row">Último día incluido</th><td>{formatCalendarLongDate(ANNOUNCED_DATES.end)}, hasta las 23:59:59</td></tr>
+              <tr><th scope="row">Inicio</th><td>{formatCalendarLongDate(ANNOUNCED_DATES.start)}, a las 21:00</td></tr>
+              <tr><th scope="row">Término</th><td>{formatCalendarLongDate(ANNOUNCED_DATES.end)}, a las 21:00</td></tr>
               <tr><th scope="row">Duración</th><td>{OFFICIAL_EVENT_PERIOD.days} días</td></tr>
               <tr><th scope="row">Recolección de pagos</th><td>Desde el {formatCalendarLongDate(ANNOUNCED_DATES.paymentsFrom)}</td></tr>
               <tr><th scope="row">Inscripción</th><td>{FEE} CLP</td></tr>
@@ -92,8 +92,8 @@ export default function RulesPage() {
           </table>
         </div>
         <p>
-          Cuentan las partidas que comienzan desde el inicio hasta antes de las 00:00 del día siguiente al último día
-          incluido (hora de Chile). Una partida que comienza a esa hora o después no cuenta.
+          Cuentan las partidas que comienzan desde el inicio y antes de la hora de término (hora de Chile), aunque
+          terminen después. Una partida que comienza a la hora de término o más tarde no cuenta.
         </p>
       </LegalSection>
 

@@ -4,7 +4,7 @@
  *   pnpm mock:generate                     # semilla por defecto
  *   pnpm mock:generate -- --seed=12345     # otra semilla
  *   pnpm mock:generate -- --scale=1.5      # ~50 % más partidas (los casos de umbral se mantienen)
- *   pnpm mock:generate -- --start=2027-01-15 --days=32
+ *   pnpm mock:generate -- --start=2027-01-15 --days=31
  *
  * Ningún nombre, Riot ID, PUUID ni canal corresponde a una persona real. No consulta la red.
  * Los casos especiales (umbrales, empates, rachas, remakes, medianoche, recuperación tardía…)
@@ -25,8 +25,9 @@ import type {
 
 export interface GeneratorConfig {
   seed: number
-  /** Fecha de inicio (día 1, 00:00 hora de Chile, UTC−3 en enero/febrero). */
+  /** Fecha del día 1 (hora de Chile, UTC−3 en enero/febrero); el torneo empieza y termina a las EVENT_HOUR. */
   startDate: string
+  /** Fechas de calendario que toca el torneo (la primera y la última, parciales). */
   days: number
   /** Multiplica las partidas de los perfiles "libres" (no altera los casos exactos 99/100/101). */
   scale: number
@@ -35,12 +36,13 @@ export interface GeneratorConfig {
 export const DEFAULT_CONFIG: GeneratorConfig = {
   seed: 20270115,
   startDate: "2027-01-15",
-  days: 32,
+  days: 31,
   scale: 1,
 }
 
 const DAY_MS = 86_400_000
 const MIN_MS = 60_000
+const EVENT_HOUR = 21
 const CHILE_OFFSET = "-03:00"
 
 // ─────────────────────────────── Azar reproducible ───────────────────────────────
@@ -154,8 +156,8 @@ function profiles(): Profile[] {
     { key: "p03", alias: "Kraken Rojo", gameName: "KrakenRojo", region: "EUW1", start: r("GRANDMASTER", "I", 470), twitch: null, status: "active", prizeEligible: true, role: "UTILITY", main: "Nautilus", mainShare: 0.45, total: 290, remakes: 0, winRate: 0.52, kda: { k: 3, d: 1.8, a: 13 }, perfectRate: 0.14, streakCap: 9, hours: [18, 20], scenario: "Gemelo de KDA B: una muerte extra rompe el empate (desaparece con 'Empate en Mejor KDA'). Mismas partidas perfectas.", lightDays: 4 },
     { key: "p04", alias: "Racha Dorada", gameName: "RachaDorada", region: "LA2", start: r("MASTER", "I", 210), twitch: "sim_rachadorada", status: "active", prizeEligible: true, role: "JUNGLE", main: "LeeSin", mainShare: 0.4, total: 260, remakes: 0, winRate: 0.55, kda: { k: 7, d: 4.5, a: 7 }, perfectRate: 0.04, streakCap: 8, hours: [15, 18], scenario: "Gemela de racha C: mejor racha 14 y segunda 9. Líder de Mejor Racha.", lightDays: 4 },
     { key: "p05", alias: "Racha Plateada", gameName: "RachaPlateada", region: "LA2", start: r("DIAMOND", "I", 60), twitch: null, status: "active", prizeEligible: true, role: "JUNGLE", main: "Viego", mainShare: 0.4, total: 255, remakes: 0, winRate: 0.53, kda: { k: 6.5, d: 4.6, a: 7.5 }, perfectRate: 0.04, streakCap: 8, hours: [16, 19], scenario: "Gemela de racha D: copia exacta de las rachas de C, pero la partida 14 de su mejor racha es derrota (13). Con 'Empate en Mejor Racha' empata en mejor, segunda y KDA de racha.", lightDays: 4 },
-    { key: "p06", alias: "Constante Eterno", gameName: "ConstanteEterno", region: "LA1", start: r("EMERALD", "II", 40), twitch: "sim_constante", status: "active", prizeEligible: true, role: "TOP", main: "Ornn", mainShare: 0.35, total: 220, remakes: 0, winRate: 0.51, kda: { k: 5, d: 5, a: 6 }, perfectRate: 0.03, streakCap: 8, hours: [10, 13], scenario: "El Constante: al menos 3 partidas válidas los 32 días.", plan: () => [3, 10] },
-    { key: "p07", alias: "Constante Fiel", gameName: "ConstanteFiel", region: "LA1", start: r("EMERALD", "III", 75), twitch: null, status: "active", prizeEligible: true, role: "BOTTOM", main: "Jhin", mainShare: 0.35, total: 210, remakes: 0, winRate: 0.5, kda: { k: 6, d: 5, a: 6 }, perfectRate: 0.03, streakCap: 8, hours: [11, 14], scenario: "El Constante: 31 días cumplidos (el día 18 solo 2 partidas). 'Empate en El Constante' agrega la tercera ese día.", plan: (d) => (d === 17 ? [2, 2] : [3, 10]) },
+    { key: "p06", alias: "Constante Eterno", gameName: "ConstanteEterno", region: "LA1", start: r("EMERALD", "II", 40), twitch: "sim_constante", status: "active", prizeEligible: true, role: "TOP", main: "Ornn", mainShare: 0.35, total: 220, remakes: 0, winRate: 0.51, kda: { k: 5, d: 5, a: 6 }, perfectRate: 0.03, streakCap: 8, hours: [10, 13], scenario: "El Constante: al menos 3 partidas válidas los 31 días.", plan: () => [3, 10] },
+    { key: "p07", alias: "Constante Fiel", gameName: "ConstanteFiel", region: "LA1", start: r("EMERALD", "III", 75), twitch: null, status: "active", prizeEligible: true, role: "BOTTOM", main: "Jhin", mainShare: 0.35, total: 210, remakes: 0, winRate: 0.5, kda: { k: 6, d: 5, a: 6 }, perfectRate: 0.03, streakCap: 8, hours: [11, 14], scenario: "El Constante: 30 días cumplidos (el día 18 solo 2 partidas). 'Empate en El Constante' agrega la tercera ese día.", plan: (d) => (d === 17 ? [2, 2] : [3, 10]) },
     { key: "p08", alias: "Dúo Sur A", gameName: "DuoSurA", region: "LA2", start: r("PLATINUM", "I", 40), twitch: "sim_duosur", status: "active", prizeEligible: true, role: "BOTTOM", main: "Caitlyn", mainShare: 0.5, total: 190, remakes: 0, winRate: 0.53, kda: { k: 6, d: 5, a: 7 }, perfectRate: 0.03, streakCap: 8, hours: [19, 21], scenario: "Juega en dúo con Dúo Sur B: mismas partidas y resultados → empate en rango y LP; mismas victorias con su campeón principal.", lightDays: 4 },
     { key: "p09", alias: "Dúo Sur B", gameName: "DuoSurB", region: "LA2", start: r("PLATINUM", "I", 40), twitch: null, status: "active", prizeEligible: true, role: "UTILITY", main: "Lulu", mainShare: 0.5, total: 190, remakes: 0, winRate: 0.53, kda: { k: 2, d: 4, a: 13 }, perfectRate: 0.06, streakCap: 8, hours: [19, 21], scenario: "Pareja de dúo (ver Dúo Sur A)." },
     { key: "p10", alias: "Umbral 99", gameName: "Umbral99", region: "NA1", start: r("GOLD", "I", 55), twitch: null, status: "active", prizeEligible: true, role: "MIDDLE", main: "Syndra", mainShare: 0.4, total: 99, exact: true, remakes: 0, winRate: 0.5, kda: { k: 6, d: 4, a: 7 }, perfectRate: 0.04, streakCap: 8, hours: [20, 22], scenario: "Exactamente 99 partidas válidas: no opta a Mejor KDA (mínimo 100). Duelos contra Umbral 100.", lightDays: 6 },
@@ -176,6 +178,13 @@ function profiles(): Profile[] {
 
 function dayStartMs(cfg: GeneratorConfig, day: number) {
   return Date.parse(`${cfg.startDate}T00:00:00${CHILE_OFFSET}`) + day * DAY_MS
+}
+
+/** Tramo jugable del día: el primero empieza y el último termina a las EVENT_HOUR. */
+function playWindow(cfg: GeneratorConfig, day: number): [number, number] {
+  const base = dayStartMs(cfg, day)
+  const edge = base + EVENT_HOUR * 60 * MIN_MS
+  return [day === 0 ? edge : base, day === cfg.days - 1 ? edge : base + DAY_MS]
 }
 
 function chileDate(ms: number) {
@@ -310,6 +319,7 @@ function dailyCounts(p: Profile, total: number, cfg: GeneratorConfig, rng: Rng):
     else if (light.has(d)) bounds.push([0, 2])
     else bounds.push([1, 16])
   }
+  bounds[0] = [Math.min(bounds[0][0], 3), Math.min(bounds[0][1], 3)] // solo 3 h de juego
   const counts = bounds.map(([min]) => min)
   let remaining = total - counts.reduce((s, n) => s + n, 0)
   if (remaining < 0) throw new Error(`${p.key}: el plan diario exige más partidas que el total`)
@@ -338,9 +348,10 @@ function dailyCounts(p: Profile, total: number, cfg: GeneratorConfig, rng: Rng):
 /** Horarios de inicio de `n` partidas del día, sin salir del día (inicio en hora de Chile). */
 function dayTimes(p: Profile, day: number, n: number, cfg: GeneratorConfig, rng: Rng, durations: number[]): number[] {
   const base = dayStartMs(cfg, day)
+  const [from, to] = playWindow(cfg, day)
   if (n === 0) return []
   // Patrón nocturno: algunas partidas justo después de medianoche y otras justo antes.
-  if (p.key === "p13" && n >= 2) {
+  if (p.key === "p13" && n >= 2 && to - from === DAY_MS) {
     const times: number[] = []
     const early = Math.min(n - 1, rng.int(1, 2))
     let t = base + rng.int(2, 6) * MIN_MS
@@ -360,9 +371,9 @@ function dayTimes(p: Profile, day: number, n: number, cfg: GeneratorConfig, rng:
     return times
   }
   const span = durations.reduce((s, x) => s + x * 1000 + 8 * MIN_MS, 0)
-  const latest = base + DAY_MS - 6 * MIN_MS - span
+  const latest = to - 6 * MIN_MS - span
   const preferred = base + rng.int(p.hours[0] * 60, p.hours[1] * 60) * MIN_MS
-  let t = Math.max(base + 20 * MIN_MS, Math.min(preferred, latest))
+  let t = Math.max(from + (day === 0 ? 5 : 20) * MIN_MS, Math.min(preferred, latest))
   const times: number[] = []
   for (let i = 0; i < n; i++) {
     times.push(t)
@@ -461,8 +472,7 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
   const cfg = { ...DEFAULT_CONFIG, ...config }
   const rng = new Rng(cfg.seed)
   const specs = profiles()
-  const startIso = `${cfg.startDate}T00:00:00${CHILE_OFFSET}`
-  const endMs = dayStartMs(cfg, cfg.days)
+  const startIso = `${cfg.startDate}T${EVENT_HOUR}:00:00${CHILE_OFFSET}`
 
   const participants: MockParticipant[] = specs.map((p, i) => ({
     id: `00000000-0000-4000-8000-${String(i + 1).padStart(4, "0")}${rng.hex(8)}`,
@@ -652,7 +662,7 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
     const rows = matches.filter((m) => m.participantId === part.id && !m.onlyIn).sort((x, y) => x.gameStartTimestamp - y.gameStartTimestamp)
     for (let day = 0; day < cfg.days; day++) {
       if (day === 8 || day === 9 || rng.chance(0.04)) continue
-      const takenAt = dayStartMs(cfg, day) + 10 * MIN_MS
+      const takenAt = playWindow(cfg, day)[0] + 10 * MIN_MS
       const before = rows.filter((m) => m.gameStartTimestamp + m.gameDuration * 1000 <= takenAt && m.rankAfter)
       const rank = before.length ? before[before.length - 1].rankAfter! : p.start
       snapshots.push({ participantId: part.id, date: chileDate(takenAt), tier: rank.tier, rank: rank.rank, lp: rank.lp, takenAt: new Date(takenAt).toISOString() })
@@ -688,7 +698,7 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
   const event: MockEvent = {
     name: "SoloGae 2 · Simulación",
     start: startIso,
-    end: `${chileDate(endMs)}T00:00:00${CHILE_OFFSET}`,
+    end: `${chileDate(dayStartMs(cfg, cfg.days - 1))}T${EVENT_HOUR}:00:00${CHILE_OFFSET}`,
     timeZone: "America/Santiago",
     days: cfg.days,
     entryFeeClp: 15000,
@@ -778,7 +788,7 @@ function addCycle5Profiles(ctx: Cycle5Context) {
     const rows = ctx.matches.filter((m) => m.participantId === part.id).sort((x, y) => x.gameStartTimestamp - y.gameStartTimestamp)
     for (let day = 0; day < cfg.days; day++) {
       if (day === 8 || day === 9) continue
-      const takenAt = dayStartMs(cfg, day) + 10 * MIN_MS
+      const takenAt = playWindow(cfg, day)[0] + 10 * MIN_MS
       const before = rows.filter((m) => m.gameStartTimestamp + m.gameDuration * 1000 <= takenAt && m.rankAfter)
       const rank = before.length ? before[before.length - 1].rankAfter! : p.start!
       ctx.snapshots.push({ participantId: part.id, date: chileDate(takenAt), tier: rank.tier, rank: rank.rank, lp: rank.lp, takenAt: new Date(takenAt).toISOString() })

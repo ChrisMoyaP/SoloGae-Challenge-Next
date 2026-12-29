@@ -15,7 +15,7 @@ test.describe("REQ-RF-103 Reglamento", () => {
     await expect(toc.getByRole("link")).toHaveCount(16)
 
     for (const text of [
-      "15 de enero de 2027", "15 de febrero de 2027", "10 de enero de 2027", "$15.000 CLP", "America/Santiago",
+      "15 de enero de 2027", "14 de febrero de 2027", "10 de enero de 2027", "$15.000 CLP", "America/Santiago",
       "50 % del pozo", "100 partidas válidas", "segundo lugar elegible", "Una partida 0/0/0 no es",
       "sorteo verificable", "Suspensión de un día",
     ]) {

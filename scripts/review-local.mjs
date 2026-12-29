@@ -27,7 +27,7 @@ import { spawn, spawnSync } from "node:child_process"
 const ROOT = path.resolve(import.meta.dirname, "..")
 const REVIEW_FILE = path.join(ROOT, ".env.revision.local")
 const PORT = Number(process.env.REVIEW_PORT ?? 3121)
-const OFFICIAL_START = Date.parse("2027-01-15T00:00:00-03:00")
+const OFFICIAL_START = Date.parse("2027-01-15T21:00:00-03:00")
 const REVIEW_END = "2027-01-14T00:00:00-03:00"
 const ACCOUNTS = [
   { gameName: "Diego", tagLine: "LASa", alias: "Diego", region: "LA2", streamUrl: null },

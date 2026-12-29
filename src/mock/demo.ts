@@ -38,7 +38,7 @@ export function demoUnverifiedStream(): LiveStream {
 /** Participante ficticio que se adapta (LAS, con partidas, snapshots y stream): Racha Dorada. */
 export const DEMO_ADAPTED_KEY = "p04"
 
-/** Día del torneo que muestra la demo (0 = primero): día 20 de 32, torneo en curso. */
+/** Día del torneo que muestra la demo (0 = primero): día 20 de 31, torneo en curso. */
 export const DEMO_DAY_INDEX = 19
 
 const DAY = 86_400_000
@@ -76,9 +76,14 @@ export function msSinceChileMidnight(realMs: number): number {
   return ((get("hour") * 60 + get("minute")) * 60 + get("second")) * 1000 + (realMs % 1000)
 }
 
+/** Medianoche (hora de Chile) del primer día: el torneo empieza a las 21:00, los días se cuentan desde aquí. */
+export function firstMidnightMs(eventStartMs: number): number {
+  return eventStartMs - msSinceChileMidnight(eventStartMs)
+}
+
 /** Medianoche (hora de Chile) del día que muestra la demo. */
 export function demoAnchorMidnightMs(eventStartMs: number): number {
-  return eventStartMs + DEMO_DAY_INDEX * DAY
+  return firstMidnightMs(eventStartMs) + DEMO_DAY_INDEX * DAY
 }
 
 /**

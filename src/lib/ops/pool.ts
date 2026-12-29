@@ -104,7 +104,7 @@ export async function freezePool(opts: { repo: OpsRepository; cfg: EventConfig; 
   const existing = await opts.repo.getPool(eventKey)
   if (existing) return { alreadyFrozen: true, pool: existing }
   if (getEventPhase(opts.nowMs, opts.cfg) === "before") {
-    throw new PoolError(409, "El torneo aún no comienza: el pozo se congela desde el inicio (15-ene 00:00, hora de Chile).")
+    throw new PoolError(409, "El torneo aún no comienza: el pozo se congela desde el inicio (15-ene 21:00, hora de Chile).")
   }
   const actor = opts.actor.trim().slice(0, 80)
   if (actor.length < 2) throw new PoolError(400, "Indica quién congela el pozo (campo «actor»).")

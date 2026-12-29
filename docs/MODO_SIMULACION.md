@@ -24,7 +24,7 @@ carpeta de compilación: la simulación compila en `.next-mock/`). No ejecutar `
 
 | Archivo | Contenido |
 |---|---|
-| `mocks/data/event.json` | Evento simulado: **15-ene-2027 00:00 → 16-feb-2027 00:00 (hora de Chile), 32 días**, semilla, fecha simulada inicial |
+| `mocks/data/event.json` | Evento simulado: **15-ene-2027 21:00 → 14-feb-2027 21:00 (hora de Chile), 31 fechas**, semilla, fecha simulada inicial |
 | `mocks/data/participants.json` | 20 participantes (Riot ID `<nombre>#SIM`, PUUID `sim-puuid-…`), rango inicial, estado, caso que representa (`scenario`) |
 | `mocks/data/matches.json` | ~3.950 partidas (cola 420) con todos los campos que usa la app y la plantilla de 10 jugadores |
 | `mocks/data/snapshots.json` | ~555 snapshots diarios (máx. 640) |
@@ -56,7 +56,7 @@ Recargar la página **no** regenera nada. Tras regenerar con el servidor en marc
 | Aurora Boreal (KR, Maestro) | 400 partidas; líder de Especialista (Ahri); racha de 12 |
 | Kraken Azul / Kraken Rojo (EUW, Diamante/Esmeralda) | Gemelos de KDA: mismo K/D/A partida a partida salvo una muerte → empate exacto con el escenario *Empate en Mejor KDA* |
 | Racha Dorada / Racha Plateada (LAS) | Mejor racha 14 y segunda 9 (Plateada: 13 por una derrota) → empate en mejor, segunda y KDA de racha con *Empate en Mejor Racha* |
-| Constante Eterno / Constante Fiel (LAN) | 32/32 días y 31/32 (día 18 con 2 partidas) → empate con *Empate en El Constante* |
+| Constante Eterno / Constante Fiel (LAN) | 31/31 días y 30/31 (día 18 con 2 partidas) → empate con *Empate en El Constante* |
 | Dúo Sur A / Dúo Sur B (LAS) | Juegan juntos: mismo rango y LP; mismas victorias con su principal (Caitlyn/Lulu) |
 | Umbral 99 / 100 / 101 (NA) | Exactamente 99, 100 y 101 partidas válidas (umbral de Mejor KDA y Perseverancia) |
 | Hierro Nocturno (BR, Oro III) | Partidas cerca de medianoche, 8 remakes, partidas 0/0/0, partidas de los días 10–12 recuperadas tarde (el día 13) |

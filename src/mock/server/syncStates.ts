@@ -1,5 +1,6 @@
 import type { MockParticipant } from "../../../mocks/types"
 import type { SyncErrorCode } from "@/lib/syncStatusShared"
+import { firstMidnightMs } from "@/mock/demo"
 import { simNow, visibleMatches, world, type MockWorld } from "./store"
 
 /**
@@ -35,7 +36,7 @@ function lastRun(ms: number): number {
 
 export function mockSyncFor(p: MockParticipant, w: MockWorld = world()): MockSyncRow | null {
   const now = simNow(w)
-  const start = Date.parse(w.data.event.start)
+  const start = firstMidnightMs(Date.parse(w.data.event.start))
   const firstRun = lastRun(start) + DAY
   if (now < firstRun) return null
   const attempt = lastRun(now)

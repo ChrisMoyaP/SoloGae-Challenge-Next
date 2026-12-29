@@ -1,6 +1,7 @@
 # Guía de salida a producción — SoloGae 2 (ciclo 9)
 
-Torneo: **15-ene-2027 00:00 al 15-feb-2027 23:59 (America/Santiago)**, cierre el 16-feb-2027.
+Torneo: **viernes 15-ene-2027 21:00 al domingo 14-feb-2027 21:00 (America/Santiago)**.
+Lista ordenada para publicar: `CHECKLIST_PRODUCCION.md`.
 Esta guía consolida lo que falta para operar. Los procedimientos detallados siguen en sus documentos:
 `MIGRACIONES.md`, `CLOUDFLARE_SCHEDULER.md`, `PROCEDIMIENTOS_ADMIN.md`, `CIERRE_TORNEO.md`,
 `IMPORTACION_CSV.md`, `CONFIGURAR_EDICION.md`, `CONFIGURACION_CONTACTO.md`, `MODO_DEMO.md`,
@@ -54,12 +55,12 @@ El estado indica qué existe hoy en `.env.local` (solo nombres; los valores no s
 | `NEXT_PUBLIC_TWITCH_PARENT_DOMAINS` | Twitch embed | R | R | Debe incluir el dominio público (y el de Preview, si se prueba ahí). |
 | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | Kick | O | O | **Faltan.** |
 | `YOUTUBE_API_KEY` | YouTube | O | O | **Falta.** |
-| `NEXT_PUBLIC_EVENT_NAME`, `NEXT_PUBLIC_EVENT_START`, `NEXT_PUBLIC_EVENT_END` | Edición | R | R | Existen. Comprobar las fechas del torneo: `2027-01-15T00:00:00-03:00` y `2027-02-16T00:00:00-03:00` (`CONFIGURAR_EDICION.md`). |
+| `NEXT_PUBLIC_EVENT_NAME`, `NEXT_PUBLIC_EVENT_START`, `NEXT_PUBLIC_EVENT_END` | Edición | R | R | Existen. Comprobar las fechas del torneo: `2027-01-15T21:00:00-03:00` y `2027-02-14T21:00:00-03:00` (`CONFIGURAR_EDICION.md`). |
 | `SNAPSHOT_SECRET` | Procesos manuales (`/api/setup`, `/api/snapshot`) | R | R | Existe. |
 | `CRON_SECRET` | Cron diario de Vercel | R mientras exista el cron | — | Se vuelve **obsoleta** al retirar el cron (§7.3). |
 | `SCHEDULER_SECRET` | Worker de Cloudflare | R | R | **Falta.** Al menos 32 caracteres, distinto de los demás secretos. |
 | `ADMIN_IMPORT_SECRET` | Importación CSV | R (solo durante la importación) | O | Falta; definirla solo para importar. |
-| `ADMIN_CLOSURE_SECRET` | Cierre del torneo | R (desde el 16-feb) | O | Falta. |
+| `ADMIN_CLOSURE_SECRET` | Cierre del torneo | R (desde el 14-feb) | O | Falta. |
 | `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `ALERT_EMAIL_TO` | Resend / alertas | R (alertas) | O | **Faltan.** |
 | `CONTACT_ENABLED`, `CONTACT_TO_EMAIL`, `NEXT_PUBLIC_CONTACT_URL`, `NEXT_PUBLIC_CONTACT_LABEL` | Contacto | O | O | Formulario deshabilitado si faltan (`CONFIGURACION_CONTACTO.md`). |
 | `E2E_DATABASE_URL` | Pruebas (`sologae-testing`) | — | — | Solo local. Nunca en Vercel. |
@@ -89,10 +90,10 @@ llamando una sola vez a `GET /api/setup` con `SNAPSHOT_SECRET`, que es equivalen
 | Paso | Archivo (`scripts/sql/`) | Antes de |
 |---|---|---|
 | 1 | `2026-12-rf75-participant-sync.sql` | Activar el Worker |
-| 2 | `2026-12-c6-tournament-closure.sql` | 16-feb-2027 |
+| 2 | `2026-12-c6-tournament-closure.sql` | 14-feb-2027 |
 | 3 | `2027-01-c7-scheduled-jobs.sql` | Activar el Worker |
 | 4 | `2027-01-c7-rank-captures.sql` | Activar el Worker |
-| 5 | `2027-01-c7-baseline-pool.sql` | 15-ene-2027 00:00 |
+| 5 | `2027-01-c7-baseline-pool.sql` | 15-ene-2027 21:00 |
 | 6 | `2027-02-c8-stream-url.sql` | Importar participantes |
 | 7 | `2027-02-c9-participant-live.sql` | Desplegar el ciclo 9 / activar el Worker (sin ella el sitio muestra el último rango diario y nadie "en partida") |
 | 8 | `2027-02-c9-riot-budget.sql` | Activar el Worker (sin ella el límite de Riot es por proceso, no compartido) |
@@ -191,7 +192,7 @@ pnpm dlx wrangler deploy --dry-run            # revisa sin publicar
 pnpm dlx wrangler dev --test-scheduled        # local: curl "http://localhost:8787/__scheduled?cron=*/15+*+*+*+*"
 pnpm dlx wrangler deploy                      # publica (aún sin crons)
 # 2. Verificar GET https://<preview>/api/jobs/status → ejecuciones "success"
-# 3. Producción (antes del 15-ene-2027 00:00): ver §13.3 (modo adaptativo, un cron "*/2 * * * *").
+# 3. Producción (antes del 15-ene-2027 21:00): ver §13.3 (modo adaptativo, un cron "*/2 * * * *").
 #    wrangler.toml: TARGET_BASE_URL = "https://<dominio de producción>"
 pnpm dlx wrangler deploy
 pnpm dlx wrangler tail                        # observar las primeras ejecuciones
@@ -209,7 +210,7 @@ Necesitan las migraciones 1, 3 y 4 de §4.2.
 Mientras convivan ambos crons no hay conflicto, porque comparten el lease.
 
 ### 7.4 Al terminar
-El 16-feb, después del cierre (`CIERRE_TORNEO.md`): `crons = []` en `wrangler.toml` y `pnpm dlx wrangler deploy`.
+El 14-feb, después del cierre (`CIERRE_TORNEO.md`): `crons = []` en `wrangler.toml` y `pnpm dlx wrangler deploy`.
 
 ## 8. Bloqueantes reales para iniciar el torneo
 1. **Clave de Riot.** La personal (app 920493) está aprobada para la comunidad privada: falta cargarla en Vercel y
@@ -218,7 +219,7 @@ El 16-feb, después del cierre (`CIERRE_TORNEO.md`): `crons = []` en `wrangler.t
 3. **Worker activado** (§7.2) con `SCHEDULER_SECRET`. Sin él, solo corre el cron diario de Vercel (una ingesta al día).
 4. **Despliegue de la versión de los ciclos 6 a 9 en Vercel.** `origin/desarrollo` está en `9454f23`, sin los ciclos 6 a 8.
    La organización debe integrar `feature/speedrun` y desplegar.
-5. **Importación de los participantes reales** (CSV) y **línea base aprobada** antes del 15-ene 00:00.
+5. **Importación de los participantes reales** (CSV) antes del 15-ene 21:00; la **línea base** se captura al inicio y se aprueba después.
 
 No bloquean el inicio:
 - Kick y YouTube. Sin credenciales, esos canales figuran "sin configurar".
@@ -238,8 +239,8 @@ Regresión única, ejecutada después de todos los cambios. Los resultados por c
 - [ ] Importar el CSV: primero en modo de vista previa, luego con verificación de Riot (`IMPORTACION_CSV.md`). Validar cuentas (PUUID) y enlaces de stream.
 - [ ] Validación real de streaming (§7.1).
 - [ ] Worker: ensayo en Preview → producción con crons (§7.2).
-- [ ] El 14-ene: congelar el pozo y capturar la línea base (`node scripts/admin/pool.mjs`, `baseline.mjs` con `--production`; `PROCEDIMIENTOS_ADMIN.md` §9). Revisar y aprobar la línea base.
-- [ ] Confirmar que el sitio muestra "En curso" el 15-ene a las 00:00.
+- [ ] El 15-ene desde las 21:00: congelar el pozo y capturar la línea base (`node scripts/admin/pool.mjs`, `baseline.mjs` con `--production`; `PROCEDIMIENTOS_ADMIN.md` §9). Revisar y aprobar la línea base.
+- [ ] Confirmar que el sitio muestra "En curso" el 15-ene a las 21:00.
 
 ### Durante el torneo
 - [ ] A diario: `/api/jobs/status` y `node scripts/admin/job-status.mjs --production` (sin `failed` repetidos ni alertas abiertas).
@@ -248,7 +249,7 @@ Regresión única, ejecutada después de todos los cambios. Los resultados por c
 - [ ] Una vez por semana: consumo en Neon (CU-h), Vercel (CPU activa) y cuota de YouTube.
 - [ ] Consumo de Riot por ejecución en `/api/jobs/status` (`summary.riot.byHost`): debe quedar bajo 80 cada 2 min por región.
 
-### Al final (16-feb-2027)
+### Al final (14-feb-2027)
 - [ ] Capturar el ranking final y revisar los casos pendientes (partidas sin procesar, sanciones abiertas).
 - [ ] Cierre y aprobación de premios con `closure.mjs` y `ADMIN_CLOSURE_SECRET` (`CIERRE_TORNEO.md`).
 - [ ] Verificar los resultados congelados en `/premios` y `/ranking` (sin cambios tras el cierre).
@@ -415,13 +416,13 @@ al terminar, los trabajos quedan en `skipped` solos. `main` (producción) y `sol
 3. Desplegar el Worker con el cron. Desde ese momento solo Cloudflare consulta Riot con la clave personal.
 4. Confirmar con `status 1` que las ejecuciones nuevas tienen origen Cloudflare y "otras" = 0.
 
-### 13.3 Torneo oficial (antes del 15-ene-2027 00:00)
+### 13.3 Torneo oficial (antes del 15-ene-2027 21:00)
 1. Respaldo y migraciones 5–12 en producción (§4.1–4.2): la organización aplica los SQL en la consola de Neon del
    proyecto oficial, verificando el endpoint. Los scripts de `scripts/testing-db/` nunca se usan contra producción.
 2. Vercel de producción (rama `main`): variables de §3 con las fechas oficiales, `RIOT_API_KEY`, `SCHEDULER_SECRET`
    nuevo, rol de lectura y escritura propio, sin `DEMO_MODE`. Deshabilitar sus Cron Jobs de Vercel (el Worker los
    reemplaza) y verificar que el sitio muestre la fecha de inicio oficial.
-3. Importar el CSV definitivo (`IMPORTACION_CSV.md`), congelar el pozo y capturar y aprobar la línea base el 14-ene
+3. Importar el CSV definitivo (`IMPORTACION_CSV.md`), y, el 15-ene desde las 21:00, congelar el pozo y capturar y aprobar la línea base
    (§10).
 4. **Apagar la automatización de preproducción**: quitar `RIOT_API_KEY` de sologae-preprod (una sola clave = un solo
    consumidor) y, en el Worker, cambiar `TARGET_BASE_URL` al dominio oficial, actualizar los secretos

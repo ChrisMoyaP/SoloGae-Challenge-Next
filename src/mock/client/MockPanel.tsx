@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { firstMidnightMs } from "@/mock/demo"
 import { queryKeys } from "@/hooks/useSharedQueries"
 import "./MockPanel.css"
 
@@ -112,7 +113,7 @@ function clearSnapshotCache() {
 function eventPhase(now: number, start: number, end: number) {
   if (now < start) return "Próximamente"
   if (now >= end) return "Finalizado"
-  return `En curso · día ${Math.floor((now - start) / DAY) + 1}`
+  return `En curso · día ${Math.floor((now - firstMidnightMs(start)) / DAY) + 1}`
 }
 
 export default function MockPanel() {
@@ -257,7 +258,7 @@ export default function MockPanel() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => send("state", { simNow: start + (Math.max(1, Math.min(s.event.days, dayInput)) - 1) * DAY + Math.max(0, Math.min(23, hourInput)) * HOUR, frozen: s.frozen })}
+                    onClick={() => send("state", { simNow: firstMidnightMs(start) + (Math.max(1, Math.min(s.event.days, dayInput)) - 1) * DAY + Math.max(0, Math.min(23, hourInput)) * HOUR, frozen: s.frozen })}
                   >
                     Ir al día
                   </button>

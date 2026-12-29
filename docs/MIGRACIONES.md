@@ -19,10 +19,10 @@ destructivas.
 | 3 | `2026-12-rf71-participant-status.sql` | `competition_status`, `prize_eligible`, `status_updated_at`, `CHECK`, `participant_sanctions`, `prize_draws` | Existente |
 | 4 | `2026-12-rf64-indexes.sql` | Índices `match_participants_pid_ts_idx`, `participants_riot_id_ci` | Existente |
 | 5 | `2026-12-rf75-participant-sync.sql` | Tabla `participant_sync_status` | Nueva (RF-75). **Pendiente de aplicar.** La aplicación funciona sin ella. |
-| 6 | `2026-12-c6-tournament-closure.sql` | Tablas `tournament_closures`, `tournament_final_standings`, `tournament_results` e índice `tournament_final_standings_status_idx` | Nueva (ciclo 6, RF-C6-14/15). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción.** Sin ella el cierre figura "sin iniciar" y el sitio funciona como antes. Necesaria antes del cierre del 16-feb-2027. |
+| 6 | `2026-12-c6-tournament-closure.sql` | Tablas `tournament_closures`, `tournament_final_standings`, `tournament_results` e índice `tournament_final_standings_status_idx` | Nueva (ciclo 6, RF-C6-14/15). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción.** Sin ella el cierre figura "sin iniciar" y el sitio funciona como antes. Necesaria antes del cierre del 14-feb-2027. |
 | 7 | `2027-01-c7-scheduled-jobs.sql` | Tablas `scheduled_job_leases` (lease atómico por trabajo), `scheduled_job_runs` (registro de ejecuciones) y `scheduled_job_alerts` (estado de alertas); índice `scheduled_job_runs_job_started_idx` | Nueva (ciclo 7, RF-C7-08). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción.** Sin ella los trabajos corren sin lease ni registro (como antes). Aplicar antes de activar los Cron Triggers del Worker. |
 | 8 | `2027-01-c7-rank-captures.sql` | Tabla `rank_snapshot_captures` (UNIQUE `participant_id, slot`) e índice `rank_snapshot_captures_event_slot_idx`; columnas aditivas de `participant_sync_status`: `last_snapshot_at`, `last_snapshot_error`, `baseline_status`, `pending_matches` | Nueva (ciclo 7, RF-C7-03/07). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción.** |
-| 9 | `2027-01-c7-baseline-pool.sql` | Tablas `tournament_baselines` (línea base, bloqueo tras aprobación) y `tournament_pool` (pozo congelado) | Nueva (ciclo 7, RF-C7-04/05). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción, necesaria antes del 15-ene-2027 00:00.** Sin ella el pozo se muestra calculado (participantes confirmados) y no se puede congelar. |
+| 9 | `2027-01-c7-baseline-pool.sql` | Tablas `tournament_baselines` (línea base, bloqueo tras aprobación) y `tournament_pool` (pozo congelado) | Nueva (ciclo 7, RF-C7-04/05). **Aplicada solo en `sologae-testing` (20-dic); pendiente en producción, necesaria antes del 15-ene-2027 21:00.** Sin ella el pozo se muestra calculado (participantes confirmados) y no se puede congelar. |
 | 10 | `2027-02-c8-stream-url.sql` | Columna `participants.stream_url` (enlace canónico de Twitch, Kick o YouTube) y CHECK `participants_stream_url_chk`. Sin backfill: mientras sea NULL se usa `twitch_username` | Nueva (ciclo 8, RF-C8-02). **Aplicada solo en `sologae-testing`; pendiente en producción.** |
 | 11 | `2027-02-c9-participant-live.sql` | Tabla `participant_live_status`: rango/LP actual y estado "en partida" por participante, escritos solo por los trabajos programados; el sitio los lee sin consultar Riot | Nueva (ciclo 9). **Aplicada solo en `sologae-testing`; pendiente en producción** (antes de activar el Worker). Sin ella el sitio muestra el último rango diario guardado. |
 | 12 | `2027-02-c9-riot-budget.sql` | Tabla `riot_request_budget`: presupuesto de Riot por región y segundo, reservado de forma atómica antes de cada solicitud (compartido entre procesos e instancias) | Nueva (ciclo 9). **Aplicada solo en `sologae-testing`; pendiente en producción** (antes de activar el Worker). Sin ella el límite es por proceso. |
@@ -73,12 +73,12 @@ aislada** (procedimiento completo en `docs/PRUEBAS_BD_TESTING.md` y `docs/CYCLE_
    pruebas `@db`. Sin `E2E_DATABASE_URL` verificada la suite se omite (queda PENDIENTE).
 5. `pnpm db:check-leftovers`: sin restos de datos de prueba.
 
-Producción (organización, con respaldo y autorización, **antes del 15-ene-2027 00:00**): aplicar en orden
+Producción (organización, con respaldo y autorización, **antes del 15-ene-2027 21:00**): aplicar en orden
 `2027-01-c7-scheduled-jobs.sql`, `2027-01-c7-rank-captures.sql` y `2027-01-c7-baseline-pool.sql`, o llamar a
 `GET /api/setup` (idempotente) con `SNAPSHOT_SECRET`. Hasta entonces la aplicación funciona como antes:
 los trabajos corren sin lease ni registro y el pozo se muestra calculado.
 
-**Estimación de `rank_snapshot_captures`** (una fila por participante y franja de 30 min; 32 días × 48
+**Estimación de `rank_snapshot_captures`** (una fila por participante y franja de 30 min; cálculo conservador con 32 días × 48
 franjas = 1.536 franjas; ~170 B por fila + ~150 B de índices ≈ 320 B por fila, estimación ±30 %):
 
 | Participantes | Filas | Almacenamiento aprox. |

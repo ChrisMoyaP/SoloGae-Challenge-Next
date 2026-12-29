@@ -6,8 +6,8 @@ import { calcRankValue } from "@/utils/calcRankValue"
 /**
  * RF-C7-04 — Línea base del torneo (decisión D3), separada del cierre del ciclo 6.
  *
- * El rango "al inicio" no se puede leer exactamente a las 00:00: se captura en la primera ejecución
- * posible después del inicio y se guarda con su hora REAL (nunca se presenta como 00:00).
+ * El rango "al inicio" no se puede leer en el instante exacto: se captura en la primera ejecución
+ * posible después del inicio y se guarda con su hora REAL (nunca se presenta como la hora de inicio).
  *
  * Reglas (función pura):
  *  1. Una fila bloqueada (aprobada) o ya capturada no se modifica.
@@ -15,7 +15,7 @@ import { calcRankValue } from "@/utils/calcRankValue"
  *  3. Partida de SoloQ (cola 420) iniciada después del inicio y antes de la captura → "needs_review":
  *     el LP leído puede no corresponder al inicio y NO se reconstruye.
  *  4. Última partida de SoloQ iniciada antes del inicio que terminó después del inicio →
- *     "needs_review" (su resultado cambió el LP después de las 00:00).
+ *     "needs_review" (su resultado cambió el LP después del inicio).
  *  5. En otro caso → "captured" con la hora real de la captura.
  * "needs_review" solo se resuelve a mano, con evidencia (resolveBaseline).
  */
@@ -73,7 +73,7 @@ export function decideBaseline(input: {
     {
       ...base, status: "captured", capturedAt: at,
       reason: result.soloQ
-        ? `Capturado el ${when} (hora de Chile), sin partidas SoloQ desde el inicio. No es una lectura a las 00:00.`
+        ? `Capturado el ${when} (hora de Chile), sin partidas SoloQ desde el inicio. No es una lectura en el instante exacto del inicio.`
         : `Sin clasificación en SoloQ al capturar (${when}), sin partidas desde el inicio.`,
     },
     result.soloQ,

@@ -239,8 +239,12 @@ export function formatEventLongDateTime(date: Date | number): string {
 /**
  * "23 nov. 2026 – 30 nov. 2026, 23:59 h" (fin = último instante incluido).
  * RF-111: sin segundos (solo presentación; el intervalo [START, END) no cambia).
+ * Si el fin no es medianoche, se muestran las horas reales: "15 ene. 2027, 21:00 h – 14 feb. 2027, 21:00 h".
  */
 export function formatEventRange(cfg: EventConfig): string {
+  if (formatEventTime(cfg.end) !== "00:00") {
+    return `${formatEventDate(cfg.start)}, ${formatEventTime(cfg.start)} h – ${formatEventDate(cfg.end)}, ${formatEventTime(cfg.end)} h`
+  }
   const last = getEventLastInstant(cfg)
   return `${formatEventDate(cfg.start)} – ${formatEventDate(last)}, ${formatEventTime(last)} h`
 }
