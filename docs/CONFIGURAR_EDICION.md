@@ -22,9 +22,9 @@ Las variables `NEXT_PUBLIC_*` se incrustan en el build: cambiarlas en Vercel **r
 ## 2. Datos confirmados de SoloGae 2 (ciclo 5, RF-115)
 
 - Nombre: SoloGae 2
-- Inicio: **15 de enero de 2027, 00:00** (hora de Chile).
-- Último día incluido: **15 de febrero de 2027** (hasta las 23:59:59).
-- Fin exclusivo: **16 de febrero de 2027, 00:00**. Total: **32 días**.
+- Inicio: **15 de enero de 2027, 21:00** (hora de Chile).
+- Término: **14 de febrero de 2027, 21:00** (exclusivo: una partida que empieza a esa hora no cuenta).
+- Total: **30 días** exactos, que tocan 31 fechas de calendario (El Constante cuenta fechas).
 - Inscripción: $15.000 CLP · Recolección de pagos desde el 10 de enero de 2027.
 - En enero y febrero Chile continental está en horario de verano (UTC−3), por eso el offset es `-03:00`.
 - Constante de referencia en el código: `OFFICIAL_EVENT_PERIOD` (`src/constants/edition.ts`), con pruebas
@@ -35,8 +35,8 @@ modificó Vercel, `.env.local` ni `.env.example`):
 
 ```env
 NEXT_PUBLIC_EVENT_NAME="SoloGae 2"
-NEXT_PUBLIC_EVENT_START=2027-01-15T00:00:00-03:00
-NEXT_PUBLIC_EVENT_END=2027-02-16T00:00:00-03:00
+NEXT_PUBLIC_EVENT_START=2027-01-15T21:00:00-03:00
+NEXT_PUBLIC_EVENT_END=2027-02-14T21:00:00-03:00
 ```
 
 > El periodo de pruebas actual (noviembre de 2026) se mantiene en los entornos de prueba.

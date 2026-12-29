@@ -25,7 +25,7 @@ test.describe("REQ-RF-111 Fechas y horarios", () => {
     await expect(page.locator("body")).not.toContainText("23:59:59")
     await evidence("inicio-periodo-sin-segundos")
     await page.goto("/reglamento")
-    await expect(page.locator("main")).toContainText("15 de febrero de 2027")
+    await expect(page.locator("main")).toContainText("14 de febrero de 2027")
     expect(relevantErrors(errorLog)).toEqual([])
   })
 })

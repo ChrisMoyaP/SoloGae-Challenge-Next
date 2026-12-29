@@ -32,8 +32,8 @@ Cron Trigger (Cloudflare) ──► Worker sologae-scheduler ──POST + Bearer
 - El snapshot corre a las :00 y :30. Coincide en el minuto con la ingesta de esas horas: son trabajos
   distintos (leases distintos) y juntos quedan dentro de los límites de la clave de Riot (§9). La franja de
   30 min se calcula en el servidor (piso a :00/:30) con la hora real de lectura, así que un retraso de
-  Cloudflare de unos segundos no cambia la franja. La primera ejecución del torneo (15-ene 00:00, hora de
-  Chile) captura la línea base con su hora real (nunca se presenta como 00:00 exacto).
+  Cloudflare de unos segundos no cambia la franja. La primera ejecución del torneo (15-ene 21:00, hora de
+  Chile) captura la línea base con su hora real (nunca se presenta como la hora exacta de inicio).
 - La tarea se elige por `event.cron`, comparándolo con las variables `INGEST_CRON` y `SNAPSHOT_CRON`.
   Un cron desconocido se registra como error y no llama a nada.
 - Si el endpoint responde **409** (otra ejecución tiene el lease, p. ej. el cron diario de Vercel o una
@@ -160,7 +160,7 @@ Supuestos: N participantes, ~8 partidas/día por participante activo, PUUID ya g
    activando temporalmente los crons contra Preview.
 4. Verificar `GET /api/jobs/status` (ejecuciones `success`, sin alertas) y los logs del Worker.
 5. Cambiar `TARGET_BASE_URL` a producción, activar `[triggers] crons = ["*/15 * * * *", "*/30 * * * *"]`
-   y desplegar **antes del 15-ene-2027 00:00** (hora de Chile).
+   y desplegar **antes del 15-ene-2027 21:00** (hora de Chile).
 6. Configurar alertas: `ALERT_EMAIL_TO`, `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (`docs/CONFIGURACION_CONTACTO.md`).
 7. Retirar el cron diario de Vercel (`vercel.json`) cuando el Worker funcione en producción. Mientras
    ambos existan no hay conflicto: comparten el lease. (`vercel.json` no se modificó en este ciclo.)

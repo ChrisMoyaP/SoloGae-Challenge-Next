@@ -30,12 +30,9 @@ test.describe("REQ-RF-C10-03 Pozo y contador en la barra superior", () => {
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
-  test("antes de comenzar y al finalizar", async ({ page }) => {
-    await page.clock.install({ time: new Date("2026-11-05T19:41:00-03:00") })
+  test("al finalizar", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-02T00:00:00-03:00") })
     await page.goto("/reglamento")
-    await expect(page.getByTestId("tournament-timer")).toContainText(/Comienza en\s*17d 04h/)
-    await page.clock.setFixedTime(new Date("2026-12-02T00:00:00-03:00"))
-    await page.reload()
     await expect(page.getByTestId("tournament-timer")).toContainText("Finalizado")
   })
 })

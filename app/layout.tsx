@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import { Cinzel, Faustina, Roboto } from "next/font/google"
-import Navbar from "@/components/Navbar"
+import EventGate from "@/components/EventGate"
 import Footer from "@/components/Footer"
 import AppQueryProvider from "@/components/AppQueryProvider"
 import "./classic.css"
 import "./globals.css"
-import { getEventConfig } from "@/constants/events"
+import { getEventConfig, getEventPhase } from "@/constants/events"
 import { isDemoMode, isMockServerEnabled } from "@/mock/guard"
 import { demoClockBootstrapScript } from "@/mock/demo"
 import DemoBadge from "@/components/DemoBadge"
@@ -32,6 +32,9 @@ const cinzel = Cinzel({
 })
 
 const event = getEventConfig()
+
+// Las páginas estáticas se regeneran cada minuto para que su HTML corresponda a la fase vigente (EventGate).
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: event.name,
@@ -61,11 +64,10 @@ export default function RootLayout({
           {/* Ciclo 9: revisión local con datos reales (scripts/review-local.mjs); nunca en Vercel. */}
           {process.env.NEXT_PUBLIC_SOLOGAE_REVIEW === "1" && (
             <div className="sg-review-banner" role="status" data-testid="review-banner">
-              PRUEBA LOCAL CON DATOS REALES · no son resultados oficiales de SoloGae 2 (comienza el 15-ene-2027)
+              PRUEBA LOCAL CON DATOS REALES · no son resultados oficiales de SoloGae 2 (comienza el 15-ene-2027 a las 21:00)
             </div>
           )}
-          <Navbar />
-          <div className="sg-app-shell">{children}</div>
+          <EventGate initialPhase={getEventPhase(Date.now(), event)}>{children}</EventGate>
           <Footer />
           {mock && <MockPanelLoader />}
           {demo && <DemoBadge />}

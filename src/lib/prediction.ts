@@ -90,7 +90,7 @@ export interface PredictionInput {
 const PRIOR_GAMES = 10
 
 function score(p: PredictionInput & { rankValue: number }, leader: number, weights: PredictionWeights, progress: number, startMs: number, nowMs: number): number {
-  // Distancia al líder relativa a lo remontable: ~25 LP/día × 32 días = 800 LP al inicio → 100 al cierre.
+  // Distancia al líder relativa a lo remontable: ~26 LP/día × 30 días ≈ 800 LP al inicio → 100 al cierre.
   const rank = Math.exp(-(leader - p.rankValue) / lerp(800, 100, progress))
   // LP por día (mínimo 3 días para que un solo día bueno no extrapole). Sin historial: neutro.
   const perDay = p.baseline ? (p.rankValue - p.baseline.rankValue) / Math.max(3, p.baseline.days) : 0

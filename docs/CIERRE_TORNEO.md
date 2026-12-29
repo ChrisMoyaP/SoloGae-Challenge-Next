@@ -13,7 +13,7 @@ Decisiones D1 (alternativa B) y D2 (procedimiento manual) del ciclo 6. La automa
 Todas las llamadas usan `Authorization: Bearer <ADMIN_CLOSURE_SECRET>` contra `/api/admin/closure`. Nunca pegues
 el secreto en documentos, chats ni registros.
 
-## Pasos (desde el 16-feb-2027 00:00, hora de Chile)
+## Pasos (desde el 14-feb-2027 21:00, hora de Chile)
 
 1. **Recordar la regla:** nadie puede iniciar partidas clasificatorias hasta que la organización confirme la captura.
 2. **Captura:** `POST { "action": "capture" }`. Para cada participante se revisa en Riot:

@@ -55,7 +55,7 @@ migraciones del ciclo 7.
 
 ## 4. Línea base — `baseline.mjs`
 
-Desde el 15-ene 00:00 (hora de Chile), cada snapshot intenta capturar la línea base de los participantes
+Desde el 15-ene 21:00 (hora de Chile), cada snapshot intenta capturar la línea base de los participantes
 **pendientes o con error** con la hora real de lectura.
 
 | Estado | Significado | Acción |
@@ -134,8 +134,8 @@ Envoltorio de `/api/admin/closure` (ciclo 6, sin cambios). Procedimiento complet
 | Momento (hora de Chile) | Procedimiento |
 |---|---|
 | Antes del 15-ene | Migraciones (§MIGRACIONES), secretos, Worker con crons activos (`docs/CLOUDFLARE_SCHEDULER.md` §10) |
-| 15-ene 00:00–01:00 | `job-status` → la línea base se captura sola; `pool.mjs freeze` |
-| 15-ene (mañana) | `baseline.mjs status`; resolver `needs_review`/`error`; `baseline.mjs approve` |
+| 15-ene 21:00–22:00 | `job-status` → la línea base se captura sola; `pool.mjs freeze` |
+| 16-ene (mañana) | `baseline.mjs status`; resolver `needs_review`/`error`; `baseline.mjs approve` |
 | Durante el torneo | `job-status` diario; atender alertas; sanciones si corresponde |
-| 16-feb 00:00 | Cierre: `closure.mjs capture` (dos lecturas), `preview`, `approve` |
+| 14-feb 21:00 | Cierre: `closure.mjs capture` (dos lecturas), `preview`, `approve` |
 | Después del cierre | Sorteo de El Constante si hay empate (`draw.mjs`) |

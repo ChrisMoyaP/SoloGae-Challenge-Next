@@ -72,7 +72,7 @@ test.describe("REQ-RF-89 modo simulación", () => {
   test("Próximamente: cuenta regresiva y sin partidas", async ({ page, sim, evidence }) => {
     await sim.scenario("soon")
     await open(page, "/")
-    await expect(page.getByTestId("tournament-timer")).toContainText("Comienza en")
+    await expect(page.getByTestId("welcome")).toContainText("COMIENZA EN")
     await evidence("04-proximamente")
   })
 

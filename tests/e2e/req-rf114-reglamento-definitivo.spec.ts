@@ -10,7 +10,7 @@ test.describe("REQ-RF-114 reglamento definitivo, REQ-RF-124 inscripción y pagos
     const main = page.locator("main")
     for (const text of [
       // RF-114 / RF-115
-      "15 de enero de 2027, a las 00:00", "15 de febrero de 2027, hasta las 23:59:59", "32 días",
+      "15 de enero de 2027, a las 21:00", "14 de febrero de 2027, a las 21:00", "30 días",
       "una sola cuenta de competición", "No hay Elo mínimo", "Maestro con 100 LP",
       "cuenta principal", "no hay validación automática",
       // Revisión contra el PDF (reemplaza "cuenta nueva o sin clasificar una temporada" de RF-C6-11, que no

@@ -27,7 +27,7 @@ describe("generador de datos ficticios", () => {
     expect(ds.snapshots.filter((s) => original.has(s.participantId)).length).toBeLessThanOrEqual(640)
     expect(ds.snapshots.length).toBeLessThanOrEqual(640 + 5 * 32)
     expect(new Set(ds.matches.map((m) => m.championName)).size).toBeGreaterThanOrEqual(60)
-    expect(ds.event.days).toBe(32)
+    expect(ds.event.days).toBe(31)
     expect(ds.streams.filter((s) => s.initiallyLive)).toHaveLength(3)
   })
 

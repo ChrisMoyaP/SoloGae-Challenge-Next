@@ -15,7 +15,7 @@ describe("REQ-RF-C7-04 línea base", () => {
     expect(r.status).toBe("captured")
     expect(r.capturedAt).toBe(new Date(CAPTURE).toISOString())
     expect(r.reason).toContain("00:07")
-    expect(r.reason).toContain("No es una lectura a las 00:00")
+    expect(r.reason).toContain("No es una lectura en el instante exacto del inicio")
     expect(r).toMatchObject({ tier: "GOLD", rank: "II", lp: 40, attempts: 1 })
   })
 
