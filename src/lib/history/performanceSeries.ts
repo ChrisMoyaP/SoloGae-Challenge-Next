@@ -30,6 +30,10 @@ export interface HistoryMatch {
   deaths: number
   assists: number
   championName?: string
+  /** Posición de Riot (TOP, JUNGLE…); vacía o ausente si no se conoce. */
+  teamPosition?: string | null
+  /** 100 = lado azul, 200 = lado rojo. */
+  teamId?: number
   /** Duración en segundos (RF-63: identifica remakes, que se excluyen). */
   duration?: number | null
   /** Derrota que no corta la racha (`isExcusedLoss`). */

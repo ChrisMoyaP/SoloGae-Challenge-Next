@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import { describe, expect, it } from "vitest"
+import { calcRankValue } from "@/utils/calcRankValue"
 import { generateDataset } from "./generate"
 
 const ds = generateDataset()
@@ -30,9 +31,16 @@ describe("generador de datos ficticios", () => {
     expect(ds.streams.filter((s) => s.initiallyLive)).toHaveLength(3)
   })
 
-  it("incluye rangos de Hierro a Challenger y estados especiales", () => {
-    const tiers = new Set(ds.participants.map((p) => p.startRank?.tier))
-    for (const t of ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"]) expect(tiers).toContain(t)
+  it("todos parten en Hierro IV y suben hasta el tramo Oro III – Maestro 300 LP; incluye estados especiales", () => {
+    const ranked = ds.participants.filter((p) => p.startRank)
+    expect(ranked).toHaveLength(24)
+    for (const p of ranked) {
+      expect(p.startRank, p.alias).toEqual({ tier: "IRON", rank: "IV", lp: 0 })
+      const last = ds.snapshots.filter((s) => s.participantId === p.id && s.takenAt <= ds.event.defaultSimulatedNow).at(-1)!
+      const value = calcRankValue(last.tier, last.rank, last.lp)
+      expect(value, p.alias).toBeGreaterThanOrEqual(calcRankValue("GOLD", "III", 0))
+      expect(value, p.alias).toBeLessThanOrEqual(calcRankValue("MASTER", "I", 300))
+    }
     const count = (s: string) => ds.participants.filter((p) => p.competitionStatus === s).length
     expect(count("suspended")).toBe(1)
     expect(count("disqualified")).toBe(1)

@@ -62,7 +62,7 @@ function HistoryTooltip({ active, payload, metric }: TooltipProps) {
   )
 }
 
-const AXIS = { fill: "#8B95A5", fontSize: 11 }
+const AXIS = { fill: "var(--text-muted)", fontSize: 11 }
 
 export default function HistoryChart({ data, metric }: { data: PerformanceBucket[]; metric: HistoryMetric }) {
   // Intervalos sin información no se dibujan (null) para no confundirlos con 0.
@@ -90,29 +90,29 @@ export default function HistoryChart({ data, metric }: { data: PerformanceBucket
           domain={metric === "winrate" ? [0, 100] : [0, "auto"]}
           unit={metric === "winrate" ? "%" : undefined}
         />
-        <Tooltip content={(props) => <HistoryTooltip active={props.active} payload={props.payload} metric={metric} />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+        <Tooltip content={(props) => <HistoryTooltip active={props.active} payload={props.payload} metric={metric} />} cursor={{ fill: "color-mix(in srgb, var(--text) 4%, transparent)" }} />
         {metric === "games" && (
           <>
-            <Bar dataKey="winsV" name="Victorias" stackId="g" fill="#00E5C2" radius={[0, 0, 0, 0]} isAnimationActive={false} />
-            <Bar dataKey="lossesV" name="Derrotas" stackId="g" fill="#FF6B6B" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="winsV" name="Victorias" stackId="g" fill="var(--win-fill)" radius={[0, 0, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="lossesV" name="Derrotas" stackId="g" fill="var(--loss-fill)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
           </>
         )}
         {metric === "winrate" && (
           <>
-            <Bar dataKey="winrate" name="Win rate del intervalo" fill="rgba(0,229,194,0.35)" isAnimationActive={false} />
-            <Line dataKey="cumWinrateV" name="Win rate acumulado" stroke="#00E5C2" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Bar dataKey="winrate" name="Win rate del intervalo" fill="color-mix(in srgb, var(--accent) 35%, transparent)" isAnimationActive={false} />
+            <Line dataKey="cumWinrateV" name="Win rate acumulado" stroke="var(--accent)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
           </>
         )}
         {metric === "kda" && (
           <>
-            <Bar dataKey="kda" name="KDA del intervalo" fill="rgba(124,58,237,0.45)" isAnimationActive={false} />
-            <Line dataKey="cumKdaV" name="KDA acumulado" stroke="#c4b5fd" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Bar dataKey="kda" name="KDA del intervalo" fill="color-mix(in srgb, var(--bronze) 45%, transparent)" isAnimationActive={false} />
+            <Line dataKey="cumKdaV" name="KDA acumulado" stroke="var(--gold)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
           </>
         )}
         {metric === "streak" && (
           <>
-            <Line type="stepAfter" dataKey="streakV" name="Racha" stroke="#F0B429" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-            <Line type="stepAfter" dataKey="bestStreakV" name="Mejor racha" stroke="#00E5C2" strokeDasharray="4 3" strokeWidth={1.5} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Line type="stepAfter" dataKey="streakV" name="Racha" stroke="var(--gold)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            <Line type="stepAfter" dataKey="bestStreakV" name="Mejor racha" stroke="var(--accent)" strokeDasharray="4 3" strokeWidth={1.5} dot={false} connectNulls={false} isAnimationActive={false} />
           </>
         )}
       </ComposedChart>

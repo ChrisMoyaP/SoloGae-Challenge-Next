@@ -14,13 +14,13 @@ test.describe("REQ-RF-C6-14 cierre del torneo (simulación)", () => {
     await sim.scenario("closurePending")
     await open(page, "/stats")
     await expect(page.getByTestId("closure-notice")).toHaveAttribute("data-closure", "open")
-    await expect(page.getByTestId("result-champion")).toHaveAttribute("data-outcome", "provisional")
+    await expect(page.locator('[data-category="champion"]')).toHaveAttribute("data-outcome", "provisional")
     await evidence("01-cierre-pendiente")
 
     await sim.closure("capture")
     await open(page, "/stats")
     await expect(page.getByTestId("closure-notice")).toHaveAttribute("data-closure", "capturing")
-    await expect(page.getByTestId("result-champion")).toHaveAttribute("data-outcome", "provisional")
+    await expect(page.locator('[data-category="champion"]')).toHaveAttribute("data-outcome", "provisional")
 
     await sim.closure("confirm")
     await open(page, "/stats")

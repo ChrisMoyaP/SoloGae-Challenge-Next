@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
-import { Inter, Rajdhani } from "next/font/google"
+import { Cinzel, Faustina, Roboto } from "next/font/google"
 import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
 import AppQueryProvider from "@/components/AppQueryProvider"
+import "./classic.css"
 import "./globals.css"
 import { getEventConfig } from "@/constants/events"
 import { isDemoMode, isMockServerEnabled } from "@/mock/guard"
@@ -11,16 +12,22 @@ import DemoBadge from "@/components/DemoBadge"
 import MockHead from "@/mock/client/MockHead"
 import MockPanelLoader from "@/mock/client/MockPanelLoader"
 
-const inter = Inter({
+// Classic (todas OFL/Apache): Roboto en textos y cifras, Faustina en títulos y Cinzel en el logotipo y encabezados.
+const roboto = Roboto({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 })
 
-const rajdhani = Rajdhani({
+const faustina = Faustina({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-display",
+  variable: "--font-title",
+  display: "swap",
+})
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  variable: "--font-brand",
   display: "swap",
 })
 
@@ -43,7 +50,7 @@ export default function RootLayout({
   // RF-101: DEMO (DEMO_MODE=true): mismo reloj que el servidor e indicador; sin panel de simulación.
   const demo = !mock && isDemoMode()
   return (
-    <html lang="es" className={`${inter.variable} ${rajdhani.variable}`}>
+    <html lang="es" className={`${roboto.variable} ${faustina.variable} ${cinzel.variable}`}>
       <head>
         <link rel="icon" href="/favicon.ico" />
         {mock && <MockHead />}

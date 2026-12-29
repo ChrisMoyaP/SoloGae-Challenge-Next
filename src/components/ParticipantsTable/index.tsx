@@ -298,7 +298,7 @@ const ParticipantsTable = ({
         )}
       </div>
 
-      <div className="participants-table-container">
+      <div className="participants-table-container sg-parchment">
         <table className="participants-table">
           <thead>
             <tr>
@@ -409,7 +409,7 @@ const ParticipantsTable = ({
                         <div className="player-identity-cell">
                           <FallbackImage
                             src={getTierEmblemUrl(solo?.tier)}
-                            alt={solo?.tier ?? "Unranked"}
+                            alt={formatTierEs(solo?.tier)}
                             className="player-row-avatar"
                           />
                           <div className="player-identity-texts">
@@ -471,7 +471,7 @@ const ParticipantsTable = ({
                           >
                             <FallbackImage
                               src={getTierEmblemUrl(solo.tier)}
-                              alt={solo.tier}
+                              alt={formatTierEs(solo.tier)}
                               className="tier-mini-crest"
                             />
                             {formatTierEs(solo.tier, solo.rank)}

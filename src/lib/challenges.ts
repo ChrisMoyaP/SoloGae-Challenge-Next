@@ -73,8 +73,10 @@ export function riotIdKey(gameName: string, tagLine: string): string {
 
 // ── Especialista (RF-66) ────────────────────────────────────────────────────────────
 
+type SpecialistTotals = Pick<SpecialistChampion, "games" | "wins" | "kills" | "deaths" | "assists">
+
 /** Victorias desc → win rate desc (exacto) → KDA acumulado desc (exacto). 0 = empate total. */
-export function compareSpecialist(a: SpecialistChampion, b: SpecialistChampion): number {
+export function compareSpecialist(a: SpecialistTotals, b: SpecialistTotals): number {
   const byWins = b.wins - a.wins
   if (byWins !== 0) return byWins
   const byRate = b.wins * a.games - a.wins * b.games // wa/ga vs wb/gb sin división

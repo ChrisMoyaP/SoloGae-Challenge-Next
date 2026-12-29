@@ -43,11 +43,11 @@ describe("HomePage CTAs (RF-03)", () => {
     expect(screen.queryByText(/TU HISTORIA/i)).toBeNull()
   })
 
-  it("dashboard: Ranking+Streams y Últimas partidas+Partidas en curso, sin las tarjetas inferiores (RF-04, ciclo 10)", () => {
+  it("dashboard: Ranking+Streams y Partidas en curso+Últimas partidas, sin las tarjetas inferiores (RF-04, ciclo 10)", () => {
     const { container } = render(<HomePage />)
     const order = Array.from(container.querySelectorAll('[data-testid^="home-"]')).map((el) => el.getAttribute("data-testid"))
     expect(order.filter((id) => ["home-ranking", "home-streams-card", "home-recent", "home-live-matches"].includes(id!))).toEqual([
-      "home-ranking", "home-streams-card", "home-recent", "home-live-matches",
+      "home-ranking", "home-streams-card", "home-live-matches", "home-recent",
     ])
     // El pozo y el contador están en la barra superior; la predicción, en Ranking.
     expect(container.querySelector(".sg-summary-card, .countdown-card")).toBeNull()

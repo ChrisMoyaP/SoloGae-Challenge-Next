@@ -1,0 +1,234 @@
+/* ═══════════════════════════════════════════════════════════════════
+   SOLOGAE CLASSIC — sistema de diseño
+   1. Paleta   2. Superficies (acero y pergamino)   3. Paneles y marcos
+   4. Botones, foco y estados   5. Insignias   6. Tablas y campos
+
+   Los componentes solo usan los tokens semánticos (`--text`, `--bg2`, `--accent`…). `.sg-parchment` los
+   redefine: cualquier componente colocado dentro cambia a tinta sepia sin reglas propias.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Paleta ── */
+:root {
+  --c-night: #0A1118;
+  --c-steel: #121C25;
+  --c-metal: #223443;
+  --c-gold: #C89B3C;
+  --c-bronze: #8C6527;
+  --c-gold-bright: #E5C271;
+  --c-parchment: #EBE3CD;
+  --c-sepia: #2C2014;
+  --c-victory: #1E6554;
+  --c-green: #199A75;
+  --c-defeat: #8C2522;
+  --c-alert: #BA302B;
+  --c-turquoise: #169B9D;
+  --c-live: #FF4D4D;
+
+  --font-display: var(--font-sans);
+  --radius: 4px;
+  --radius-lg: 5px;
+}
+
+/* ── 2. Superficies ── */
+:root,
+.sg-steel {
+  color-scheme: dark;
+  --bg: var(--c-night);
+  --bg1: #0C151D;
+  --bg2: var(--c-steel);
+  --bg3: #1A2935;
+  --border: var(--c-metal);
+  --border-strong: #46617A;
+  --border-light: #1B2A37;
+
+  --text: var(--c-parchment);
+  --text-muted: #A3B1BB;
+  --text-dim: #8E9DA8;
+  --accent: #4CC9B5;
+  --on-accent: #06201F;
+  --gold: var(--c-gold-bright);
+  --bronze: var(--c-bronze);
+  --turquoise: #35B9BB;
+  --team-blue: #58AEE0;
+  --turquoise-deep: var(--c-turquoise);
+  --win: #2FBF93;
+  --loss: #F38F89;
+  --live: #FF6B6B;
+  --win-fill: var(--c-green);
+  --loss-fill: var(--c-alert);
+  --rank-2: #C3CED8;
+  --rank-3: #D9935A;
+  --tone: 100%;
+  --focus: var(--c-gold-bright);
+
+  --panel-bg:
+    radial-gradient(46% 10px at 50% 0, rgba(60, 214, 208, 0.6), transparent) no-repeat,
+    radial-gradient(40% 70px at 50% 0, rgba(22, 155, 157, 0.28), transparent) no-repeat,
+    radial-gradient(40% 8px at 50% 100%, rgba(60, 214, 208, 0.45), transparent) no-repeat,
+    url("/images/classic/steel.svg"),
+    linear-gradient(180deg, #14232F 0%, #0D1720 100%);
+  --panel-frame: url("/images/classic/frame-steel.svg");
+  --panel-shadow: 0 0 0 1px #05090D, 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(0, 0, 0, 0.45);
+  --btn-bg: linear-gradient(180deg, #2A3E4E 0%, #1B2A36 48%, #14202A 100%);
+  --relief: inset 0 1px 0 rgba(235, 227, 205, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.55);
+  --relief-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+  --inset: inset 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.sg-parchment {
+  color-scheme: light;
+  --bg: #E6D8A9;
+  --bg1: #C9B67C;
+  --bg2: #E8DCB2;
+  --bg3: #DACA95;
+  --border: #AD965C;
+  --border-strong: var(--c-bronze);
+  --border-light: #CFBC84;
+
+  --text: var(--c-sepia);
+  --text-muted: #594731;
+  --text-dim: #5A4830;
+  --accent: #0F5548;
+  --on-accent: #F6EFD9;
+  --gold: #684609;
+  --turquoise: #09504F;
+  --turquoise-deep: #09504F;
+  --team-blue: #1F4F75;
+  --win: #15564A;
+  --loss: var(--c-defeat);
+  --live: #911D1A;
+  --rank-2: #454F58;
+  --rank-3: #733A14;
+  --tone: 38%;
+  --focus: #09504F;
+
+  --panel-bg: url("/images/classic/parchment.svg"), radial-gradient(120% 90% at 50% 40%, #E6D8A9 45%, #CFBC84 100%);
+  --panel-shadow: 0 0 0 1px #05090D, 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(74, 48, 14, 0.55), inset 0 0 44px rgba(140, 101, 39, 0.3);
+  --panel-frame: url("/images/classic/frame.svg");
+  --btn-bg: linear-gradient(180deg, #EFE3BC 0%, #D9C894 60%, #C4AF76 100%);
+  --relief: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 0 rgba(140, 101, 39, 0.28), 0 1px 2px rgba(44, 32, 20, 0.35);
+  --relief-pressed: inset 0 2px 5px rgba(44, 32, 20, 0.45);
+  --inset: inset 0 1px 4px rgba(44, 32, 20, 0.3);
+
+  color: var(--text);
+}
+
+/* Derivados: se declaran en cada superficie para que tomen los valores de esa superficie. */
+:root,
+.sg-steel,
+.sg-parchment {
+  --accent-dim: color-mix(in srgb, var(--accent) 15%, transparent);
+  --bronze-dim: color-mix(in srgb, var(--bronze) 20%, transparent);
+  --win-dim: color-mix(in srgb, var(--win) 16%, transparent);
+  --loss-dim: color-mix(in srgb, var(--loss) 15%, transparent);
+  --live-dim: color-mix(in srgb, var(--live) 16%, transparent);
+  --on-loss: #FFF6EC;
+}
+
+/* ── 3. Paneles: placa biselada con cantoneras (border-image: no ocupa espacio ni añade elementos) ── */
+.sg-card,
+.sg-hero,
+.sg-ranking-banner,
+.sg-prof-banner,
+.sg-kpi-card,
+.sg-summary-card,
+.sg-featured-card,
+.sg-community-banner,
+.stats-section,
+.right-panel,
+.live-game-card,
+.participants-toolbar,
+.participants-table-container,
+.ms-empty {
+  background: var(--panel-bg);
+  border: 7px solid var(--c-bronze);
+  border-image: var(--panel-frame) 64 / 30px / 0 stretch;
+  box-shadow: var(--panel-shadow);
+}
+
+/* Encabezados de página: luz dorada tenue sobre el acero. */
+.sg-ranking-banner,
+.sg-prof-banner {
+  background:
+    radial-gradient(60% 140% at 88% 20%, rgba(200, 155, 60, 0.2), transparent 70%),
+    var(--panel-bg);
+}
+
+@media (max-width: 640px) {
+  .sg-card, .sg-hero, .sg-ranking-banner, .sg-prof-banner, .sg-kpi-card, .stats-section, .participants-toolbar, .ms-empty {
+    border-width: 5px;
+    border-image-width: 22px;
+  }
+}
+
+/* Marco de la ventana (decorativo; no recibe clics). En pantallas chicas no cabe sin tapar contenido. */
+@media (min-width: 1101px) {
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    pointer-events: none;
+    border: 9px solid transparent;
+    border-image: url("/images/classic/frame-page.svg") 64 / 30px / 0 stretch;
+  }
+}
+
+/* Filete bajo los títulos de panel. */
+.sg-section-header,
+.sg-home-streams-head {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-bronze) 45%, var(--border));
+}
+
+/* ── 4. Botones, foco y estados ── */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:is(.sg-btn, .toolbar-btn, .ms-btn, .ms-mini, .hs-mode-btn, .lm-btn, .sg-icon-btn, .sg-prof-detail-btn, .day-tab, .mc-toggle):active:not(:disabled) {
+  box-shadow: var(--relief-pressed);
+  transform: translateY(1px);
+}
+
+:is(button, select, input, textarea):disabled {
+  cursor: not-allowed;
+  filter: saturate(0.4);
+}
+
+/* ── 5. Insignias: placas pequeñas, no píldoras ── */
+.sg-badge {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ── 6. Tablas y campos ── */
+:is(.sg-mini-table, .participants-table, .chl-table, .sg-legal-table, .ta-table) th {
+  background: color-mix(in srgb, var(--c-bronze) 8%, transparent);
+  color: var(--text-muted);
+}
+
+:is(.toolbar-search, .toolbar-select, .sg-nav-search-input, .ph-select, .ph-date input, .ctc-field input, .ctc-field textarea, .ctc-field select) {
+  box-shadow: var(--inset);
+}
+
+/* Filas alternas de las tablas sobre pergamino. */
+.sg-parchment :is(.sg-mini-table, .participants-table, .chl-table) tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--c-bronze) 9%, transparent);
+}
+
+/* Color de cada rango; sobre pergamino, el mismo tono oscurecido para que se lea. */
+.tier-iron { --tier: #A9A39B; }
+.tier-bronze { --tier: #CF8A4E; }
+.tier-silver { --tier: #C3CED8; }
+.tier-gold { --tier: #E0B64E; }
+.tier-platinum { --tier: #4FB8C4; }
+.tier-emerald { --tier: #2FBF8A; }
+.tier-diamond { --tier: #8FA8F0; }
+.tier-master { --tier: #C58AE8; }
+.tier-grandmaster { --tier: #F07A70; }
+.tier-challenger { --tier: #F2D07A; }
+.sg-parchment .sg-badge-teal { color: var(--turquoise-deep); }
+.sg-parchment .tier-tag { color: oklch(from var(--tier) 0.39 c h); }

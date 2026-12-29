@@ -16,7 +16,7 @@ import { useMemo, useState } from "react"
 import { formatEventShortDateTime, formatEventTime } from "@/constants/events"
 import { useIntradaySnapshotsQuery } from "@/hooks/useSharedQueries"
 import { buildDailyData, buildIntradayData, chartValues, withUnranked, type ChartPoint } from "./chartData"
-import { divisionLabel, rankAxis, UNRANKED_LABEL, unrankedBand } from "./scale"
+import { fullRankAxis, fullRankLabel, UNRANKED_LABEL, unrankedBand } from "./scale"
 import "./styles.css"
 
 interface Props {
@@ -31,14 +31,14 @@ const NO_UNRANKED: readonly string[] = []
  * Evolución de rango.
  *  - Diario: un punto por día (cierre; el día en curso muestra su último valor).
  *  - Cada 30 min: las capturas que el snapshot programado ya guarda (:00 y :30), últimas 24/48 h.
- * Ninguna vista consulta Riot ni interpola LP. El eje Y se ajusta a los datos (marca por división).
+ * Ninguna vista consulta Riot ni interpola LP. El eje Y muestra todas las divisiones, de Sin clasificar a Challenger.
  */
 type Mode = "daily" | "h24" | "h48"
 
 const COLORS = [
-  "#00E5C2", "#7C3AED", "#FF6B6B", "#38BDF8", "#F0B429",
-  "#A78BFA", "#34D399", "#FB923C", "#F472B6", "#60A5FA",
-  "#FBBF24", "#2DD4BF", "#E879F9",
+  "#E5C271", "#2FC4C6", "#F0716B", "#7FB2E5", "#3DBE8F",
+  "#E0944A", "#B79CE0", "#EBE3CD", "#E586AC", "#9CC75F",
+  "#C08552", "#6C8CF5", "#A8B8C4",
 ]
 
 const MODES: { id: Mode; label: string }[] = [
@@ -73,7 +73,7 @@ function CustomTooltip({ active, payload, label, intraday }: CustomTooltipProps)
       style={{
         background: "var(--bg3)",
         border: "1px solid var(--border)",
-        borderRadius: 10,
+        borderRadius: "var(--radius)",
         padding: "0.65rem 0.9rem",
         fontSize: 12,
       }}
@@ -87,7 +87,7 @@ function CustomTooltip({ active, payload, label, intraday }: CustomTooltipProps)
         return (
           <div key={entry.name} style={{ color: entry.color, marginBottom: "0.2rem" }}>
             <span style={{ fontWeight: 600 }}>{entry.name}</span>
-            {meta && <span style={{ color: "var(--ivory)", marginLeft: "0.5rem" }}>{meta}</span>}
+            {meta && <span style={{ color: "var(--text)", marginLeft: "0.5rem" }}>{meta}</span>}
             {capturedAt && (
               <span style={{ color: "var(--text-muted)", marginLeft: "0.4rem" }}>
                 (dato de las {formatEventTime(Date.parse(capturedAt))})
@@ -131,16 +131,17 @@ export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
     [intraday, intradayQuery.data?.players, players],
   )
   const axis = useMemo(
-    () => rankAxis(chartValues(rankedData, rankedAliases.filter((a) => !hidden.has(a)))),
+    () => fullRankAxis(chartValues(rankedData, rankedAliases.filter((a) => !hidden.has(a)))),
     [rankedData, rankedAliases, hidden],
   )
+  const allHidden = aliases.every((a) => hidden.has(a))
   const visibleUnranked = useMemo(() => unrankedAliases.filter((a) => !hidden.has(a)), [unrankedAliases, hidden])
   const band = useMemo(
-    () => (visibleUnranked.length > 0 ? unrankedBand(axis.domain, visibleUnranked.length) : null),
+    () => unrankedBand(axis.domain, visibleUnranked.length),
     [axis, visibleUnranked],
   )
   const chartData = useMemo(
-    () => (band ? withUnranked(rankedData, visibleUnranked, band.values, UNRANKED_LABEL) : rankedData),
+    () => withUnranked(rankedData, visibleUnranked, band.values, UNRANKED_LABEL),
     [rankedData, visibleUnranked, band],
   )
   const lastSlot = intraday ? chartData[chartData.length - 1]?.x : undefined
@@ -156,7 +157,7 @@ export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
   }
 
   return (
-    <div className="sg-card" data-testid="rank-chart" data-mode={mode}>
+    <div className="sg-card rc-card" data-testid="rank-chart" data-mode={mode}>
       <div className="sg-section-header">
         <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
           Evolución de rango
@@ -181,11 +182,16 @@ export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
         </div>
       </div>
 
-      <p className="rc-note">
-        {intraday
-          ? "Capturas cada 30 minutos (a los :00 y :30, hora de Chile). Se actualiza sola."
-          : "Un punto por día: el último valor registrado ese día (el de hoy se actualiza cada 30 minutos)."}
-      </p>
+      <div className="rc-note-row">
+        <p className="rc-note">
+          {intraday
+            ? "Capturas cada 30 minutos (a los :00 y :30, hora de Chile). Se actualiza sola."
+            : "Un punto por día: el último valor registrado ese día (el de hoy se actualiza cada 30 minutos)."}
+        </p>
+        <button type="button" className="sg-btn-ghost rc-toggle-all" onClick={() => setHidden(new Set(allHidden ? [] : aliases))}>
+          {allHidden ? "Marcar todo" : "Desmarcar todo"}
+        </button>
+      </div>
 
       {intraday && intradayQuery.isLoading ? (
         <p className="empty-state" style={{ minHeight: 330 }}>Cargando capturas…</p>
@@ -194,67 +200,70 @@ export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
       ) : intraday && chartData.length === 0 ? (
         <p className="empty-state" style={{ minHeight: 330 }}>Aún no hay capturas cada 30 minutos en este periodo.</p>
       ) : (
-        <ResponsiveContainer width="100%" height={330}>
-          <LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis
-              dataKey="x"
-              tickFormatter={(v: string) => (intraday ? formatEventTime(Date.parse(v)) : formatDate(v))}
-              tick={{ fill: "#8B95A5", fontSize: 11 }}
-              tickLine={false}
-              axisLine={{ stroke: "var(--border)" }}
-              minTickGap={intraday ? 24 : 5}
-            />
-            <YAxis
-              domain={band ? [band.bottom, axis.domain[1]] : axis.domain}
-              ticks={band ? [band.middle, ...axis.ticks] : axis.ticks}
-              allowDataOverflow
-              tickFormatter={(v: number) => (band && v < axis.domain[0] ? UNRANKED_LABEL : divisionLabel(v))}
-              tick={{ fill: "#8B95A5", fontSize: 11 }}
-              tickLine={false}
-              axisLine={false}
-              width={band ? 84 : 64}
-            />
-            {band && <ReferenceArea y1={band.bottom} y2={axis.domain[0]} fill="var(--text-muted)" fillOpacity={0.07} stroke="none" />}
-            <Tooltip content={<CustomTooltip intraday={intraday} />} />
-            <Legend
-              wrapperStyle={{
-                color: "var(--ivory)",
-                fontSize: 12,
-                paddingTop: "0.75rem",
-                cursor: "pointer",
-              }}
-              onClick={(e) => {
-                if (typeof e.value === "string") toggleSeries(e.value)
-              }}
-              formatter={(value) => (
-                <span
-                  style={{
-                    color: hidden.has(value as string) ? "var(--text-muted)" : "var(--ivory)",
-                    textDecoration: hidden.has(value as string) ? "line-through" : "none",
-                  }}
-                >
-                  {value}
-                </span>
-              )}
-            />
-            {aliases.map((alias, i) => (
-              <Line
-                key={alias}
-                type={intraday ? "linear" : "monotone"}
-                dataKey={alias}
-                stroke={COLORS[i % COLORS.length]}
-                strokeWidth={2}
-                strokeDasharray={unrankedAliases.includes(alias) ? "6 5" : undefined}
-                dot={unrankedAliases.includes(alias) ? false : { r: intraday ? 2 : 3, fill: COLORS[i % COLORS.length] }}
-                activeDot={{ r: 5 }}
-                connectNulls={false}
-                hide={hidden.has(alias)}
-                isAnimationActive={!intraday}
+        <div className="rc-plot">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis
+                dataKey="x"
+                tickFormatter={(v: string) => (intraday ? formatEventTime(Date.parse(v)) : formatDate(v))}
+                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                tickLine={false}
+                axisLine={{ stroke: "var(--border)" }}
+                minTickGap={intraday ? 24 : 5}
               />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
+              <YAxis
+                domain={[band.bottom, axis.domain[1]]}
+                ticks={[band.middle, ...axis.ticks]}
+                allowDataOverflow
+                tickFormatter={fullRankLabel}
+                minTickGap={0}
+                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
+                width={108}
+              />
+              <ReferenceArea y1={band.bottom} y2={axis.domain[0]} fill="var(--text-muted)" fillOpacity={0.07} stroke="none" />
+              <Tooltip content={<CustomTooltip intraday={intraday} />} />
+              <Legend
+                wrapperStyle={{
+                  color: "var(--text)",
+                  fontSize: 12,
+                  paddingTop: "0.75rem",
+                  cursor: "pointer",
+                }}
+                onClick={(e) => {
+                  if (typeof e.value === "string") toggleSeries(e.value)
+                }}
+                formatter={(value) => (
+                  <span
+                    style={{
+                      color: hidden.has(value as string) ? "var(--text-muted)" : "var(--text)",
+                      textDecoration: hidden.has(value as string) ? "line-through" : "none",
+                    }}
+                  >
+                    {value}
+                  </span>
+                )}
+              />
+              {aliases.map((alias, i) => (
+                <Line
+                  key={alias}
+                  type={intraday ? "linear" : "monotone"}
+                  dataKey={alias}
+                  stroke={COLORS[i % COLORS.length]}
+                  strokeWidth={2}
+                  strokeDasharray={unrankedAliases.includes(alias) ? "6 5" : undefined}
+                  dot={unrankedAliases.includes(alias) ? false : { r: intraday ? 2 : 3, fill: COLORS[i % COLORS.length] }}
+                  activeDot={{ r: 5 }}
+                  connectNulls={false}
+                  hide={hidden.has(alias)}
+                  isAnimationActive={!intraday}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       )}
     </div>
   )

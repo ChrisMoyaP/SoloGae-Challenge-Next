@@ -42,7 +42,7 @@ export default function LegalPage({
         </div>
       </section>
 
-      <article className="sg-card sg-legal">
+      <article className="sg-card sg-parchment sg-legal">
         {updated && <p className="sg-legal-updated">Última actualización: {updated}</p>}
         {toc && toc.length > 0 && (
           <nav className="sg-legal-toc" aria-label="Contenido">

@@ -27,8 +27,10 @@ test.describe("REQ-RF-C6-14 cierre del torneo", () => {
     await page.goto("/stats")
     await expect(page.getByTestId("closure-notice")).toHaveAttribute("data-closure", "open")
     await expect(page.getByTestId("closure-notice")).toContainText("provisionales")
-    await expect(page.getByTestId("result-champion")).toHaveAttribute("data-outcome", "provisional")
-    await expect(page.getByTestId("result-runner_up")).toContainText("Candidato provisional")
+    // El candidato provisional es la fila destacada: ya no se repite en una línea aparte.
+    await expect(page.locator('[data-category="champion"]')).toHaveAttribute("data-outcome", "provisional")
+    await expect(page.locator('[data-category="runner_up"] .chl-board li.leader')).toHaveCount(1)
+    await expect(page.getByTestId("result-runner_up")).toHaveCount(0)
     await page.goto("/premios")
     await expect(page.getByTestId("closure-notice")).toHaveAttribute("data-closure", "open")
     await expect(page.getByTestId("prize-assigned-pending")).toHaveCount(0)

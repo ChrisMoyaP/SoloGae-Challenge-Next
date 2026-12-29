@@ -6,7 +6,7 @@
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--bg3);
   color: var(--text-muted);
   font-size: 0.76rem;
@@ -14,13 +14,13 @@
 }
 
 .sync-status strong {
-  color: var(--ivory);
+  color: var(--text);
   font-weight: 600;
 }
 
 .sync-stale,
 .sync-error {
-  border-color: rgba(240, 180, 41, 0.45);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
 }
 
 .sync-alert {

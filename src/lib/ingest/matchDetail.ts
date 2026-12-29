@@ -59,6 +59,7 @@ function toOwnStats(x: UnknownRecord): OwnPlayerStats {
     wardsPlaced: nullableNum(x.wardsPlaced),
     wardsKilled: nullableNum(x.wardsKilled),
     detectorWardsPlaced: nullableNum(x.detectorWardsPlaced),
+    pentaKills: nullableNum(x.pentaKills),
     items: [x.item0, x.item1, x.item2, x.item3, x.item4, x.item5, x.item6].map(nullableNum),
   }
 }

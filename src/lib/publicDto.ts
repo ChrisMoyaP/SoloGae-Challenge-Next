@@ -49,6 +49,8 @@ export interface OwnPlayerStats {
   wardsPlaced: number | null
   wardsKilled: number | null
   detectorWardsPlaced: number | null
+  /** Ausente en partidas guardadas antes de registrarlo. */
+  pentaKills?: number | null
   /** item0…item6 (item6 = accesorio). */
   items: (number | null)[]
 }

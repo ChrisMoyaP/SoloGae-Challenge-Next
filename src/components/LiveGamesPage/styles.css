@@ -18,9 +18,6 @@
 }
 
 .live-game-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 14px;
   padding: 1.1rem 1.25rem;
   transition: border-color 0.2s ease;
 }
@@ -44,9 +41,9 @@
 }
 
 .live-game-tracked-badge {
-  background: var(--teal-dim);
-  border: 1px solid rgba(0, 229, 194, 0.35);
-  color: var(--teal);
+  background: var(--accent-dim);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
   font-weight: 700;
   font-size: 0.76rem;
   padding: 3px 10px;
@@ -56,7 +53,7 @@
 }
 
 .live-game-tracked-badge:hover {
-  background: rgba(0, 229, 194, 0.22);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .live-game-queue {
@@ -67,9 +64,9 @@
 
 .live-game-clock {
   margin-left: auto;
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
-  color: var(--coral);
+  color: var(--live);
   font-size: 0.92rem;
   letter-spacing: 0.03em;
 }
@@ -88,26 +85,26 @@
   margin-bottom: 0.5rem;
 }
 
-.live-game-team-title.blue { color: var(--blue); }
-.live-game-team-title.red  { color: var(--coral); }
+.live-game-team-title.blue { color: var(--team-blue); }
+.live-game-team-title.red  { color: var(--loss); }
 
 .live-game-player {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding: 5px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .live-game-player.tracked {
-  background: rgba(0, 229, 194, 0.08);
-  border: 1px solid rgba(0, 229, 194, 0.24);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 .live-game-champ-icon {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   flex-shrink: 0;
   border: 1px solid var(--border);
 }
@@ -121,14 +118,14 @@
 .live-game-player-name {
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--ivory);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .live-game-player.tracked .live-game-player-name {
-  color: var(--teal);
+  color: var(--accent);
   font-weight: 700;
 }
 

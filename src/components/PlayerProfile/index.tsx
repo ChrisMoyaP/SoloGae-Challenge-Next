@@ -1,14 +1,18 @@
 "use client"
 
-import { calcKda, formatKda, sumKdaTotals } from "@/utils/kda"
+import { formatKda } from "@/utils/kda"
 import { calcWinrate } from "@/utils/CalcWinrate"
 import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import type { PlayerSnapshots } from "@/types/Snapshot"
 import LiveBadge from "./LiveBadge"
 import MatchCard from "@/components/MatchCard"
-import { csTotal } from "@/components/MatchCard/format"
 import MatchHistory from "./MatchHistory"
+import PlayPatterns from "./PlayPatterns"
+import PlayerRecords from "./PlayerRecords"
+import ChampionStatsTable from "./ChampionStatsTable"
+import { ChampionTable, RoleStrip } from "./ChampionsRoles"
+import { groupMatches } from "./playStats"
 import { PLATFORM_LABEL, resolveParticipantStream } from "@/lib/streams/streamUrl"
 import "./styles.css"
 import { ROLE_LABEL } from "@/constants/roles"
@@ -21,6 +25,8 @@ import {
   getChampionImageUrl,
 } from "@/utils/dataDragon"
 import { ApiRequestError } from "@/lib/clientApi"
+import { leaderboardAdminFlags, prizeIneligibilityReason } from "@/lib/eligibility"
+import type { ParticipantRow } from "@/types/ParticipantsRow"
 import { PLATFORMS, resolvePlatform } from "@/constants/regions"
 // RF-51/52: secciones bajo el pliegue, cargadas bajo demanda.
 const PerformanceHistory = dynamic(() => import("@/components/PerformanceHistory"), {
@@ -33,8 +39,8 @@ const PlayerChallengeProgress = dynamic(
   () => import("@/components/Challenges").then((m) => m.PlayerChallengeProgress),
   { loading: () => <p className="empty-state">Cargando desafíos…</p> },
 )
-import { RANK_CHART_REFRESH_MS, usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
-import { formatEventDate, getEventConfig } from "@/constants/events"
+import { RANK_CHART_REFRESH_MS, useLeaderboardQuery, usePlayerDetailQuery, usePlayerHistoryQuery, usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
+import { getEventConfig } from "@/constants/events"
 import { SimulatedStatsNotice } from "@/components/DataSourceNotice"
 import { DATA_SOURCE_NOTICES } from "@/constants/dataSource"
 
@@ -51,6 +57,8 @@ interface Props {
   gameName: string
   tagLine: string
   onBack?: () => void
+  /** Pestaña con la que se abre (enlace `?tab=historial` desde el ranking). */
+  initialTab?: ProfileTab
 }
 
 const EMPTY_SNAPSHOTS: PlayerSnapshots[] = []
@@ -60,38 +68,15 @@ function winrate(wins: number, total: number) {
   return calcWinrate(wins, total - wins)
 }
 
-function avg(arr: number[]) {
-  return arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length
+const ACTIVE_LABEL = "Jugador activo"
+
+function participantStatus(base: ParticipantRow["base"]): string {
+  if (base.competitionStatus === "suspended") return "Suspendido"
+  const reason = prizeIneligibilityReason(leaderboardAdminFlags(base))
+  return reason === "Descalificado" || reason === "Retirado" ? reason : ACTIVE_LABEL
 }
 
-
-
-
-function rankValueDiff(delta: number): string {
-  if (delta === 0) return "="
-  const abs = Math.abs(delta)
-  if (abs < 100) {
-    return delta > 0 ? `+${delta} LP` : `${delta} LP`
-  }
-  const divs = Math.round(abs / 100)
-  return delta > 0 ? `+${divs} div.` : `-${divs} div.`
-}
-
-function mode(arr: string[]): string {
-  const counts: Record<string, number> = {}
-  for (const v of arr) if (v) counts[v] = (counts[v] ?? 0) + 1
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""
-}
-
-function secondaryMode(arr: string[], primary: string): string {
-  const counts: Record<string, number> = {}
-  for (const v of arr) {
-    if (v && v !== primary) counts[v] = (counts[v] ?? 0) + 1
-  }
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""
-}
-
-type ProfileTab = "resumen" | "estadisticas" | "historial" | "campeones" | "logros"
+export type ProfileTab = "resumen" | "estadisticas" | "historial" | "campeones" | "logros"
 
 function ProfileDonut({ pct }: { pct: number }) {
   const radius = 38
@@ -115,7 +100,7 @@ function ProfileDonut({ pct }: { pct: number }) {
           cy="48"
           r={radius}
           fill="none"
-          stroke="var(--teal)"
+          stroke="var(--accent)"
           strokeWidth="8"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
@@ -128,7 +113,7 @@ function ProfileDonut({ pct }: { pct: number }) {
   )
 }
 
-export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
+export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = "resumen" }: Props) {
   const playerQuery = usePlayerQuery(gameName, tagLine)
   const tournamentQuery = useTournamentStatsQuery()
   const snapshotsQuery = useSnapshotsQuery({ refetchIntervalMs: RANK_CHART_REFRESH_MS })
@@ -139,8 +124,12 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   const snapshots = snapshotsQuery.data ?? EMPTY_SNAPSHOTS
   const [expandedMatch, setExpandedMatch] = useState<string | null>(null)
   const getRuneIcon = useRuneIcons()
-  const [activeTab, setActiveTab] = useState<ProfileTab>("resumen")
+  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab)
   const { isFavorite, toggleFavorite } = useFavoritePlayers()
+
+  // Estado administrativo real; mientras no se conoce, no se afirma nada.
+  const base = useLeaderboardQuery().data?.find((r) => r.base.gameName.toLowerCase() === gameName.toLowerCase() && r.base.tagLine.toLowerCase() === tagLine.toLowerCase())?.base
+  const status = base ? participantStatus(base) : null
 
   const playerKey = `${gameName}#${tagLine}`
   const following = isFavorite(playerKey)
@@ -158,38 +147,16 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   const emblemUrl = getTierEmblemUrl(soloQ?.tier)
 
   const matches = useMemo(() => data?.matches ?? [], [data?.matches])
-  const avgKda =
-    matches.length > 0
-      ? {
-          k: avg(matches.map((m) => m.kills)).toFixed(1),
-          d: avg(matches.map((m) => m.deaths)).toFixed(1),
-          a: avg(matches.map((m) => m.assists)).toFixed(1),
-          // RF-61: KDA acumulado de las partidas mostradas (no cociente de promedios).
-          ratio: formatKda(calcKda(sumKdaTotals(matches))),
-        }
-      : null
-
-  const kpValues = matches
-    .map((m) => m.killParticipation)
-    .filter((v): v is number => v !== null)
-  const dmgValues = matches
-    .map((m) => m.damagePerMinute)
-    .filter((v): v is number => v !== null)
-  const avgKp = kpValues.length > 0 ? Math.round(avg(kpValues) * 100) : null
-  const avgDmg = dmgValues.length > 0 ? Math.round(avg(dmgValues)) : null
-  const csValues = matches.map(csTotal).filter((v): v is number => v !== null)
-  const avgCs = csValues.length > 0 ? Math.round(avg(csValues)) : null
+  // Promedios de todo el torneo (no solo de las partidas mostradas).
+  const detail = usePlayerDetailQuery(gameName, tagLine).data?.stats
+  const stats = detail && detail.games > 0 ? detail : null
   // Ciclo 8: canal de streaming (stream_url o, si falta, el usuario de Twitch heredado).
   const streamChannel = data ? resolveParticipantStream(data.streamUrl, data.twitchUsername) : null
-  const topPos =
-    matches.length > 0 ? mode(matches.map((m) => m.teamPosition)) : ""
-  const secPos =
-    matches.length > 0
-      ? secondaryMode(
-          matches.map((m) => m.teamPosition),
-          topPos,
-        )
-      : ""
+  // Campeones y roles de todo el torneo, desde el mismo historial que Estadísticas y Logros.
+  const history = usePlayerHistoryQuery(gameName, tagLine)
+  const champions = useMemo(() => groupMatches(history.data?.matches ?? [], "championName"), [history.data?.matches])
+  const roles = useMemo(() => groupMatches(history.data?.matches ?? [], "teamPosition"), [history.data?.matches])
+  const topPos = roles[0]?.name
 
   const me =
     tournament?.players.find(
@@ -203,13 +170,6 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
   const tournamentLosses = me?.losses ?? 0
   const wr = winrate(tournamentWins, tournamentWins + tournamentLosses)
 
-  const maxWr = tournament
-    ? Math.max(...tournament.players.map((p) => p.wr), 1)
-    : 1
-  const rvMin = tournament?.minRankValue ?? 0
-  const rvMax = tournament ? Math.max(tournament.maxRankValue, rvMin + 1) : 1
-  const rvRange = rvMax - rvMin
-
   // Evolución de rango: SOLO snapshots/capturas reales del periodo (sin puntos inventados).
   const playerDailySnapshots = useMemo(() => {
     const alias = data?.alias
@@ -221,6 +181,78 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
     data?.topChamps?.[0]?.name
       ? getChampionImageUrl(data.topChamps[0].name)
       : emblemUrl
+
+  /** Mensaje mientras no hay filas que mostrar; null si las hay. */
+  const historyNotice = (rows: number) =>
+    rows > 0 ? null : (
+      <p className="empty-state">
+        {history.isLoading ? "Cargando…" : history.isError ? "No se pudieron cargar las partidas del torneo." : "Aún no hay partidas registradas en el torneo."}
+      </p>
+    )
+
+  const metricsCard = (
+    <div className="sg-card" data-testid="player-metrics">
+      <div className="sg-section-header">
+        <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
+          Datos principales
+        </h2>
+      </div>
+
+      <div className="sg-prof-metrics-grid">
+        <div className="sg-prof-metric-box">
+          <div className="sg-prof-metric-icon teal">✦</div>
+          <div>
+            <div className="sg-prof-metric-label">KDA</div>
+            <div className="sg-prof-metric-val">
+              {stats ? formatKda(stats.avgKda) : "—"}
+            </div>
+            {stats && (
+              <div className="sg-prof-metric-sub">
+                {stats.avgKills.toFixed(1)} / {stats.avgDeaths.toFixed(1)} / {stats.avgAssists.toFixed(1)}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="sg-prof-metric-box">
+          <div className="sg-prof-metric-icon gold">🎯</div>
+          <div>
+            <div className="sg-prof-metric-label">
+              Participación en kills
+            </div>
+            <div className="sg-prof-metric-val">
+              {stats?.avgKillParticipation != null ? `${Math.round(stats.avgKillParticipation * 100)}%` : "—"}
+            </div>
+            <div className="sg-prof-metric-sub">Promedio del torneo</div>
+          </div>
+        </div>
+
+        <div className="sg-prof-metric-box">
+          <div className="sg-prof-metric-icon purple">💥</div>
+          <div>
+            <div className="sg-prof-metric-label">Daño por minuto</div>
+            <div className="sg-prof-metric-val">
+              {stats?.avgDamagePerMinute != null ? Math.round(stats.avgDamagePerMinute).toLocaleString("es-CL") : "—"}
+            </div>
+            <div className="sg-prof-metric-sub">DPM a campeones</div>
+          </div>
+        </div>
+
+        <div className="sg-prof-metric-box">
+          <div className="sg-prof-metric-icon gold">🛡️</div>
+          <div>
+            <div className="sg-prof-metric-label">
+              CS por minuto
+            </div>
+            <div className="sg-prof-metric-val">
+              {stats?.avgCsPerMinute != null ? stats.avgCsPerMinute.toFixed(1) : "—"}
+            </div>
+            <div className="sg-prof-metric-sub">Súbditos + monstruos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="player-page">
@@ -256,7 +288,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 </div>
 
                 <div className="sg-prof-status-row">
-                  <span className="sg-prof-online-dot">● Jugador activo</span>
+                  {status && <span className={`sg-prof-online-dot${status === ACTIVE_LABEL ? "" : " is-out"}`}>● {status}</span>}
                   {streamChannel && <LiveBadge channel={streamChannel} />}
                 </div>
 
@@ -269,11 +301,10 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                     <span className="sg-prof-chip" title={`Transmite en ${PLATFORM_LABEL[streamChannel.platform]}`}>Creador de contenido</span>
                   )}
                   <span className="sg-prof-chip">SoloQ</span>
-                  <span className="sg-prof-chip">
-                    {topPos
-                      ? `Rol: ${ROLE_LABEL[topPos] ?? topPos}`
-                      : "Rol sin datos"}
-                  </span>
+                  <span className="sg-prof-chip">Región: {PLATFORMS[resolvePlatform(data.region)].label}</span>
+                  {!history.isLoading && (
+                    <span className="sg-prof-chip">{topPos ? `Rol: ${ROLE_LABEL[topPos] ?? topPos}` : "Rol sin datos"}</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -326,8 +357,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
             ))}
           </nav>
 
-          {/* ── Fila 1: Rango actual (Riot) | Partidas del torneo | Información ── */}
-          {(activeTab === "resumen" || activeTab === "estadisticas") && (
+          {/* ── Resumen: rango actual (Riot) | partidas del torneo | datos principales ── */}
+          {activeTab === "resumen" && (
             <section className="sg-prof-top-grid">
               {/* Card 1: Rango actual */}
               <div className="sg-card sg-prof-rank-card">
@@ -335,7 +366,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 <div className="sg-prof-rank-center">
                   <FallbackImage
                     src={emblemUrl}
-                    alt={soloQ?.tier ?? "Unranked"}
+                    alt={formatTierEs(soloQ?.tier)}
                     className="sg-prof-crest-lg"
                   />
                   <div className="sg-prof-tier-title">
@@ -386,6 +417,9 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                     <span className="sg-prof-donut-caption">
                       Tasa de victorias
                     </span>
+                    <span className="sg-prof-donut-caption" data-testid="tournament-games">
+                      {(tournamentWins + tournamentLosses).toLocaleString("es-CL")} partidas
+                    </span>
                   </div>
                 </div>
 
@@ -398,95 +432,50 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 </button>
               </div>
 
-              {/* Card 3: Información */}
-              <div className="sg-card sg-prof-info-card">
-                <div className="sg-prof-card-title">Información</div>
-                <div className="sg-prof-info-list">
-                  <div className="sg-prof-info-row">
-                    <span className="sg-prof-info-label">🌐 Región</span>
-                    <span className="sg-prof-info-val">
-                      {PLATFORMS[resolvePlatform(data.region)].label} ({PLATFORMS[resolvePlatform(data.region)].name})
-                    </span>
-                  </div>
-                  <div className="sg-prof-info-row">
-                    <span className="sg-prof-info-label">⚔️ Rol principal</span>
-                    <span className="sg-prof-info-val">
-                      {topPos ? (ROLE_LABEL[topPos] ?? topPos) : "Sin datos"}
-                    </span>
-                  </div>
-                  <div className="sg-prof-info-row">
-                    <span className="sg-prof-info-label">
-                      🛡️ Roles secundarios
-                    </span>
-                    <span className="sg-prof-info-val">
-                      {secPos
-                        ? (ROLE_LABEL[secPos] ?? secPos)
-                        : "Sin datos"}
-                    </span>
-                  </div>
-                  <div className="sg-prof-info-row">
-                    <span className="sg-prof-info-label">📅 Inicio del torneo</span>
-                    <span className="sg-prof-info-val">{formatEventDate(event.start)}</span>
-                  </div>
-                </div>
-              </div>
+              {metricsCard}
             </section>
           )}
 
-          {/* ── Fila 2: Tendencia de rendimiento + Campeones favoritos ── */}
-          {(activeTab === "resumen" || activeTab === "campeones") && (
+          {activeTab === "resumen" && (
             <section className="sg-prof-mid-grid">
-              {/* Gráfico de Tendencia de rendimiento */}
               <div className="sg-card">
                 <TrendChart alias={data?.alias ?? gameName} daily={playerDailySnapshots} />
               </div>
 
-              {/* Campeones favoritos */}
               <div className="sg-card">
                 <div className="sg-section-header">
                   <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
                     Campeones más jugados
                   </h2>
-                  <button
-                    type="button"
-                    className="sg-btn-ghost"
-                    onClick={() => setActiveTab("campeones")}
-                  >
+                  <button type="button" className="sg-btn-ghost" onClick={() => setActiveTab("campeones")}>
                     Ver todos →
                   </button>
                 </div>
-
-                {(data.topChamps?.length ?? 0) > 0 ? (
-                  <div className="sg-prof-champs-grid">
-                    {data.topChamps?.map((champ) => {
-                      const champWr = winrate(champ.wins, champ.games)
-                      return (
-                        <div key={champ.name} className="sg-prof-champ-tile">
-                          <FallbackImage
-                            src={getChampionImageUrl(champ.name)}
-                            alt={champ.name}
-                            className="sg-prof-champ-img"
-                          />
-                          <div className="sg-prof-champ-name">{champ.name}</div>
-                          <div className="sg-prof-champ-wr">{champWr}% WR</div>
-                          <div className="sg-prof-champ-games">
-                            {champ.games} part.
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ) : (
-                  <p className="empty-state">
-                    Sin campeones registrados recientemente.
-                  </p>
-                )}
+                {historyNotice(champions.length) ?? <ChampionTable champions={champions.slice(0, 5)} />}
               </div>
             </section>
           )}
 
+          {activeTab === "resumen" && (
+            <section className="sg-card">
+              <div className="sg-section-header">
+                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Roles jugados</h2>
+              </div>
+              {historyNotice(roles.length) ?? <RoleStrip roles={roles} />}
+            </section>
+          )}
+
+          {activeTab === "campeones" && (
+            <section className="sg-card">
+              <div className="sg-section-header">
+                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Campeones jugados</h2>
+              </div>
+              {historyNotice(champions.length) ?? <ChampionStatsTable gameName={gameName} tagLine={tagLine} champions={champions} />}
+            </section>
+          )}
+
           {/* ── RF-58/RF-59: evolución reconstruida desde las partidas reales ── */}
-          {(activeTab === "resumen" || activeTab === "estadisticas") && (
+          {activeTab === "estadisticas" && (
             <section className="sg-card" style={{ marginBottom: "1.25rem" }}>
               <div className="sg-section-header">
                 <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
@@ -497,99 +486,41 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
             </section>
           )}
 
-          {/* ── RF-68/RF-69/RF-72: constancia, partidas perfectas y rachas ── */}
-          {(activeTab === "resumen" || activeTab === "logros") && (
-            <section className="sg-card" style={{ marginBottom: "1.25rem" }} aria-label="Actividad en el torneo">
+          {/* PerformanceHistory ya muestra la carga y el error del mismo historial. */}
+          {activeTab === "estadisticas" && history.data && (
+            <section className="sg-card">
               <div className="sg-section-header">
-                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Actividad en el torneo</h2>
+                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Patrones de juego</h2>
+              </div>
+              <PlayPatterns matches={history.data.matches} />
+            </section>
+          )}
+
+          {/* ── RF-17: progreso en las categorías de premios ── */}
+          {activeTab === "logros" && (
+            <PlayerChallengeProgress gameName={gameName} tagLine={tagLine} />
+          )}
+
+          {activeTab === "logros" && <PlayerRecords gameName={gameName} tagLine={tagLine} />}
+
+          {/* ── RF-72: días que cuentan para El Constante ── */}
+          {activeTab === "logros" && (
+            <section className="sg-card" aria-label="Calendario de constancia">
+              <div className="sg-section-header">
+                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Calendario de constancia</h2>
               </div>
               <TournamentActivity gameName={gameName} tagLine={tagLine} />
             </section>
           )}
 
-          {/* ── RF-17: progreso en las categorías de premios ── */}
-          {(activeTab === "resumen" || activeTab === "logros") && (
-            <div style={{ marginBottom: "1.25rem" }}>
-              <PlayerChallengeProgress gameName={gameName} tagLine={tagLine} />
-            </div>
-          )}
-
-          {/* ── Comparativa en el Torneo (visible en Estadísticas y Logros) ── */}
-          {(activeTab === "estadisticas" || activeTab === "logros") &&
-            me &&
-            tournament && (
-              <section className="sg-card" style={{ marginBottom: "1.25rem" }}>
-                <div className="sg-section-header">
-                  <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
-                    Comparativa contra {event.name}
-                  </h2>
-                  <span className="sg-badge sg-badge-tournament">
-                    Puesto #{me.position} de {tournament.players.length}
-                  </span>
-                </div>
-
-                <div className="tournament-section" style={{ marginBottom: 0 }}>
-                  <div className="compare-row">
-                    <span className="compare-label">WR</span>
-                    <span className="compare-val">{me.wr}%</span>
-                    <div className="compare-bar-wrap">
-                      <div
-                        className="compare-bar-fill"
-                        style={{ width: `${(me.wr / maxWr) * 100}%` }}
-                      />
-                    </div>
-                    <div className="compare-right">
-                      <span className="compare-avg-text">
-                        vs {tournament.avgWr}% promedio
-                      </span>
-                      <span
-                        className={`compare-indicator ${me.wr > tournament.avgWr ? "above" : me.wr < tournament.avgWr ? "below" : "equal"}`}
-                      >
-                        {me.wr > tournament.avgWr
-                          ? `+${me.wr - tournament.avgWr}%`
-                          : me.wr < tournament.avgWr
-                            ? `${me.wr - tournament.avgWr}%`
-                            : "="}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="compare-row">
-                    <span className="compare-label">Rank</span>
-                    <span className="compare-val">{me.lp} LP</span>
-                    <div className="compare-bar-wrap">
-                      <div
-                        className="compare-bar-fill"
-                        style={{
-                          width: `${((me.rankValue - rvMin) / rvRange) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="compare-right">
-                      <span className="compare-avg-text">
-                        vs {tournament.avgRankValue} pts promedio
-                      </span>
-                      <span
-                        className={`compare-indicator ${me.rankValue > tournament.avgRankValue ? "above" : me.rankValue < tournament.avgRankValue ? "below" : "equal"}`}
-                      >
-                        {rankValueDiff(me.rankValue - tournament.avgRankValue)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
           {/* ── OBS-07: Historial completo (Neon, paginado) ── */}
           {activeTab === "historial" && (
-            <MatchHistory gameName={gameName} tagLine={tagLine} getRuneIcon={getRuneIcon} />
+            <MatchHistory key={playerKey} gameName={gameName} tagLine={tagLine} getRuneIcon={getRuneIcon} />
           )}
 
-          {/* ── Fila 3: Últimas partidas + Datos principales (2x2) ── */}
-          {activeTab !== "historial" && (
-          <section className="sg-prof-bottom-grid">
-            {/* Últimas partidas */}
-            <div className="sg-card">
+          {/* ── Resumen: últimas partidas ── */}
+          {activeTab === "resumen" && (
+            <div className="sg-card sg-parchment">
               <div className="sg-section-header">
                 <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
                   Últimas partidas
@@ -609,7 +540,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
 
               {matches.length > 0 ? (
                 <div className="match-list">
-                  {matches.slice(0, 5).map((m) => (
+                  {matches.slice(0, 3).map((m) => (
                     <MatchCard
                       key={m.matchId}
                       match={m}
@@ -625,70 +556,6 @@ export default function PlayerProfile({ gameName, tagLine, onBack }: Props) {
                 </p>
               )}
             </div>
-
-            {/* Datos principales (Grid 2x2 de la lámina 03. Perfil del jugador) */}
-            <div className="sg-card">
-              <div className="sg-section-header">
-                <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
-                  Datos principales
-                </h2>
-              </div>
-
-              <div className="sg-prof-metrics-grid">
-                <div className="sg-prof-metric-box">
-                  <div className="sg-prof-metric-icon teal">✦</div>
-                  <div>
-                    <div className="sg-prof-metric-label">KDA</div>
-                    <div className="sg-prof-metric-val">
-                      {avgKda ? avgKda.ratio : "—"}
-                    </div>
-                    {avgKda && (
-                      <div className="sg-prof-metric-sub">
-                        {avgKda.k} / {avgKda.d} / {avgKda.a}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="sg-prof-metric-box">
-                  <div className="sg-prof-metric-icon gold">🎯</div>
-                  <div>
-                    <div className="sg-prof-metric-label">
-                      Participación en kills
-                    </div>
-                    <div className="sg-prof-metric-val">
-                      {avgKp !== null ? `${avgKp}%` : "—"}
-                    </div>
-                    <div className="sg-prof-metric-sub">Promedio reciente</div>
-                  </div>
-                </div>
-
-                <div className="sg-prof-metric-box">
-                  <div className="sg-prof-metric-icon purple">💥</div>
-                  <div>
-                    <div className="sg-prof-metric-label">Daño por minuto</div>
-                    <div className="sg-prof-metric-val">
-                      {avgDmg !== null ? avgDmg.toLocaleString("es-CL") : "—"}
-                    </div>
-                    <div className="sg-prof-metric-sub">DPM a campeones</div>
-                  </div>
-                </div>
-
-                <div className="sg-prof-metric-box">
-                  <div className="sg-prof-metric-icon gold">🛡️</div>
-                  <div>
-                    <div className="sg-prof-metric-label">
-                      CS por partida
-                    </div>
-                    <div className="sg-prof-metric-val">
-                      {avgCs !== null ? avgCs : "—"}
-                    </div>
-                    <div className="sg-prof-metric-sub">Súbditos + monstruos</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
           )}
         </>
       )}

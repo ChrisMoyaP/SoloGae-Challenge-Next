@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { calcRankValue } from "@/utils/calcRankValue"
-import { divisionLabel, formatRankDelta, rankAxis, unrankedBand } from "./scale"
+import { divisionLabel, formatRankDelta, fullRankAxis, fullRankLabel, rankAxis, unrankedBand } from "./scale"
 
 describe("eje de rango ajustado (gráfico de evolución)", () => {
   it("etiqueta el inicio de cada división según calcRankValue", () => {
@@ -8,7 +8,7 @@ describe("eje de rango ajustado (gráfico de evolución)", () => {
     expect(divisionLabel(calcRankValue("EMERALD", "I", 0))).toBe("Esm I")
     expect(divisionLabel(calcRankValue("DIAMOND", "IV", 0))).toBe("Dia IV")
     expect(divisionLabel(calcRankValue("PLATINUM", "II", 0))).toBe("Plat II")
-    expect(divisionLabel(calcRankValue("MASTER", "I", 10))).toBe("Master+")
+    expect(divisionLabel(calcRankValue("MASTER", "I", 10))).toBe("Maestro+")
   })
 
   it("ajusta el dominio a los datos reales del 20-21/12 y marca cada división", () => {
@@ -25,11 +25,28 @@ describe("eje de rango ajustado (gráfico de evolución)", () => {
   })
 })
 
+describe("escala completa (/ranking)", () => {
+  it("marca las 28 divisiones más Maestro, Gran Maestro y Challenger", () => {
+    const { domain, ticks } = fullRankAxis([2289, 2476])
+    const labels = ticks.map(fullRankLabel)
+    expect(domain).toEqual([100, 3500])
+    expect(new Set(labels).size).toBe(31)
+    expect(labels[0]).toBe("Hierro IV")
+    expect(labels.slice(-4)).toEqual(["Dia I", "Maestro", "Gran Maestro", "Challenger"])
+    expect(fullRankLabel(50)).toBe("Sin clasificar")
+  })
+
+  it("crece si alguien supera el tope y funciona sin datos", () => {
+    expect(fullRankAxis([calcRankValue("CHALLENGER", "I", 1240)]).domain).toEqual([100, 4200])
+    expect(fullRankAxis([]).domain).toEqual([100, 3500])
+  })
+})
+
 describe("franja sin clasificar", () => {
   it("queda bajo la escala, con una altura distinta por jugador", () => {
     const { bottom, middle, values } = unrankedBand([2200, 2600], 3)
-    expect(bottom).toBe(2120)
-    expect(middle).toBe(2160)
+    expect(bottom).toBe(2176)
+    expect(middle).toBe(2188)
     expect(new Set(values).size).toBe(3)
     expect(values.every((v) => v < 2200 && v > bottom)).toBe(true)
     expect(unrankedBand([2200, 2600], 1).values).toEqual([middle])

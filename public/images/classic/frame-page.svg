@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176" viewBox="0 0 176 176">
+  <!-- Marco de la ventana: riel de acero con esquineras y gemas. Se usa como border-image (corte 64). -->
+  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b06a"/><stop offset=".4" stop-color="#9a7038"/><stop offset="1" stop-color="#5e4220"/></linearGradient><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop stop-color="#b9fff6"/><stop offset=".45" stop-color="#22b3b0"/><stop offset="1" stop-color="#0a4a4e"/></radialGradient><g id="c"><path d="M1 1H60V12L50 22H34L22 34V50L12 60H1z" fill="#243847" stroke="#04080c" stroke-width="2"/>
+ <path d="M57 4V11L48 19H33L19 33V48L11 57H4" fill="none" stroke="url(#b)" stroke-width="3"/>
+ <circle cx="14" cy="14" r="7" fill="url(#g)" stroke="#5e4220" stroke-width="3"/></g></defs>
+  <g fill="none"><path d="M1.0 1.0H175.0V175.0H1.0z" stroke="#04080c" stroke-width="2"/><path d="M3.0 3.0H173.0V173.0H3.0z" stroke="#486273" stroke-width="2"/><path d="M10.0 10.0H166.0V166.0H10.0z" stroke="#1d2e3b" stroke-width="12"/><path d="M17.0 17.0H159.0V159.0H17.0z" stroke="#50697a" stroke-width="2"/><path d="M19.0 19.0H157.0V157.0H19.0z" stroke="#04080c" stroke-width="2"/><path d="M20.75 20.75H155.25V155.25H20.75z" stroke="#7a5a2c" stroke-width="1.5"/></g>
+  <use href="#c"/><use href="#c" transform="matrix(-1 0 0 1 176 0)"/><use href="#c" transform="matrix(1 0 0 -1 0 176)"/><use href="#c" transform="matrix(-1 0 0 -1 176 176)"/>
+</svg>

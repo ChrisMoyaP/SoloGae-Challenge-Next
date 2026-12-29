@@ -14,6 +14,8 @@ test.describe("REQ-RF-63 histórico de 5 días con sincronización tardía", () 
 
   test("gráfico diario y horario con las partidas en su fecha real (sin LP inventado)", async ({ page, evidence, errorLog }) => {
     await page.goto(PROFILE)
+    await expect(page.getByText(/Solo hay un registro diario de rango/)).toBeVisible()
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
     const history = page.getByTestId("performance-history")
     await expect(history).toBeVisible()
     // 11 partidas recibidas: 1 remake excluido → 10 válidas.
@@ -34,26 +36,23 @@ test.describe("REQ-RF-63 histórico de 5 días con sincronización tardía", () 
     await expect(history.locator(".ph-summary")).toContainText("3 partidas") // incluye la de las 23:58
     await date.fill("2026-11-26")
     await expect(history.locator(".ph-summary")).toContainText("0 partidas")
-
-    await expect(page.getByText(/Solo hay un registro diario de rango/)).toBeVisible()
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
-  test("calendario de constancia, partidas perfectas y rachas coinciden con el historial", async ({ page, evidence, errorLog }) => {
+  test("calendario de constancia coincide con el historial", async ({ page, evidence, errorLog }) => {
     await page.goto(PROFILE)
-    const activity = page.getByRole("region", { name: "Actividad en el torneo" })
+    await page.getByRole("button", { name: "Logros", exact: true }).click()
+    const activity = page.getByRole("region", { name: "Calendario de constancia" })
     await expect(activity).toBeVisible()
     // Días con ≥3 válidas: 24 (3) y 25 (3) → 2. El 28 lleva 3 y también cumple → 3.
     await expect(activity.getByTestId("ta-qualified")).toHaveText("3")
-    await expect(activity.getByTestId("ta-perfect")).toHaveText("3") // 9/0/7 ×2 y 3/0/12
-    await expect(activity.getByTestId("ta-best-streak")).toHaveText("3")
     await expect(activity.locator('[data-status="met"]')).toHaveCount(3)
     await expect(activity.locator('[data-status="none"]')).toHaveCount(2) // 23 y 26 (27 tiene 1 → parcial)
     await expect(activity.locator('[data-status="partial"]')).toHaveCount(1)
     await activity.scrollIntoViewIfNeeded()
     // Ciclo 8: el calendario ocupa todo el ancho de su sección; 7 columnas iguales alineadas con los días.
     const cal = (await activity.locator(".ta-calendar").boundingBox())!
-    const section = (await activity.locator("section").first().boundingBox())!
+    const section = (await activity.locator(".ta").boundingBox())!
     expect(Math.abs(cal.width - section.width)).toBeLessThanOrEqual(2)
     const heads = await activity.locator(".ta-weekdays span").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, w: r.width } }))
     const cells = await activity.locator(".ta-calendar > li").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, w: r.width, h: r.height } }))

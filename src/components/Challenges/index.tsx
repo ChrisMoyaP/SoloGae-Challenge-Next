@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useMemo } from "react"
 import { ENTRY_FEE_CLP, formatClp } from "@/constants/edition"
 import { formatEventDate, getEventConfig, getEventPhase } from "@/constants/events"
-import { getPrizeCategory, PRIZE_ACCUMULATION_RULES, PRIZE_CATEGORIES, PRIZE_STATUS_LABEL, type PrizeCategory, type PrizeCategoryId } from "@/constants/prizes"
+import { ADMIN_ELIGIBILITY, getPrizeCategory, PRIZE_ACCUMULATION_RULES, PRIZE_CATEGORIES, PRIZE_STATUS_LABEL, type PrizeCategory, type PrizeCategoryId } from "@/constants/prizes"
 import { platformLabel } from "@/constants/regions"
 import { useChallengesQuery, useLeaderboardQuery } from "@/hooks/useSharedQueries"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
@@ -22,6 +22,7 @@ import { buildPlayerUrl, formatTierEs } from "@/utils/playerUrl"
 import type { PoolBasis, PrizeDistribution } from "@/utils/prizePool"
 import FallbackImage from "@/components/FallbackImage"
 import InfoTooltip from "@/components/InfoTooltip"
+import { Paged } from "@/components/Pager"
 import "./styles.css"
 
 const STATUS_CLASS: Record<PrizeCategory["status"], string> = {
@@ -54,6 +55,9 @@ function fixedAmount(id: PrizeCategoryId): number {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const pct = (n: number | null | undefined) => (typeof n === "number" ? `${n.toFixed(1)} %` : "—")
+
+/** Filas por página en cada clasificación. */
+const BOARD_PAGE = 3
 
 // ─────────────────────────── Pozo ───────────────────────────
 
@@ -117,7 +121,7 @@ export function PrizePoolSummary() {
   const { distribution, basis, loading, allocation, amounts } = usePrizeAllocation()
 
   return (
-    <section className="sg-card chl-pool" aria-labelledby="chl-pool-title">
+    <section className="sg-card sg-parchment chl-pool" aria-labelledby="chl-pool-title">
       <div className="sg-section-header">
         <div className="chl-pool-titlerow">
           <h2 id="chl-pool-title" className="sg-section-title">Distribución de premios</h2>
@@ -173,7 +177,7 @@ export function PrizePoolSummary() {
           <thead>
             <tr>
               <th>Categoría</th>
-              <th>Estado</th>
+              <th>Cómo se gana</th>
               <th className="num">Premio</th>
               <th className="num">% del pozo</th>
             </tr>
@@ -186,14 +190,13 @@ export function PrizePoolSummary() {
               const shown = amount ? amount.final : prize?.amount
               return (
                 <tr key={c.id} data-category-row={c.id}>
-                  <td data-label="Categoría">{c.name}</td>
-                  <td data-label="Estado">
-                    {result ? (
-                      <span className={OUTCOME_CLASS[result.outcome]}>{outcomeLabel(result)}</span>
-                    ) : (
-                      <span className={STATUS_CLASS[c.status]}>{PRIZE_STATUS_LABEL[c.status]}</span>
+                  <td data-label="Categoría">
+                    <strong>{c.name}</strong>
+                    {result && outcomeLabel(result) !== "Provisional" && (
+                      <span className={`${OUTCOME_CLASS[result.outcome]} chl-card-badge`}>{outcomeLabel(result)}</span>
                     )}
                   </td>
+                  <td data-label="Cómo se gana">{c.summary}</td>
                   <td data-label="Premio" className="num">
                     {prize && !loading && shown !== undefined ? formatClp(shown) : "—"}
                     {amount && amount.redistributed > 0 && (
@@ -224,6 +227,7 @@ export function PrizePoolSummary() {
           </tbody>
         </table>
       </div>
+      <p className="chl-note" data-testid="prize-common-requirement"><strong>Para optar a cualquier premio:</strong> {ADMIN_ELIGIBILITY}</p>
     </section>
   )
 }
@@ -236,41 +240,41 @@ export function PrizePoolSummary() {
 export function PrizeConditions() {
   const { basis } = usePrizeAllocation()
   return (
-    <div className="chl-conditions">
-      <section className="sg-card chl-cond-card" aria-labelledby="chl-pool-rules-title">
-        <h2 id="chl-pool-rules-title" className="sg-section-title">Reparto y redistribución del pozo</h2>
-        <div className="chl-cond-list">
-          <PrizePoolRules basis={basis} />
-        </div>
-      </section>
-
-      <section className="sg-card chl-cond-card" aria-labelledby="chl-accum-title">
-        <h2 id="chl-accum-title" className="sg-section-title">Acumulación de premios</h2>
-        <ul className="chl-cond-bullets">
+    <section className="sg-card sg-parchment chl-conditions" aria-labelledby="chl-rules-title">
+      <h2 id="chl-rules-title" className="sg-section-title">Reglas de los premios</h2>
+      <details className="chl-fold" data-rules="pool">
+        <summary>Reparto y redistribución del pozo</summary>
+        <PrizePoolRules basis={basis} />
+      </details>
+      <details className="chl-fold" data-rules="accumulation">
+        <summary>Acumulación de premios</summary>
+        <ul>
           {PRIZE_ACCUMULATION_RULES.map((r) => <li key={r}>{r}</li>)}
         </ul>
-      </section>
-
-      <section className="sg-card chl-cond-card chl-cond-wide" aria-labelledby="chl-req-title">
-        <h2 id="chl-req-title" className="sg-section-title">Condiciones de obtención por categoría</h2>
+      </details>
+      <details className="chl-fold" data-rules="categories">
+        <summary>Detalle por categoría</summary>
         <div className="chl-cond-grid">
-          {PRIZE_CATEGORIES.map((c) => (
-            <article key={c.id} className="chl-cond-item" data-condition={c.id}>
-              <h3 className="chl-card-title">{c.name}</h3>
-              <p className="chl-card-desc">{c.summary}</p>
-              <dl>
-                <div><dt>Cómo se gana</dt><dd>{c.rules.ranking}</dd></div>
-                <div><dt>Requisitos</dt><dd>{c.rules.eligibility}</dd></div>
-                {c.rules.special && <div><dt>Condiciones especiales</dt><dd>{c.rules.special}</dd></div>}
-              </dl>
-            </article>
-          ))}
+          {PRIZE_CATEGORIES.map((c) => {
+            // El requisito común ya se muestra bajo la tabla.
+            const own = c.rules.eligibility.replace(ADMIN_ELIGIBILITY, "").trim()
+            return (
+              <article key={c.id} data-condition={c.id}>
+                <h3 className="chl-card-title">{c.name}</h3>
+                <dl>
+                  <div><dt>Cómo se gana</dt><dd>{c.rules.ranking}</dd></div>
+                  {own && <div><dt>Requisitos</dt><dd>{own}</dd></div>}
+                  {c.rules.special && <div><dt>Condiciones especiales</dt><dd>{c.rules.special}</dd></div>}
+                </dl>
+              </article>
+            )
+          })}
         </div>
-        <p className="chl-note">
-          Clasificaciones en vivo en <Link href="/stats">Desafíos</Link>. Reglas completas en el <Link href="/reglamento">Reglamento</Link>.
-        </p>
-      </section>
-    </div>
+      </details>
+      <p className="chl-note">
+        Clasificaciones en vivo en <Link href="/stats">Desafíos</Link>. Reglas completas en el <Link href="/reglamento">Reglamento</Link>.
+      </p>
+    </section>
   )
 }
 
@@ -316,29 +320,33 @@ function Board({ entries, empty, label, highlightKeys }: { entries: BoardEntry[]
   if (entries.length === 0) return <p className="chl-empty">{empty}</p>
   const withIcon = entries.some((e) => e.icon)
   return (
-    <ol className={withIcon ? "chl-board chl-board--icon" : "chl-board"} aria-label={label}>
-      {entries.map((e) => {
-        // Se destaca al GANADOR elegible (o candidato), no necesariamente al líder estadístico.
-        const leader = highlightKeys === undefined ? e.position === 1 : highlightKeys.has(e.key)
-        return (
-          <li key={e.key} className={leader ? "leader" : undefined} title={e.title}>
-            <span className="chl-pos">{e.position}</span>
-            {withIcon && (e.icon ? <ChampionIcon icon={e.icon} /> : <span className="chl-icon" aria-hidden="true" />)}
-            <span className="chl-who">
-              <Link href={buildPlayerUrl(e.gameName, e.tagLine)} className="chl-alias">{e.alias}</Link>
-              <span className="chl-meta">
-                {e.meta.map((m) => <span key={m}>{m}</span>)}
-                {e.flags?.map((f) => <span key={f} className="chl-flag">{f}</span>)}
-              </span>
-            </span>
-            <span className="chl-value">
-              <strong>{e.value}</strong>
-              {e.unit && <> <small>{e.unit}</small></>}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+    <Paged items={entries} size={BOARD_PAGE} label={`Páginas de ${label}`} compact>
+      {(rows) => (
+        <ol className={withIcon ? "chl-board chl-board--icon" : "chl-board"} aria-label={label}>
+          {rows.map((e) => {
+            // Se destaca al GANADOR elegible (o candidato), no necesariamente al líder estadístico.
+            const leader = highlightKeys === undefined ? e.position === 1 : highlightKeys.has(e.key)
+            return (
+              <li key={e.key} className={leader ? "leader" : undefined} title={e.title}>
+                <span className="chl-pos">{e.position}</span>
+                {withIcon && (e.icon ? <ChampionIcon icon={e.icon} /> : <span className="chl-icon" aria-hidden="true" />)}
+                <span className="chl-who">
+                  <Link href={buildPlayerUrl(e.gameName, e.tagLine)} className="chl-alias">{e.alias}</Link>
+                  <span className="chl-meta">
+                    {e.meta.map((m) => <span key={m}>{m}</span>)}
+                    {e.flags?.map((f) => <span key={f} className="chl-flag">{f}</span>)}
+                  </span>
+                </span>
+                <span className="chl-value">
+                  <strong>{e.value}</strong>
+                  {e.unit && <> <small>{e.unit}</small></>}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </Paged>
   )
 }
 
@@ -370,14 +378,15 @@ function CategoryCard({ category, amount, stage, result, children }: { category:
     ? { text: outcomeLabel(result), cls: OUTCOME_CLASS[result.outcome] }
     : category.status === "active" ? STAGE_BADGE[stage] : { text: PRIZE_STATUS_LABEL[category.status], cls: STATUS_CLASS[category.status] }
   return (
-    <article className="sg-card chl-card" data-category={category.id}>
+    <article className="sg-card sg-parchment chl-card" data-category={category.id} data-outcome={result?.outcome}>
       <header className="chl-card-head">
         <div className="chl-card-titlerow">
           <h3 className="chl-card-title">{category.name}</h3>
           <InfoTooltip label={`Reglas de ${category.name}`} title={category.name}>
             <CategoryRules category={category} />
           </InfoTooltip>
-          <span className={`${badge.cls} chl-card-badge`}>{badge.text}</span>
+          {/* "Provisional" se indica una sola vez, sobre las tarjetas. */}
+          {badge.text !== "Provisional" && <span className={`${badge.cls} chl-card-badge`}>{badge.text}</span>}
         </div>
         <strong className="chl-card-amount">{amount !== null ? formatClp(amount) : "—"}</strong>
         <p className="chl-card-desc">{category.summary}</p>
@@ -392,11 +401,11 @@ function rankValueOf(row: ParticipantRow): number {
   return s ? calcRankValue(s.tier, s.rank, s.lp) : 0
 }
 
-function championEntries(rows: ParticipantRow[], limit: number, result?: CategoryAllocation): BoardEntry[] {
+function championEntries(rows: ParticipantRow[], result?: CategoryAllocation): BoardEntry[] {
   const eligible = prizeEligibleRows(rows)
   const leader = eligible[0] ? rankValueOf(eligible[0]) : 0
   const tied = new Set(result?.tiedKeys ?? [])
-  return eligible.slice(0, limit).map((r, i) => {
+  return eligible.map((r, i) => {
     const s = r.data.soloQ
     const gap = leader - rankValueOf(r)
     const key = riotIdKey(r.base.gameName, r.base.tagLine)
@@ -419,8 +428,8 @@ function championEntries(rows: ParticipantRow[], limit: number, result?: Categor
 }
 
 /** RF-C6-02 — Top 2: el mismo ranking general, desde el segundo habilitado. */
-function runnerUpEntries(rows: ParticipantRow[], limit: number, result?: CategoryAllocation): BoardEntry[] {
-  return championEntries(rows, limit + 1, result).slice(1)
+function runnerUpEntries(rows: ParticipantRow[], result?: CategoryAllocation): BoardEntry[] {
+  return championEntries(rows, result).slice(1)
 }
 
 function playersByKey(data: ChallengesResponse | undefined): Map<string, PlayerChallengeStats> {
@@ -445,9 +454,9 @@ function base(s: ChallengeStanding, result?: CategoryAllocation) {
   }
 }
 
-function specialistEntries(data: ChallengesResponse, limit: number, result?: CategoryAllocation): BoardEntry[] {
+function specialistEntries(data: ChallengesResponse, result?: CategoryAllocation): BoardEntry[] {
   const players = playersByKey(data)
-  return data.specialist.slice(0, limit).map((s) => {
+  return data.specialist.map((s) => {
     const c = players.get(s.key)?.specialist
     const b = base(s, result)
     return {
@@ -464,9 +473,9 @@ function specialistEntries(data: ChallengesResponse, limit: number, result?: Cat
   })
 }
 
-function kdaEntries(data: ChallengesResponse, limit: number, result?: CategoryAllocation): BoardEntry[] {
+function kdaEntries(data: ChallengesResponse, result?: CategoryAllocation): BoardEntry[] {
   const players = playersByKey(data)
-  return data.kda.slice(0, limit).map((s) => {
+  return data.kda.map((s) => {
     const p = players.get(s.key)
     return {
       ...base(s, result),
@@ -477,9 +486,9 @@ function kdaEntries(data: ChallengesResponse, limit: number, result?: CategoryAl
   })
 }
 
-function streakEntries(data: ChallengesResponse, limit: number, result?: CategoryAllocation): BoardEntry[] {
+function streakEntries(data: ChallengesResponse, result?: CategoryAllocation): BoardEntry[] {
   const players = playersByKey(data)
-  return data.streak.slice(0, limit).map((s) => {
+  return data.streak.map((s) => {
     const p = players.get(s.key)
     return {
       ...base(s, result),
@@ -490,9 +499,9 @@ function streakEntries(data: ChallengesResponse, limit: number, result?: Categor
   })
 }
 
-function constantEntries(data: ChallengesResponse, limit: number, result?: CategoryAllocation): BoardEntry[] {
+function constantEntries(data: ChallengesResponse, result?: CategoryAllocation): BoardEntry[] {
   const elapsed = data.constantDays.elapsed
-  return data.constant.slice(0, limit).map((s) => ({
+  return data.constant.map((s) => ({
     ...base(s, result),
     value: String(s.value),
     unit: s.value === 1 ? "día" : "días",
@@ -507,16 +516,20 @@ function KdaPendingList({ data }: { data: ChallengesResponse }) {
       <summary>
         {plural(data.kdaPending.length, "participante aún no cumple", "participantes aún no cumplen")} las {data.kdaMinGames} partidas
       </summary>
-      <ul>
-        {data.kdaPending.map((p) => (
-          <li key={p.key}>
-            <span>{p.alias}</span>
-            <span className="chl-sub">
-              {p.games} PJ · KDA {formatKda(p.kda)} · {plural(p.perfectGames, "perfecta", "perfectas")} · faltan {p.remaining}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Paged items={data.kdaPending} size={5} label="Páginas de participantes sin el mínimo" compact>
+        {(rows) => (
+          <ul>
+            {rows.map((p) => (
+              <li key={p.key}>
+                <span>{p.alias}</span>
+                <span className="chl-sub">
+                  {p.games} PJ · KDA {formatKda(p.kda)} · {plural(p.perfectGames, "perfecta", "perfectas")} · faltan {p.remaining}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Paged>
     </details>
   )
 }
@@ -592,7 +605,7 @@ function ConstantTieNote({ data, result, names }: { data: ChallengesResponse; re
 }
 
 /** Tarjetas de las seis categorías con su clasificación y su resultado (RF-19, RF-66…RF-72, RF-90…RF-96, RF-117…RF-122). */
-export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
+export function ChallengeBoards() {
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
   const { allocation, amounts, distribution } = usePrizeAllocation()
@@ -614,7 +627,12 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
   const noGames = "Aún no hay partidas válidas en el torneo."
   const excluded = rows.length - prizeEligibleRows(rows).length
 
+  const provisional = allocation && nowMs < cfg.end.getTime()
+    && PRIZE_CATEGORIES.some((c) => allocation.categories[c.id].outcome === "provisional")
+
   return (
+    <>
+    {provisional && <p className="chl-note chl-provisional">Resultados provisionales: pueden cambiar hasta el cierre del torneo.</p>}
     <div className="chl-grid">
       {PRIZE_CATEGORIES.map((c) => {
         // Monto final (con redistribución al cierre); mientras carga la asignación, el monto base.
@@ -622,18 +640,22 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
           ? amounts.valid ? amounts.categories[c.id].final : null
           : prizeAmountFor(distribution, c.id)
         const result = allocation?.categories[c.id]
-        const resultLine = result ? <ResultLine result={result} amount={amounts?.categories[c.id] ?? null} names={names} /> : null
+        const line = result ? <ResultLine result={result} amount={amounts?.categories[c.id] ?? null} names={names} /> : null
         const winners = new Set(result?.winners.map((w) => w.key) ?? [])
+        // Un candidato provisional único ya se ve como fila destacada; la línea solo queda si no está a la vista.
+        const lineFor = (entries: BoardEntry[]) =>
+          result?.outcome === "provisional" && winners.size === 1 && result.tiedKeys.length < 2
+            && entries.slice(0, BOARD_PAGE).some((e) => winners.has(e.key)) ? null : line
         let body: React.ReactNode
         if (c.id === "champion") {
           body = leaderboard.isLoading ? loading
             : leaderboard.isError ? error
             : (
               <>
-                {resultLine}
+                {lineFor(championEntries(rows, result))}
                 <Board
                   label="Clasificación Campeón general"
-                  entries={championEntries(rows, limit, result)}
+                  entries={championEntries(rows, result)}
                   highlightKeys={result ? winners : undefined}
                   empty="Aún no hay participantes en el ranking."
                 />
@@ -649,10 +671,10 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
             : leaderboard.isError ? error
             : (
               <>
-                {resultLine}
+                {lineFor(runnerUpEntries(rows, result))}
                 <Board
                   label="Clasificación Top 2"
-                  entries={runnerUpEntries(rows, limit, result)}
+                  entries={runnerUpEntries(rows, result)}
                   highlightKeys={result ? winners : undefined}
                   empty="Aún no hay un segundo participante habilitado en el ranking."
                 />
@@ -665,10 +687,10 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
         } else if (c.id === "specialist") {
           body = (
             <>
-              {resultLine}
+              {lineFor(specialistEntries(data, result))}
               <Board
                 label="Clasificación Especialista"
-                entries={specialistEntries(data, limit, result)}
+                entries={specialistEntries(data, result)}
                 highlightKeys={result ? winners : undefined}
                 empty="Aún nadie tiene victorias válidas en el torneo."
               />
@@ -677,10 +699,10 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
         } else if (c.id === "kda") {
           body = (
             <>
-              {resultLine}
+              {lineFor(kdaEntries(data, result))}
               <Board
                 label="Clasificación Mejor KDA"
-                entries={kdaEntries(data, limit, result)}
+                entries={kdaEntries(data, result)}
                 highlightKeys={result ? winners : undefined}
                 empty={`Nadie llega aún a las ${data.kdaMinGames} partidas válidas.`}
               />
@@ -690,15 +712,15 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
         } else if (c.id === "streak") {
           body = (
             <>
-              {resultLine}
-              <Board label="Clasificación Mejor Racha" entries={streakEntries(data, limit, result)} highlightKeys={result ? winners : undefined} empty={noGames} />
+              {lineFor(streakEntries(data, result))}
+              <Board label="Clasificación Mejor Racha" entries={streakEntries(data, result)} highlightKeys={result ? winners : undefined} empty={noGames} />
             </>
           )
         } else {
           body = (
             <>
-              {result && result.tiedKeys.length < 2 && !result.resolvedByRecord && resultLine}
-              <Board label="Clasificación El Constante" entries={constantEntries(data, limit, result)} highlightKeys={result ? winners : undefined} empty={noGames} />
+              {result && result.tiedKeys.length < 2 && !result.resolvedByRecord && lineFor(constantEntries(data, result))}
+              <Board label="Clasificación El Constante" entries={constantEntries(data, result)} highlightKeys={result ? winners : undefined} empty={noGames} />
               {result && <ConstantTieNote data={data} result={result} names={names} />}
             </>
           )
@@ -706,51 +728,7 @@ export function ChallengeBoards({ limit = 5 }: { limit?: number }) {
         return <CategoryCard key={c.id} category={c} amount={amount} stage={stage} result={result}>{body}</CategoryCard>
       })}
     </div>
-  )
-}
-
-// ─────────────────────────── Partidas perfectas (RF-68) ───────────────────────────
-
-/** Partidas con KDA perfecto (0 muertes y K + A ≥ 1), calculadas desde las partidas válidas. */
-export function PerfectGamesBoard({ limit = 5 }: { limit?: number }) {
-  const challenges = useChallengesQuery()
-  const data = challenges.data
-  const list = useMemo(
-    () => (data?.players ?? [])
-      .filter((p) => p.perfectGames > 0)
-      .sort((a, b) => b.perfectGames - a.perfectGames || (b.perfectRate ?? 0) - (a.perfectRate ?? 0) || a.alias.localeCompare(b.alias, "es")),
-    [data],
-  )
-  let position = 0
-  const entries: BoardEntry[] = list.slice(0, limit).map((p, i) => {
-    if (i === 0 || list[i - 1].perfectGames !== p.perfectGames) position = i + 1
-    const reason = prizeIneligibilityReason(p)
-    return {
-      key: p.key, position, alias: p.alias, gameName: p.gameName, tagLine: p.tagLine,
-      value: String(p.perfectGames),
-      unit: p.perfectGames === 1 ? "perfecta" : "perfectas",
-      meta: [platformLabel(p.region), `${pct(p.perfectRate)} de ${plural(p.games, "partida", "partidas")}`],
-      // RF-92: estadística informativa; se identifica a quien no puede optar a premios.
-      flags: reason ? [reason] : [],
-    }
-  })
-  const total = (data?.players ?? []).reduce((n, p) => n + p.perfectGames, 0)
-  return (
-    <section className="sg-card chl-card" data-section="perfect-games" aria-labelledby="chl-perfect-title">
-      <header className="chl-card-head">
-        <div className="chl-card-titlerow">
-          <h3 id="chl-perfect-title" className="chl-card-title">Partidas con KDA perfecto</h3>
-          <span className="sg-badge sg-badge-teal chl-card-badge">Total</span>
-        </div>
-        <strong className="chl-card-amount">{data ? total : "—"}</strong>
-        <p className="chl-card-desc">
-          0 muertes y al menos un asesinato o asistencia, gane o pierda. Es el primer desempate de Mejor KDA.
-        </p>
-      </header>
-      {challenges.isLoading ? <p className="chl-empty">Cargando…</p>
-        : challenges.isError ? <p className="chl-empty">No se pudo cargar la clasificación. Intenta nuevamente más tarde.</p>
-        : <Board label="Partidas con KDA perfecto" entries={entries} empty="Aún no hay partidas con KDA perfecto." />}
-    </section>
+    </>
   )
 }
 
@@ -893,7 +871,7 @@ export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: strin
   }, [leaderboard.data, challenges.data, distribution, gameName, tagLine])
 
   return (
-    <section className="sg-card chl-progress" aria-labelledby="chl-progress-title">
+    <section className="sg-card sg-parchment chl-progress" aria-labelledby="chl-progress-title">
       <div className="sg-section-header">
         <h2 id="chl-progress-title" className="sg-prof-card-title" style={{ margin: 0 }}>Progreso en desafíos</h2>
         <Link href="/stats" className="sg-btn-ghost">Ver desafíos →</Link>

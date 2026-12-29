@@ -1,12 +1,23 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import BannerMotto from "@/components/BannerMotto"
 import ClosureNotice from "@/components/ClosureNotice"
 import StatsPage from "@/components/StatsPage"
-import { ChallengeBoards, PerfectGamesBoard } from "@/components/Challenges"
+import { ChallengeBoards } from "@/components/Challenges"
 import { getEventConfig } from "@/constants/events"
 
+const TABS = [
+  { id: "desafios", label: "Desafíos" },
+  { id: "estadisticas", label: "Estadísticas" },
+] as const
+
 export default function ChallengesStatsPage() {
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("desafios")
+  // La pestaña va en la dirección (#estadisticas) para enlazarla y conservarla al recargar.
+  useEffect(() => {
+    if (window.location.hash === "#estadisticas") setTab("estadisticas")
+  }, [])
   const event = getEventConfig()
   return (
     <main className="sg-container sg-ranking-page">
@@ -28,14 +39,30 @@ export default function ChallengesStatsPage() {
       </section>
 
       {/* Pozo, distribución y condiciones de premios: página /premios. */}
-      <section className="stats-challenges" aria-label="Desafíos">
-        <ClosureNotice />
-        <ChallengeBoards />
-        <PerfectGamesBoard />
-      </section>
+      <ClosureNotice />
+      <nav className="stats-tabs" aria-label="Secciones de desafíos y estadísticas">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`day-tab${tab === t.id ? " active" : ""}`}
+            aria-pressed={tab === t.id}
+            onClick={() => {
+              setTab(t.id)
+              window.history.replaceState(null, "", `#${t.id}`)
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
-      <h2 className="stats-page-heading">Estadísticas del torneo</h2>
-      <StatsPage />
+      <section hidden={tab !== "desafios"} aria-label="Desafíos">
+        <ChallengeBoards />
+      </section>
+      <section hidden={tab !== "estadisticas"} aria-label="Estadísticas del torneo">
+        <StatsPage />
+      </section>
     </main>
   )
 }

@@ -24,7 +24,7 @@ export default function LiveBadge({ channel }: { channel: StreamChannel }) {
       data-testid="profile-live-badge"
       data-online={online}
       aria-label={online ? `En vivo en ${label}: abrir el canal` : `Canal de ${label}: ${shortUrl}`}
-      style={{ color: online ? "var(--coral)" : "#aaa", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
+      style={{ color: online ? "var(--live)" : "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
     >
       <PlatformIcon platform={channel.platform} size={14} />
       {online ? `🔴 EN VIVO · ${label}` : shortUrl}

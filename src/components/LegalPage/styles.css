@@ -3,16 +3,11 @@
   /* Mismo marco y fondo que el banner superior (.sg-ranking-banner) y a todo el ancho
      del contenedor, alineado con él. */
   width: 100%;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background:
-    linear-gradient(95deg, #0D1018 0%, rgba(21, 25, 35, 0.9) 55%, rgba(0, 229, 194, 0.14) 100%),
-    radial-gradient(circle at 80% 35%, rgba(124, 58, 237, 0.24), transparent 65%);
   /* RF-06 (ciclo 10): la tarjeta sigue el ancho del sitio; el texto se centra en 1100 px como máximo. */
   padding: 2.2rem max(2.25rem, calc((100% - 1100px) / 2));
   line-height: 1.7;
   font-size: 0.92rem;
-  color: rgba(245, 247, 250, 0.86);
+  color: color-mix(in srgb, var(--text) 86%, transparent);
 }
 
 .sg-legal-updated {
@@ -31,18 +26,18 @@
 
 .sg-legal h2 {
   margin: 0 0 0.6rem;
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-title);
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .sg-legal h3 {
   margin: 1rem 0 0.4rem;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .sg-legal p {
@@ -59,17 +54,17 @@
 }
 
 .sg-legal a {
-  color: var(--teal);
+  color: var(--accent);
 }
 
 .sg-legal strong {
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .sg-legal-pending {
   padding: 0.75rem 1rem;
   border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--bg3);
   color: var(--text-muted);
 }
@@ -90,7 +85,7 @@
 }
 
 .sg-legal-table th {
-  color: var(--ivory);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -109,8 +104,8 @@
   margin: 0 0 1.75rem;
   padding: 0.9rem 1.1rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgba(13, 16, 24, 0.55);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg1) 55%, transparent);
 }
 
 .sg-legal .sg-legal-toc-title {
@@ -159,11 +154,11 @@
 .sg-legal-formula {
   display: inline-block;
   padding: 0.4rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--bg3);
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-size: 0.95rem;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .sg-legal-table th[scope="row"] {
@@ -192,12 +187,12 @@
 .sg-legal a.sg-legal-download {
   display: inline-block;
   padding: 0.5rem 0.9rem;
-  border: 1px solid var(--teal);
-  border-radius: 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
   font-weight: 600;
   text-decoration: none;
 }
 .sg-legal a.sg-legal-download:hover,
 .sg-legal a.sg-legal-download:focus-visible {
-  background: color-mix(in srgb, var(--teal) 15%, transparent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }

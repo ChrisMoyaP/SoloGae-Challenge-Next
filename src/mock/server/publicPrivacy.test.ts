@@ -65,6 +65,8 @@ const PUBLIC_ROUTES: [string, () => Promise<Response>][] = [
   ["riot/live-games", async () => (await import("../../../app/api/riot/live-games/route")).GET()],
   ["riot/active-game", async () => (await import("../../../app/api/riot/active-game/route")).GET()],
   ["riot", async () => (await import("../../../app/api/riot/route")).GET(q("/api/riot?gameName=AuroraBoreal&tagLine=SIM"))],
+  ["player/champions", async () => (await import("../../../app/api/player/champions/route")).GET(q("/api/player/champions?gameName=AuroraBoreal&tagLine=SIM"))],
+  ["player/records", async () => (await import("../../../app/api/player/records/route")).GET(q("/api/player/records?gameName=AuroraBoreal&tagLine=SIM"))],
   ["player", async () => (await import("../../../app/api/player/route")).GET(q("/api/player?gameName=AuroraBoreal&tagLine=SIM"))],
   ["player/history", async () => (await import("../../../app/api/player/history/route")).GET(q("/api/player/history?gameName=AuroraBoreal&tagLine=SIM"))],
   ["participants/detail", async () => (await import("../../../app/api/participants/detail/route")).GET(q("/api/participants/detail?gameName=AuroraBoreal&tagLine=SIM"))],

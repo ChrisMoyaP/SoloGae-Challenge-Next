@@ -1,6 +1,6 @@
 "use client"
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { fetchApi } from "@/lib/clientApi"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { PredictionEntry } from "@/types/Prediction"
@@ -10,7 +10,9 @@ import type { LiveGamesResponse } from "@/types/LiveGame"
 import { getEventConfig } from "@/constants/events"
 import type { ChallengesResponse } from "@/types/Challenges"
 import type { PlayerHistoryResponse } from "@/types/PlayerHistory"
-import type { PlayerMatchesPage } from "@/types/MatchSummary"
+import type { PlayerDetail, PlayerMatchesPage } from "@/types/MatchSummary"
+import type { PlayerRecord } from "@/types/PlayerRecords"
+import type { ChampionStats } from "@/types/ChampionStats"
 import type { TwitchLiveResponse } from "@/types/TwitchLive"
 import type { ContactAvailability } from "@/lib/contact/shared"
 
@@ -165,21 +167,47 @@ export function usePlayerHistoryQuery(gameName: string, tagLine: string) {
   })
 }
 
+/** CS, oro, pentakills y puesto por campeón (pestaña Campeones del perfil). */
+export function useChampionStatsQuery(gameName: string, tagLine: string) {
+  return useQuery({
+    queryKey: ["player-champions", period(), gameName.toLowerCase(), tagLine.toLowerCase()],
+    queryFn: ({ signal }) => fetchApi<ChampionStats[]>(`/api/player/champions?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}`, signal),
+    staleTime: 2 * 60_000,
+  })
+}
+
+/** Récords personales del torneo (pestaña Logros del perfil). */
+export function usePlayerRecordsQuery(gameName: string, tagLine: string) {
+  return useQuery({
+    queryKey: ["player-records", period(), gameName.toLowerCase(), tagLine.toLowerCase()],
+    queryFn: ({ signal }) => fetchApi<PlayerRecord[]>(`/api/player/records?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}`, signal),
+    staleTime: 3 * 60_000,
+  })
+}
+
+/** Promedios de un participante en todo el torneo. */
+export function usePlayerDetailQuery(gameName: string, tagLine: string) {
+  return useQuery({
+    queryKey: ["player-detail", period(), gameName.toLowerCase(), tagLine.toLowerCase()],
+    queryFn: ({ signal }) => fetchApi<PlayerDetail>(`/api/participants/detail?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}`, signal),
+    staleTime: 2 * 60_000,
+  })
+}
+
 /** OBS-07: tamaño de página del historial completo. */
 export const PLAYER_MATCHES_PAGE_SIZE = 10
 
-/** OBS-07 — Historial completo paginado desde Neon (no consulta Riot). Se activa solo en la pestaña Historial. */
-export function usePlayerMatchesQuery(gameName: string, tagLine: string, enabled: boolean) {
-  return useInfiniteQuery({
-    queryKey: queryKeys.playerMatches(gameName, tagLine),
-    initialPageParam: 0,
-    queryFn: ({ pageParam, signal }) =>
+/** OBS-07 — Una página (desde 1) del historial, leída de Neon (no consulta Riot). Al cambiar de página mantiene la anterior a la vista. */
+export function usePlayerMatchesQuery(gameName: string, tagLine: string, page = 1) {
+  const offset = (page - 1) * PLAYER_MATCHES_PAGE_SIZE
+  return useQuery({
+    queryKey: [...queryKeys.playerMatches(gameName, tagLine), offset],
+    queryFn: ({ signal }) =>
       fetchApi<PlayerMatchesPage>(
-        `/api/player/matches?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}&offset=${pageParam}&limit=${PLAYER_MATCHES_PAGE_SIZE}`,
+        `/api/player/matches?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}&offset=${offset}&limit=${PLAYER_MATCHES_PAGE_SIZE}`,
         signal,
       ),
-    getNextPageParam: (last) => (last.hasMore ? last.offset + last.matches.length : undefined),
-    enabled,
+    placeholderData: keepPreviousData,
     staleTime: 2 * 60_000,
   })
 }

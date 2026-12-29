@@ -1,8 +1,9 @@
 import type { PlayerIntraday, PlayerSnapshots } from "@/types/Snapshot"
+import { formatTierEs } from "@/utils/playerUrl"
 
 export type ChartPoint = Record<string, unknown> & { x: string }
 
-const meta = (tier: string, rank: string, lp: number) => `${tier} ${rank} ${lp}LP`
+const meta = (tier: string, rank: string, lp: number) => `${formatTierEs(tier, rank)} · ${lp} LP`
 
 /** Vista diaria: un punto por día (cierre del día; el día en curso, su último valor). */
 export function buildDailyData(players: readonly PlayerSnapshots[]): ChartPoint[] {

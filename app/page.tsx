@@ -100,13 +100,13 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* RF-08 (ciclo 10): 2 × 2 → Ranking | Streams / Últimas partidas | Partidas en curso. */}
+      {/* RF-08 (ciclo 10): 2 × 2 → Ranking | Streams / Partidas en curso | Últimas partidas (sin actividad en vivo, ninguna columna queda vacía). */}
       <section
         className={`sg-home-grid${showStreams ? "" : " sg-home-grid--solo"}${streamsExpanded ? " is-streams-expanded" : ""}`}
         data-testid="home-grid"
       >
         {/* Ranking actual */}
-        <div className="sg-card sg-home-ranking" data-testid="home-ranking">
+        <div className="sg-card sg-parchment sg-home-ranking" data-testid="home-ranking">
           <div className="sg-section-header">
             <div className="sg-section-title-group">
               <h2 className="sg-section-title">Ranking actual</h2>
@@ -182,7 +182,7 @@ export default function HomePage() {
                           >
                             <FallbackImage
                               src={getTierEmblemUrl(solo?.tier)}
-                              alt={solo?.tier ?? "Tier"}
+                              alt={formatTierEs(solo?.tier)}
                               className="sg-player-mini-avatar"
                             />
                             <span>{item.base.alias || item.base.gameName}</span>
@@ -191,8 +191,9 @@ export default function HomePage() {
                         <td>
                           {solo ? (
                             <span
-                              className={`tier-tag tier-${solo.tier.toLowerCase()}`}
+                              className={`tier-tag sg-home-tier tier-${solo.tier.toLowerCase()}`}
                             >
+                              <FallbackImage src={getTierEmblemUrl(solo.tier)} alt="" />
                               {formatTierEs(solo.tier, solo.rank)}
                             </span>
                           ) : (
@@ -247,11 +248,13 @@ export default function HomePage() {
           </section>
         )}
 
+        <LiveMatches />
+
         {/* Últimas partidas */}
-        <div className="sg-card sg-home-recent" data-testid="home-recent">
+        <div className="sg-card sg-parchment sg-home-recent" data-testid="home-recent">
           <div className="sg-section-header">
             <h2 className="sg-section-title">Últimas partidas</h2>
-            <Link href="/stats" className="sg-btn-ghost">
+            <Link href="/stats#estadisticas" className="sg-btn-ghost">
               Ver todas →
             </Link>
           </div>
@@ -297,7 +300,6 @@ export default function HomePage() {
             )}
           </div>
         </div>
-        <LiveMatches />
       </section>
 
       {SHOW_COMMUNITY_BANNER && <CommunityBanner />}

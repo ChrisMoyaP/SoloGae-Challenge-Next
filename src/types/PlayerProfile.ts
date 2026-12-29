@@ -18,6 +18,7 @@ export interface PlayerProfileData {
   streamUrl?: string | null
   /** Últimas 5 partidas del torneo guardadas en Neon (misma fuente que el historial). */
   matches?: MatchSummary[]
+  /** Campeones más jugados en todo el torneo. */
   topChamps?: {
     name: string
     games: number

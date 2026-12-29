@@ -40,6 +40,7 @@ describe("GET /api/player", () => {
     sqlMock.mockImplementation(async (q: string) => {
       if (q.includes("participant_live_status")) return [{ id: "p1", game_name: "Uno", tag_line: "LAS", puuid: "stored-puuid", tier: "GOLD", rank: "I", lp: 10, wins: 3, losses: 2, rank_checked_at: "2026-12-25T00:00:00Z" }]
       if (q.includes("SELECT id FROM participants")) return [{ id: "p1" }]
+      if (q.includes("GROUP BY champion_name")) return [{ name: "Ahri", games: 40, wins: 25 }]
       if (q.includes("FROM match_participants")) return [{
         match_id: "LA2_1", game_start_timestamp: "1766000000000", game_duration: 1800, champion_name: "Ahri", win: true, kills: 3, deaths: 1, assists: 9,
         team_id: 100, team_position: "MIDDLE", total_minions_killed: 200, kill_participation: 0.5, damage_per_minute: 700, keystone_id: 8112,
@@ -54,7 +55,8 @@ describe("GET /api/player", () => {
     const body = await res.json()
     expect(body.soloQ).toEqual({ tier: "GOLD", rank: "I", leaguePoints: 10, wins: 3, losses: 2 })
     expect(body.matches).toHaveLength(1)
-    expect(body.topChamps).toEqual([{ name: "Ahri", games: 1, wins: 1 }])
+    expect(body.topChamps).toEqual([{ name: "Ahri", games: 40, wins: 25 }]) // de todo el torneo, no de las 5 últimas
+    expect(body.topChamps).toHaveLength(1)
     expect(JSON.stringify(body)).not.toContain("secreto")
     const list = sqlMock.mock.calls.find(([q]) => (q as string).includes("OFFSET"))!
     expect((list[1] as unknown[]).slice(-2)).toEqual([5, 0])

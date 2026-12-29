@@ -123,12 +123,14 @@ test.describe("REQ-RF-89 modo simulación", () => {
 
   test("Estadísticas y perfil con historial, actividad y rachas", async ({ page, sim, evidence }) => {
     await sim.scenario("lastWeek")
-    await open(page, "/stats")
+    await open(page, "/stats#estadisticas")
     await evidence("10-estadisticas")
     await open(page, "/player/HierroNocturno~SIM")
     await expect(page.getByText("Hierro Nocturno").first()).toBeVisible()
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
     await expect(page.getByTestId("performance-history")).toBeVisible()
-    await expect(page.getByTestId("ta-best-streak")).toBeVisible()
+    await page.getByRole("button", { name: "Logros", exact: true }).click()
+    await expect(page.getByTestId("ta-qualified")).toBeVisible()
     await evidence("11-perfil-hierro-nocturno")
   })
 

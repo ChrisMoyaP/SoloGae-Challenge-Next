@@ -13,7 +13,7 @@
   margin: 0 0 0.35rem;
   font-family: var(--font-display), var(--font-sans), sans-serif;
   font-size: 1.8rem;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .pimp-desc,
@@ -52,9 +52,9 @@
   box-sizing: border-box;
   max-width: 100%;
   background: var(--bg3);
-  color: var(--ivory);
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.6rem 0.75rem;
   font-family: inherit;
   font-size: 0.9rem;
@@ -71,7 +71,7 @@
 }
 
 .pimp-field input[type="file"] {
-  color: var(--ivory);
+  color: var(--text);
   font-size: 0.85rem;
   max-width: 100%;
 }
@@ -88,13 +88,13 @@
   align-items: flex-start;
   gap: 0.5rem;
   font-size: 0.88rem;
-  color: var(--ivory);
+  color: var(--text);
   cursor: pointer;
 }
 
 .pimp-check input {
   margin-top: 0.2rem;
-  accent-color: var(--teal);
+  accent-color: var(--accent);
 }
 
 .pimp-actions,
@@ -119,10 +119,10 @@
 .pimp-error {
   margin: 0;
   padding: 0.75rem 1rem;
-  border-radius: 8px;
-  background: var(--coral-dim);
-  border: 1px solid rgba(255, 107, 107, 0.35);
-  color: var(--coral);
+  border-radius: var(--radius);
+  background: var(--loss-dim);
+  border: 1px solid color-mix(in srgb, var(--loss) 35%, transparent);
+  color: var(--loss);
   font-size: 0.9rem;
 }
 
@@ -136,7 +136,7 @@
 .pimp-summary div {
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0.6rem 0.8rem;
 }
 
@@ -149,7 +149,7 @@
   margin: 0.15rem 0 0;
   font-family: var(--font-display), var(--font-sans), sans-serif;
   font-size: 1.4rem;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .pimp-warnings {
@@ -164,7 +164,7 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 
 .pimp-table {
@@ -180,7 +180,7 @@
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--border-light);
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .pimp-table th {
@@ -198,7 +198,7 @@
 }
 
 .pimp-row-invalid td {
-  background: rgba(255, 107, 107, 0.04);
+  background: color-mix(in srgb, var(--loss) 4%, transparent);
 }
 
 .pimp-errors {
@@ -209,11 +209,11 @@
 }
 
 .pimp-row-invalid .pimp-errors {
-  color: var(--coral);
+  color: var(--loss);
 }
 
 .pimp-result .pimp-errors {
-  color: var(--coral);
+  color: var(--loss);
 }
 
 @media (max-width: 640px) {

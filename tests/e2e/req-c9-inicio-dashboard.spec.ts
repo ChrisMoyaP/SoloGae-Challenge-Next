@@ -54,7 +54,7 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
 
     if (test.info().project.name === "desktop") {
       // RF-08 (ciclo 10): 2 × 2 de tarjetas idénticas (reemplaza el 55/45 del ciclo 9).
-      expectGrid(ranking, streams, recent, liveMatches)
+      expectGrid(ranking, streams, liveMatches, recent)
     } else {
       // Móvil: Ranking → Streams → Últimas partidas → Partidas en curso.
       const ys = [ranking.y, streams.y, recent.y, liveMatches.y]
@@ -86,7 +86,7 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
     for (const width of project === "desktop" ? [2560, 1920, 1650, 1440, 1280, 1024, 901, 768] : [412, 360, 320]) {
       await page.setViewportSize({ width, height: 1000 })
       const [ranking, streams, recent, matches] = await Promise.all(["home-ranking", "home-streams-card", "home-recent", "home-live-matches"].map((id) => box(page, id)))
-      if (width > 900) expectGrid(ranking, streams, recent, matches)
+      if (width > 900) expectGrid(ranking, streams, matches, recent)
       else expect(new Set([ranking, streams, recent, matches].map((b) => Math.round(b.x))).size).toBe(1)
       const clipped = await page.evaluate(() => ["home-ranking", "home-streams-card", "home-recent", "home-live-matches"].filter((id) => {
         const card = document.querySelector(`[data-testid="${id}"]`)!
@@ -99,6 +99,10 @@ test.describe("REQ-RF-C9-08 Inicio como dashboard competitivo", () => {
       expect(clipped, `${width}px`).toEqual([])
       const p = (await page.locator(".hs-player").boundingBox())!
       expect(Math.abs(p.width / p.height - 16 / 9), `${width}px`).toBeLessThan(0.03)
+      // Participantes en directo: una fila bajo el reproductor que se desplaza hacia el lado.
+      const list = await page.locator(".hs-list ul").evaluate((ul) => ({ top: ul.getBoundingClientRect().top, rows: new Set(Array.from(ul.children, (li) => Math.round(li.getBoundingClientRect().top))).size, sideways: ul.scrollWidth > ul.clientWidth, vertical: ul.scrollHeight - ul.clientHeight }))
+      expect(list.top, `${width}px`).toBeGreaterThanOrEqual(p.y + p.height - (await page.evaluate(() => window.scrollY)) - 1)
+      expect({ ...list, top: 0 }, `${width}px`).toEqual({ top: 0, rows: 1, sideways: true, vertical: 0 })
       await noHorizontalOverflow(page)
       await page.screenshot({ path: `evidencias/capturas/RF-C10-08/${project}/inicio-${width}.png`, fullPage: true })
     }

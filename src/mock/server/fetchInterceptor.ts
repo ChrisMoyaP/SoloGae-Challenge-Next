@@ -65,6 +65,9 @@ export function splitMockCs(m: MockMatchRow): { totalMinionsKilled: number; neut
   return { totalMinionsKilled: m.totalMinionsKilled - neutral, neutralMinionsKilled: neutral }
 }
 
+/** Pentakills ficticios: solo en partidas con muchos asesinatos. */
+export const mockPentaKills = (m: MockMatchRow): number => (m.kills >= 16 ? 1 : 0)
+
 /** Partida en formato match-v5 con los 10 jugadores (los rivales con estadísticas deterministas). */
 export function matchDetail(matchId: string) {
   const rows = playedMatches().filter((m) => m.matchId === matchId)
@@ -90,7 +93,7 @@ export function matchDetail(matchId: string) {
     if (own) {
       return {
         ...base, kills: own.kills, deaths: own.deaths, assists: own.assists, teamPosition: own.teamPosition,
-        ...splitMockCs(own), ...taken, goldEarned: own.goldEarned,
+        ...splitMockCs(own), ...taken, goldEarned: own.goldEarned, pentaKills: mockPentaKills(own),
         totalDamageDealtToChampions: own.totalDamageDealtToChampions, visionScore: own.visionScore,
         item0: own.items[0], item1: own.items[1], item2: own.items[2], item3: own.items[3], item4: own.items[4], item5: own.items[5], item6: own.items[6],
         challenges: { killParticipation: own.killParticipation, damagePerMinute: own.damagePerMinute },

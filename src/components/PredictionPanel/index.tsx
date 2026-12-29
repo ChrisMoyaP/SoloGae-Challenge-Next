@@ -37,7 +37,7 @@ function PredictionHelp() {
   )
 }
 
-const POSITION_COLOR = ["var(--gold)", "#cbd5e1", "#d97706"]
+const POSITION_COLOR = ["var(--gold)", "var(--rank-2)", "var(--rank-3)"]
 
 export default function PredictionPanel({ entries }: Props) {
   const ranked = entries.filter((e): e is PredictionEntry & { pct: number } => e.pct !== null)
@@ -71,8 +71,8 @@ export default function PredictionPanel({ entries }: Props) {
         {ranked.map((entry, idx) => {
           const isFirst = idx === 0
           const barColor = isFirst
-            ? "linear-gradient(90deg, var(--teal), var(--purple))"
-            : "linear-gradient(90deg, #00E5C2, #38BDF8)"
+            ? "linear-gradient(90deg, var(--bronze), var(--gold))"
+            : "linear-gradient(90deg, var(--turquoise-deep), var(--turquoise))"
           const posColor = POSITION_COLOR[idx] ?? "var(--text-muted)"
 
           return (
@@ -86,12 +86,12 @@ export default function PredictionPanel({ entries }: Props) {
                 gap: "0.75rem",
                 padding: "0.6rem 0.75rem",
                 background: isFirst
-                  ? "rgba(0, 229, 194, 0.08)"
+                  ? "color-mix(in srgb, var(--accent) 8%, transparent)"
                   : "var(--bg3)",
                 border: isFirst
-                  ? "1px solid rgba(0, 229, 194, 0.35)"
+                  ? "1px solid color-mix(in srgb, var(--accent) 35%, transparent)"
                   : "1px solid var(--border)",
-                borderRadius: 10,
+                borderRadius: "var(--radius)",
                 textDecoration: "none",
               }}
             >
@@ -110,7 +110,7 @@ export default function PredictionPanel({ entries }: Props) {
                 style={{
                   fontWeight: 600,
                   fontSize: "0.88rem",
-                  color: isFirst ? "var(--teal)" : "var(--ivory)",
+                  color: isFirst ? "var(--accent)" : "var(--text)",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -121,8 +121,8 @@ export default function PredictionPanel({ entries }: Props) {
 
               <div
                 style={{
-                  background: "rgba(255, 255, 255, 0.06)",
-                  borderRadius: 99,
+                  background: "color-mix(in srgb, var(--text) 6%, transparent)",
+                  borderRadius: 2,
                   height: 8,
                   overflow: "hidden",
                 }}
@@ -140,10 +140,10 @@ export default function PredictionPanel({ entries }: Props) {
               <div
                 style={{
                   textAlign: "right",
-                  fontFamily: "var(--font-display), 'Rajdhani', sans-serif",
+                  fontFamily: "var(--font-display)",
                   fontWeight: 700,
                   fontSize: "0.98rem",
-                  color: isFirst ? "var(--teal)" : "var(--ivory)",
+                  color: isFirst ? "var(--accent)" : "var(--text)",
                 }}
               >
                 {entry.pct < 0.1 ? "<0.1" : entry.pct.toFixed(1)}%

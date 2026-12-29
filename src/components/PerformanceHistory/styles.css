@@ -17,7 +17,7 @@
 .ph-segment {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--bg3);
   max-width: 100%;
@@ -41,24 +41,24 @@
 }
 
 .ph-seg-btn.active {
-  background: var(--teal-dim);
-  color: var(--teal);
+  background: var(--accent-dim);
+  color: var(--accent);
   font-weight: 600;
 }
 
 .ph-seg-btn:focus-visible,
 .ph-select:focus-visible,
 .ph-date input:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
 .ph-select,
 .ph-date input {
   background: var(--bg3);
-  color: var(--ivory);
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.35rem 0.55rem;
   font: inherit;
   font-size: 0.8rem;
@@ -75,8 +75,8 @@
 }
 
 .ph-summary strong {
-  color: var(--ivory);
-  font-family: var(--font-display), "Rajdhani", sans-serif;
+  color: var(--text);
+  font-family: var(--font-display);
   font-size: 1rem;
 }
 
@@ -110,10 +110,10 @@
 .ph-tooltip {
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.5rem 0.65rem;
   font-size: 0.78rem;
-  color: var(--ivory);
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
