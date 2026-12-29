@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@/components/Skeleton"
 import { useMemo, useState } from "react"
 import {
   Area,
@@ -89,7 +90,6 @@ export default function TrendChart({ alias, daily }: Props) {
   let empty: string | null = null
   if (!intraday && data.length === 0) empty = "Aún no hay registros diarios de rango en este torneo."
   else if (!intraday && data.length === 1) empty = "Solo hay un registro diario de rango. Usa la vista de 24 h para ver las capturas cada 30 minutos."
-  else if (intraday && query.isLoading) empty = "Cargando capturas…"
   else if (intraday && query.isError && data.length === 0) empty = "No se pudieron cargar las capturas. Intenta nuevamente más tarde."
   else if (intraday && data.length === 0) empty = "Aún no hay capturas cada 30 minutos en este periodo."
 
@@ -119,7 +119,9 @@ export default function TrendChart({ alias, daily }: Props) {
       </p>
 
       <div style={{ width: "100%", height: 210 }}>
-        {empty ? (
+        {intraday && query.isLoading ? (
+          <Skeleton height="210px" />
+        ) : empty ? (
           <p className="empty-state">{empty}</p>
         ) : (
           <ResponsiveContainer width="100%" height="100%">

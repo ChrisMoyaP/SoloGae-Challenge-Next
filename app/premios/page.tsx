@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import BannerMotto from "@/components/BannerMotto"
 import { PrizeConditions, PrizePoolSummary } from "@/components/Challenges"
+import { LoadingGroup } from "@/components/Skeleton"
 import { getEventConfig } from "@/constants/events"
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export default function PrizesPage() {
       </section>
 
       <section className="stats-challenges" aria-label="Premios del torneo">
-        <PrizePoolSummary />
+        <LoadingGroup><PrizePoolSummary /></LoadingGroup>
         <PrizeConditions />
       </section>
     </main>

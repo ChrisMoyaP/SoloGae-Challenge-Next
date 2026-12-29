@@ -8,6 +8,7 @@ import { buildPlayerUrl, formatTierEs } from "@/utils/playerUrl"
 import { formatCalendarDayMonth, formatEventShortDateTime } from "@/constants/events"
 import ResultPill from "@/components/ResultPill"
 import { Paged } from "@/components/Pager"
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import { useChallengesQuery } from "@/hooks/useSharedQueries"
 import "./styles.css"
 
@@ -142,6 +143,8 @@ export default function StatsPage() {
   const [daysTab, setDaysTab] = useState<"subidas" | "bajadas">("subidas")
   const [loading, setLoading] = useState(true)
   const challenges = useChallengesQuery()
+  const showSkeleton = useLoading(loading)
+  useLoading(challenges.isLoading)
   const perfect = useMemo(
     () => (challenges.data?.players ?? [])
       .filter((p) => p.perfectGames > 0)
@@ -166,8 +169,23 @@ export default function StatsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) {
-    return <div className="stats-loading">Cargando estadísticas...</div>
+  if (showSkeleton) {
+    return (
+      <div className="stats-page" data-testid="stats-skeleton">
+        <section className="stats-section sg-parchment">
+          <h2 className="stats-section-title">Tops</h2>
+          <Skeleton rows={STAT_CARDS.length + 1} height="195px" className="sk-columns" />
+        </section>
+        <section className="stats-section sg-parchment">
+          <h2 className="stats-section-title">Mejores días</h2>
+          <Skeleton rows={6} height="2.4rem" />
+        </section>
+        <section className="stats-section sg-parchment">
+          <h2 className="stats-section-title">Coincidencias</h2>
+          <Skeleton rows={3} height="6rem" />
+        </section>
+      </div>
+    )
   }
 
   const activeDays = daysTab === "subidas" ? bestDays?.subidas ?? [] : bestDays?.bajadas ?? []

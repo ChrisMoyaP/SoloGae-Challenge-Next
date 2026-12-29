@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import { useEffect, useMemo, useState } from "react"
 import FallbackImage from "@/components/FallbackImage"
 import PlatformIcon from "@/components/Multistream/PlatformIcon"
@@ -97,6 +98,7 @@ export default function LiveMatches() {
   // Se recuerda la partida, no la posición: al terminar otra, la visible no salta.
   const [currentKey, setCurrentKey] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
+  const loading = useLoading(query.isPending)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
 
@@ -122,7 +124,7 @@ export default function LiveMatches() {
     <section className="sg-card lm" aria-labelledby="lm-title" data-testid="home-live-matches">
       <div className="sg-section-header">
         <h2 className="sg-section-title" id="lm-title">Partidas en curso</h2>
-        {count > 1 && (
+        {!loading && count > 1 && (
           <div className="lm-controls">
             <button type="button" className="lm-btn" onClick={() => setCurrentKey(prevKey)} aria-label="Partida anterior">‹</button>
             <span className="lm-position" data-testid="live-match-position">{index + 1} / {count}</span>
@@ -134,7 +136,9 @@ export default function LiveMatches() {
         )}
       </div>
 
-      {current ? (
+      {loading ? (
+        <Skeleton rows={5} height="2.9rem" />
+      ) : current ? (
         <div
           className="lm-stage"
           aria-live={rotating && count > 1 ? "off" : "polite"}
@@ -152,11 +156,7 @@ export default function LiveMatches() {
             <path d="M12 10l26 26M12 10v8l22 22M12 10h8l22 22M30 44l12-12M38 40l12 12M52 10L38 24M52 10v8L42 28M52 10h-8L34 20M26 40L14 52M22 32l10 10" />
           </svg>
           <p>
-            {query.isPending
-              ? "Comprobando partidas…"
-              : query.isError
-                ? "No se pudieron consultar las partidas en curso."
-                : "No hay partidas en curso"}
+            {query.isError ? "No se pudieron consultar las partidas en curso." : "No hay partidas en curso"}
           </p>
         </div>
       )}

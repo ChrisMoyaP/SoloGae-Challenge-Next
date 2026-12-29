@@ -1,11 +1,15 @@
 import sql from "@/lib/db"
 import type { EventConfig } from "@/constants/events"
 import { compareSpecialist } from "@/lib/challenges"
+import { calcKda } from "@/utils/kda"
 import type { ChampionStats } from "@/types/ChampionStats"
 
 /** Totales de un participante con un campeón. */
 export interface ChampionTotalsRow {
   participant_id: string
+  alias: string
+  game_name: string
+  tag_line: string
   champion_name: string
   games: number
   wins: number
@@ -27,7 +31,7 @@ export interface ChampionAveragesRow {
 /** Totales por participante y campeón de todo el torneo (sin remakes): base de los puestos. */
 export async function loadChampionTotals(cfg: EventConfig): Promise<ChampionTotalsRow[]> {
   return (await sql`
-    SELECT mp.participant_id, mp.champion_name, COUNT(*)::int AS games,
+    SELECT mp.participant_id, p.alias, p.game_name, p.tag_line, mp.champion_name, COUNT(*)::int AS games,
            SUM(CASE WHEN mp.win THEN 1 ELSE 0 END)::int AS wins,
            SUM(mp.kills)::int AS kills, SUM(mp.deaths)::int AS deaths, SUM(mp.assists)::int AS assists
     FROM match_participants mp
@@ -36,7 +40,7 @@ export async function loadChampionTotals(cfg: EventConfig): Promise<ChampionTota
       AND mp.game_start_timestamp >= ${cfg.start.getTime()}
       AND mp.game_start_timestamp < ${cfg.end.getTime()}
       AND (mp.game_duration IS NULL OR mp.game_duration >= 300)
-    GROUP BY mp.participant_id, mp.champion_name
+    GROUP BY mp.participant_id, p.alias, p.game_name, p.tag_line, mp.champion_name
   `) as ChampionTotalsRow[]
 }
 
@@ -67,7 +71,11 @@ export async function loadChampionAverages(participantId: string, cfg: EventConf
 
 export function buildChampionStats(participantId: string, averages: readonly ChampionAveragesRow[], totals: readonly ChampionTotalsRow[]): ChampionStats[] {
   return averages.map((a) => {
-    const rivals = totals.filter((t) => t.champion_name === a.champion_name)
+    const rivals = totals
+      .filter((t) => t.champion_name === a.champion_name)
+      .sort((x, y) => compareSpecialist(x, y) || x.alias.localeCompare(y.alias, "es"))
+    // Empate total = mismo puesto.
+    const positionOf = (r: ChampionTotalsRow) => 1 + rivals.findIndex((t) => compareSpecialist(t, r) === 0)
     const mine = rivals.find((t) => t.participant_id === participantId)
     return {
       championName: a.champion_name,
@@ -75,9 +83,12 @@ export function buildChampionStats(participantId: string, averages: readonly Cha
       goldPerMinute: a.avg_gold_per_min,
       pentaKills: a.penta_games > 0 ? a.penta_kills : null,
       pentaKillsPartial: a.penta_games < a.games,
-      // Empate total = mismo puesto.
-      position: mine ? 1 + rivals.filter((t) => compareSpecialist(t, mine) < 0).length : null,
+      position: mine ? positionOf(mine) : null,
       players: rivals.length,
+      standings: rivals.map((r) => ({
+        position: positionOf(r), alias: r.alias, gameName: r.game_name, tagLine: r.tag_line,
+        games: r.games, wins: r.wins, kda: calcKda(r),
+      })),
     }
   })
 }

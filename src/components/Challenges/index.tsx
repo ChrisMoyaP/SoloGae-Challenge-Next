@@ -23,6 +23,7 @@ import type { PoolBasis, PrizeDistribution } from "@/utils/prizePool"
 import FallbackImage from "@/components/FallbackImage"
 import InfoTooltip from "@/components/InfoTooltip"
 import { Paged } from "@/components/Pager"
+import { Skeleton, SkeletonText, useLoading } from "@/components/Skeleton"
 import "./styles.css"
 
 const STATUS_CLASS: Record<PrizeCategory["status"], string> = {
@@ -118,7 +119,10 @@ export function PrizePoolRules({ basis }: { basis: PoolBasis }) {
 
 /** Resumen del pozo y su distribución por categoría (RF-15, distribución oficial del ciclo 2). */
 export function PrizePoolSummary() {
-  const { distribution, basis, loading, allocation, amounts } = usePrizeAllocation()
+  const { distribution, basis, allocation, amounts } = usePrizeAllocation()
+  const leaderboard = useLeaderboardQuery()
+  const challenges = useChallengesQuery()
+  const loading = useLoading(leaderboard.isLoading || challenges.isLoading)
 
   return (
     <section className="sg-card sg-parchment chl-pool" aria-labelledby="chl-pool-title">
@@ -135,12 +139,12 @@ export function PrizePoolSummary() {
         <div>
           <span className="chl-kpi-label">Pozo total</span>
           <strong className="chl-kpi-value" data-testid="prize-pool-total">
-            {loading ? "…" : formatClp(distribution.total)}
+            {loading ? <SkeletonText width="6ch" /> : formatClp(distribution.total)}
           </strong>
         </div>
         <div>
           <span className="chl-kpi-label">{basis === "frozen" ? "Participantes confirmados (pozo congelado)" : "Participantes confirmados (estimación)"}</span>
-          <strong className="chl-kpi-value">{loading ? "…" : distribution.participants}</strong>
+          <strong className="chl-kpi-value">{loading ? <SkeletonText width="3ch" /> : distribution.participants}</strong>
         </div>
         <div>
           <span className="chl-kpi-label">Inscripción</span>
@@ -150,17 +154,17 @@ export function PrizePoolSummary() {
 
       <ClosureNotice />
       {distribution.warning && !loading && <p className="chl-warning" role="status">{distribution.warning}</p>}
-      {amounts?.redistribution === "applied" && (
+      {!loading && amounts?.redistribution === "applied" && (
         <p className="chl-note" data-testid="prize-redistribution">
           Montos finales con redistribución de categorías sin ganador (base + redistribuido).
         </p>
       )}
-      {amounts?.redistribution === "pending" && (
+      {!loading && amounts?.redistribution === "pending" && (
         <p className="chl-info" data-testid="prize-redistribution">
           Hay categorías sin ganador, pero la redistribución espera la resolución de un empate pendiente.
         </p>
       )}
-      {amounts?.redistribution === "unassigned" && (
+      {!loading && amounts?.redistribution === "unassigned" && (
         <p className="chl-warning" data-testid="prize-redistribution">
           Hay categorías sin ganador y ninguna entre Mejor Racha, Especialista y Mejor KDA tiene ganador: ese monto
           queda pendiente de resolución de la organización.
@@ -192,22 +196,22 @@ export function PrizePoolSummary() {
                 <tr key={c.id} data-category-row={c.id}>
                   <td data-label="Categoría">
                     <strong>{c.name}</strong>
-                    {result && outcomeLabel(result) !== "Provisional" && (
+                    {!loading && result && outcomeLabel(result) !== "Provisional" && (
                       <span className={`${OUTCOME_CLASS[result.outcome]} chl-card-badge`}>{outcomeLabel(result)}</span>
                     )}
                   </td>
                   <td data-label="Cómo se gana">{c.summary}</td>
                   <td data-label="Premio" className="num">
-                    {prize && !loading && shown !== undefined ? formatClp(shown) : "—"}
-                    {amount && amount.redistributed > 0 && (
+                    {loading ? <SkeletonText width="7ch" /> : prize && shown !== undefined ? formatClp(shown) : "—"}
+                    {!loading && amount && amount.redistributed > 0 && (
                       <small className="chl-amount-detail" data-testid="prize-redistributed">
                         {formatClp(amount.base)} + {formatClp(amount.redistributed)} redistribuido
                       </small>
                     )}
-                    {amount && amount.base > 0 && amount.status === "redistributed" && (
+                    {!loading && amount && amount.base > 0 && amount.status === "redistributed" && (
                       <small className="chl-amount-detail">Redistribuido ({formatClp(amount.base)})</small>
                     )}
-                    {amount && amount.base > 0 && amount.status === "pending_resolution" && (
+                    {!loading && amount && amount.base > 0 && amount.status === "pending_resolution" && (
                       <small className="chl-amount-detail" data-testid="prize-pending">
                         Pendiente de resolución ({formatClp(amount.base)})
                       </small>
@@ -219,7 +223,7 @@ export function PrizePoolSummary() {
                     )}
                   </td>
                   <td data-label="% del pozo" className="num">
-                    {prize && !loading && shown !== undefined && distribution.total > 0 ? `${((shown / distribution.total) * 100).toFixed(1)} %` : "—"}
+                    {loading ? <SkeletonText width="5ch" /> : prize && shown !== undefined && distribution.total > 0 ? `${((shown / distribution.total) * 100).toFixed(1)} %` : "—"}
                   </td>
                 </tr>
               )
@@ -373,7 +377,7 @@ function CategoryRules({ category }: { category: PrizeCategory }) {
   )
 }
 
-function CategoryCard({ category, amount, stage, result, children }: { category: PrizeCategory; amount: number | null; stage: EventStage; result?: CategoryAllocation; children: React.ReactNode }) {
+function CategoryCard({ category, amount, stage, result, children }: { category: PrizeCategory; /** `undefined` = cargando. */ amount: number | null | undefined; stage: EventStage; result?: CategoryAllocation; children: React.ReactNode }) {
   const badge = result
     ? { text: outcomeLabel(result), cls: OUTCOME_CLASS[result.outcome] }
     : category.status === "active" ? STAGE_BADGE[stage] : { text: PRIZE_STATUS_LABEL[category.status], cls: STATUS_CLASS[category.status] }
@@ -386,9 +390,9 @@ function CategoryCard({ category, amount, stage, result, children }: { category:
             <CategoryRules category={category} />
           </InfoTooltip>
           {/* "Provisional" se indica una sola vez, sobre las tarjetas. */}
-          {badge.text !== "Provisional" && <span className={`${badge.cls} chl-card-badge`}>{badge.text}</span>}
+          {amount !== undefined && badge.text !== "Provisional" && <span className={`${badge.cls} chl-card-badge`}>{badge.text}</span>}
         </div>
-        <strong className="chl-card-amount">{amount !== null ? formatClp(amount) : "—"}</strong>
+        <strong className="chl-card-amount">{amount === undefined ? <SkeletonText width="5ch" /> : amount !== null ? formatClp(amount) : "—"}</strong>
         <p className="chl-card-desc">{category.summary}</p>
       </header>
       <div className="chl-card-body">{children}</div>
@@ -622,7 +626,10 @@ export function ChallengeBoards() {
     return m
   }, [rows, data])
 
-  const loading = <p className="chl-empty">Cargando…</p>
+  const rankingBusy = useLoading(leaderboard.isLoading)
+  const boardsBusy = useLoading(challenges.isLoading)
+  const busy = rankingBusy || boardsBusy
+  const loading = <Skeleton rows={BOARD_PAGE} height="3.3rem" />
   const error = <p className="chl-empty">No se pudo cargar la clasificación. Intenta nuevamente más tarde.</p>
   const noGames = "Aún no hay partidas válidas en el torneo."
   const excluded = rows.length - prizeEligibleRows(rows).length
@@ -632,7 +639,7 @@ export function ChallengeBoards() {
 
   return (
     <>
-    {provisional && <p className="chl-note chl-provisional">Resultados provisionales: pueden cambiar hasta el cierre del torneo.</p>}
+    {busy ? <p className="chl-note chl-provisional"><SkeletonText width="22rem" /></p> : provisional && <p className="chl-note chl-provisional">Resultados provisionales: pueden cambiar hasta el cierre del torneo.</p>}
     <div className="chl-grid">
       {PRIZE_CATEGORIES.map((c) => {
         // Monto final (con redistribución al cierre); mientras carga la asignación, el monto base.
@@ -648,7 +655,7 @@ export function ChallengeBoards() {
             && entries.slice(0, BOARD_PAGE).some((e) => winners.has(e.key)) ? null : line
         let body: React.ReactNode
         if (c.id === "champion") {
-          body = leaderboard.isLoading ? loading
+          body = rankingBusy ? loading
             : leaderboard.isError ? error
             : (
               <>
@@ -667,7 +674,7 @@ export function ChallengeBoards() {
               </>
             )
         } else if (c.id === "runner_up") {
-          body = leaderboard.isLoading ? loading
+          body = rankingBusy ? loading
             : leaderboard.isError ? error
             : (
               <>
@@ -680,7 +687,7 @@ export function ChallengeBoards() {
                 />
               </>
             )
-        } else if (challenges.isLoading) {
+        } else if (boardsBusy) {
           body = loading
         } else if (challenges.isError || !data) {
           body = error
@@ -725,7 +732,7 @@ export function ChallengeBoards() {
             </>
           )
         }
-        return <CategoryCard key={c.id} category={c} amount={amount} stage={stage} result={result}>{body}</CategoryCard>
+        return <CategoryCard key={c.id} category={c} amount={busy ? undefined : amount} stage={stage} result={busy ? undefined : result}>{body}</CategoryCard>
       })}
     </div>
     </>
@@ -766,6 +773,7 @@ export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: strin
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
   const { distribution } = usePrizeDistribution()
+  const loading = useLoading(leaderboard.isLoading || challenges.isLoading)
 
   const items = useMemo<ProgressItem[]>(() => {
     const key = riotIdKey(gameName, tagLine)
@@ -877,7 +885,7 @@ export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: strin
         <Link href="/stats" className="sg-btn-ghost">Ver desafíos →</Link>
       </div>
       {challenges.isError && <p className="chl-warning">No se pudieron cargar las clasificaciones de desafíos.</p>}
-      <div className="chl-table-wrap">
+      {loading ? <Skeleton rows={6} height="2.2rem" /> : <div className="chl-table-wrap">
         <table className="chl-table chl-progress-table">
           <thead>
             <tr>
@@ -899,7 +907,7 @@ export function PlayerChallengeProgress({ gameName, tagLine }: { gameName: strin
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </section>
   )
 }

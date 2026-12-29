@@ -4,6 +4,7 @@ import { formatKda } from "@/utils/kda"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import type { PlayerDetail } from "@/types/MatchSummary"
+import { Skeleton } from "@/components/Skeleton"
 import MatchCard from "@/components/MatchCard"
 import { usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
 import { useRuneIcons } from "@/hooks/useRuneIcons"
@@ -67,7 +68,7 @@ export default function RowDetail({ gameName, tagLine }: Props) {
 
       {tab === "historial" &&
         (history.isLoading ? (
-          <div className="row-detail-loading">Cargando...</div>
+          <Skeleton rows={5} height="4rem" />
         ) : history.isError && matches.length === 0 ? (
           <p className="row-detail-empty">No se pudo cargar el historial. Intenta nuevamente más tarde.</p>
         ) : matches.length === 0 ? (
@@ -93,7 +94,7 @@ export default function RowDetail({ gameName, tagLine }: Props) {
           </div>
         ))}
 
-      {loading && tab === "stats" && <div className="row-detail-loading">Cargando...</div>}
+      {loading && tab === "stats" && <Skeleton rows={2} height="4.5rem" />}
 
       {!loading &&
         tab === "stats" &&

@@ -1,0 +1,22 @@
+.sk { display: grid; gap: 0.5rem; width: 100%; }
+
+/* Tono a partir del texto: sirve sobre pergamino y sobre tarjeta oscura. */
+.sk-bar {
+  display: block;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+.sk-text { display: inline-block; height: 0.8em; max-width: 100%; vertical-align: baseline; }
+
+.sk-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 1rem; }
+
+/* Alto del gráfico de rango con su encabezado (ver .rc-plot). */
+:root { --sk-rank-chart: 736px; }
+@media (max-width: 1100px) { :root { --sk-rank-chart: 880px; } }
+
+.sk-group { position: relative; }
+.sk-behind { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
+
+@keyframes sk-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .sk-bar { animation: none; } }

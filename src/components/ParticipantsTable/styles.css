@@ -450,13 +450,6 @@
   animation: spin 0.7s linear infinite;
 }
 
-.loading {
-  margin-top: 1.25rem;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
 /* ---------- PANEL DE DETALLE (fila expandida) ---------- */
 .row-detail {
   background: var(--bg1);
@@ -488,7 +481,6 @@
   border-bottom-color: var(--accent);
 }
 
-.row-detail-loading,
 .row-detail-empty {
   color: var(--text-muted);
   font-size: 0.85rem;
@@ -651,6 +643,12 @@
 
   .participants-table tbody tr:not(.participant-row) td::before {
     content: none;
+  }
+
+  /* Skeleton: aquí la tabla no tiene fondo; cada bloque ocupa lo que una tarjeta. */
+  .participants-table td > .sk > .sk-bar {
+    height: 320px !important;
+    background: color-mix(in srgb, #E5D6A3 16%, transparent);
   }
 
   .row-match {

@@ -212,6 +212,7 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     await evidence("comparativa-ranking")
 
     await page.goto(PROFILE)
+    await expect(page.getByTestId("match-card").first()).toBeVisible()
     await expect(page.getByTestId("match-card")).toHaveCount(3)
     expect(await read(page.locator("body"), 0)).toEqual(nueva)
     expect(await read(page.locator("body"), 1)).toEqual(antigua)

@@ -1,4 +1,5 @@
 import type { HistoryMatch } from "@/lib/history/performanceSeries"
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import { Bar, tone } from "./ChampionsRoles"
 import { buildPlayPatterns, MIN_RELIABLE_GAMES, type PatternRow } from "./patterns"
 
@@ -17,7 +18,9 @@ function Row({ label, games, winrate }: PatternRow) {
 
 /** Win rate según cuándo y en qué condiciones juega. Se muestra solo si hay partidas. */
 export default function PlayPatterns({ matches }: { matches: readonly HistoryMatch[] }) {
+  const loading = useLoading()
   const patterns = buildPlayPatterns(matches)
+  if (loading) return <Skeleton rows={4} height="4.5rem" />
   if (!patterns) return <p className="empty-state">Aún no hay partidas registradas en el torneo.</p>
   const minutes = Math.floor(patterns.secondsPlayed / 60)
 

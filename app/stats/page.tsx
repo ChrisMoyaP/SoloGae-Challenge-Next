@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import BannerMotto from "@/components/BannerMotto"
 import ClosureNotice from "@/components/ClosureNotice"
 import StatsPage from "@/components/StatsPage"
+import { LoadingGroup } from "@/components/Skeleton"
 import { ChallengeBoards } from "@/components/Challenges"
 import { getEventConfig } from "@/constants/events"
 
@@ -58,10 +59,10 @@ export default function ChallengesStatsPage() {
       </nav>
 
       <section hidden={tab !== "desafios"} aria-label="Desafíos">
-        <ChallengeBoards />
+        <LoadingGroup><ChallengeBoards /></LoadingGroup>
       </section>
       <section hidden={tab !== "estadisticas"} aria-label="Estadísticas del torneo">
-        <StatsPage />
+        <LoadingGroup><StatsPage /></LoadingGroup>
       </section>
     </main>
   )

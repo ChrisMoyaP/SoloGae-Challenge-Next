@@ -1,9 +1,3 @@
-.stats-loading {
-  text-align: center;
-  color: var(--text-muted);
-  padding: 2rem;
-}
-
 .stats-page {
   display: flex;
   flex-direction: column;

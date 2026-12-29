@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import {
   LineChart,
   Line,
@@ -20,6 +21,7 @@ import { fullRankAxis, fullRankLabel, UNRANKED_LABEL, unrankedBand } from "./sca
 import "./styles.css"
 
 interface Props {
+  loading?: boolean
   players: PlayerSnapshots[]
   /** Participantes sin rango en SoloQ: se muestran en la franja "Sin clasificar" (si no tienen capturas). */
   unranked?: readonly string[]
@@ -100,7 +102,8 @@ function CustomTooltip({ active, payload, label, intraday }: CustomTooltipProps)
   )
 }
 
-export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
+export default function RankChart({ players, unranked = NO_UNRANKED, loading }: Props) {
+  const showSkeleton = useLoading(loading)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [mode, setMode] = useState<Mode>("daily")
   const intraday = mode !== "daily"
@@ -145,6 +148,8 @@ export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
     [rankedData, visibleUnranked, band],
   )
   const lastSlot = intraday ? chartData[chartData.length - 1]?.x : undefined
+
+  if (showSkeleton) return <div className="sg-card"><Skeleton height="var(--sk-rank-chart)" /></div>
 
   if (!players.length) {
     return (
@@ -194,7 +199,7 @@ export default function RankChart({ players, unranked = NO_UNRANKED }: Props) {
       </div>
 
       {intraday && intradayQuery.isLoading ? (
-        <p className="empty-state" style={{ minHeight: 330 }}>Cargando capturas…</p>
+        <Skeleton height="330px" />
       ) : intraday && intradayQuery.isError && chartData.length === 0 ? (
         <p className="empty-state" style={{ minHeight: 330 }}>No se pudieron cargar las capturas. Intenta nuevamente más tarde.</p>
       ) : intraday && chartData.length === 0 ? (

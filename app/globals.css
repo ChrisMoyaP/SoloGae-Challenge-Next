@@ -1058,9 +1058,21 @@ body {
 /* Classic — rango en Inicio: emblema y texto en su color, sin placa. */
 .sg-home-tier.tier-tag { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; background: none; border: 0; padding: 0; }
 .sg-home-tier img { width: 26px; height: 26px; object-fit: contain; }
-.sg-parchment .sg-player-mini-avatar { background: radial-gradient(circle, #2A3E4E, #0E171F); border-color: #4B3A1C; padding: 4px; }
 .sg-home-ranking [data-testid="home-ranking-top"] { border-radius: 999px; background: #7C6244; color: #FBF3DF; border-color: #4B3A1C; }
 @media (max-width: 1200px) { .sg-home-tier img { display: none; } }
 
 /* Una sola columna: las partidas en curso cierran la página. */
 @media (max-width: 900px) { .sg-home--dashboard [data-testid="home-live-matches"] { order: 1; } }
+
+/* Solo para lectores de pantalla. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

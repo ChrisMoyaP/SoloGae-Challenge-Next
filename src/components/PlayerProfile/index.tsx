@@ -21,6 +21,7 @@ import { useFavoritePlayers } from "@/hooks/useFavoritePlayers"
 import { buildOpggUrl } from "@/utils/OpGG"
 import { formatTierEs, getTierEmblemUrl } from "@/utils/playerUrl"
 import FallbackImage from "@/components/FallbackImage"
+import { ChunkSkeleton, LoadingGroup, Skeleton, useLoading } from "@/components/Skeleton"
 import {
   getChampionImageUrl,
 } from "@/utils/dataDragon"
@@ -30,14 +31,14 @@ import type { ParticipantRow } from "@/types/ParticipantsRow"
 import { PLATFORMS, resolvePlatform } from "@/constants/regions"
 // RF-51/52: secciones bajo el pliegue, cargadas bajo demanda.
 const PerformanceHistory = dynamic(() => import("@/components/PerformanceHistory"), {
-  loading: () => <p className="empty-state">Cargando historial…</p>,
+  loading: () => <ChunkSkeleton height="330px" />,
 })
 const TournamentActivity = dynamic(() => import("@/components/TournamentActivity"), {
-  loading: () => <p className="empty-state">Cargando actividad…</p>,
+  loading: () => <ChunkSkeleton height="260px" />,
 })
 const PlayerChallengeProgress = dynamic(
   () => import("@/components/Challenges").then((m) => m.PlayerChallengeProgress),
-  { loading: () => <p className="empty-state">Cargando desafíos…</p> },
+  { loading: () => <ChunkSkeleton height="300px" /> },
 )
 import { RANK_CHART_REFRESH_MS, useLeaderboardQuery, usePlayerDetailQuery, usePlayerHistoryQuery, usePlayerQuery, useSnapshotsQuery, useTournamentStatsQuery } from "@/hooks/useSharedQueries"
 import { getEventConfig } from "@/constants/events"
@@ -46,11 +47,7 @@ import { DATA_SOURCE_NOTICES } from "@/constants/dataSource"
 
 const TrendChart = dynamic(() => import("./TrendChart"), {
   ssr: false,
-  loading: () => (
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)", fontSize: "0.82rem" }}>
-      Cargando tendencia...
-    </div>
-  ),
+  loading: () => <ChunkSkeleton height="280px" />,
 })
 
 interface Props {
@@ -128,7 +125,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = 
   const { isFavorite, toggleFavorite } = useFavoritePlayers()
 
   // Estado administrativo real; mientras no se conoce, no se afirma nada.
-  const base = useLeaderboardQuery().data?.find((r) => r.base.gameName.toLowerCase() === gameName.toLowerCase() && r.base.tagLine.toLowerCase() === tagLine.toLowerCase())?.base
+  const leaderboard = useLeaderboardQuery()
+  const base = leaderboard.data?.find((r) => r.base.gameName.toLowerCase() === gameName.toLowerCase() && r.base.tagLine.toLowerCase() === tagLine.toLowerCase())?.base
   const status = base ? participantStatus(base) : null
 
   const playerKey = `${gameName}#${tagLine}`
@@ -148,12 +146,15 @@ export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = 
 
   const matches = useMemo(() => data?.matches ?? [], [data?.matches])
   // Promedios de todo el torneo (no solo de las partidas mostradas).
-  const detail = usePlayerDetailQuery(gameName, tagLine).data?.stats
+  const detailQuery = usePlayerDetailQuery(gameName, tagLine)
+  const detail = detailQuery.data?.stats
   const stats = detail && detail.games > 0 ? detail : null
   // Ciclo 8: canal de streaming (stream_url o, si falta, el usuario de Twitch heredado).
   const streamChannel = data ? resolveParticipantStream(data.streamUrl, data.twitchUsername) : null
   // Campeones y roles de todo el torneo, desde el mismo historial que Estadísticas y Logros.
   const history = usePlayerHistoryQuery(gameName, tagLine)
+  // Todo lo que usan el encabezado y el Resumen: el perfil se muestra cuando está completo.
+  useLoading([playerQuery, tournamentQuery, snapshotsQuery, leaderboard, detailQuery, history].some((q) => q.isLoading))
   const champions = useMemo(() => groupMatches(history.data?.matches ?? [], "championName"), [history.data?.matches])
   const roles = useMemo(() => groupMatches(history.data?.matches ?? [], "teamPosition"), [history.data?.matches])
   const topPos = roles[0]?.name
@@ -184,9 +185,9 @@ export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = 
 
   /** Mensaje mientras no hay filas que mostrar; null si las hay. */
   const historyNotice = (rows: number) =>
-    rows > 0 ? null : (
+    rows > 0 ? null : history.isLoading ? <Skeleton rows={3} height="2.6rem" /> : (
       <p className="empty-state">
-        {history.isLoading ? "Cargando…" : history.isError ? "No se pudieron cargar las partidas del torneo." : "Aún no hay partidas registradas en el torneo."}
+        {history.isError ? "No se pudieron cargar las partidas del torneo." : "Aún no hay partidas registradas en el torneo."}
       </p>
     )
 
@@ -262,7 +263,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = 
         </button>
       )}
 
-      {loading && <div className="profile-loading">Cargando perfil del jugador...</div>}
+      {loading && <Skeleton rows={2} height="190px" />}
       {notFound && <div className="empty-state">Jugador no encontrado.</div>}
 
       {data && (
@@ -357,6 +358,8 @@ export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = 
             ))}
           </nav>
 
+          {/* Cada pestaña revela sus bloques a la vez. */}
+          <LoadingGroup key={activeTab}>
           {/* ── Resumen: rango actual (Riot) | partidas del torneo | datos principales ── */}
           {activeTab === "resumen" && (
             <section className="sg-prof-top-grid">
@@ -557,6 +560,7 @@ export default function PlayerProfile({ gameName, tagLine, onBack, initialTab = 
               )}
             </div>
           )}
+          </LoadingGroup>
         </>
       )}
     </div>

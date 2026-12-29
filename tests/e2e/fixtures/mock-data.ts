@@ -265,8 +265,12 @@ export const DEFAULT_API_MOCKS: Record<string, unknown> = {
     { id: "duration", value: 3301, championName: "Zed", ts: Date.parse("2026-11-29T21:20:00-03:00"), position: 1, players: 5 },
   ],
   "/api/player/champions": [
-    { championName: "Ahri", csPerMinute: 7.4, goldPerMinute: 412.6, pentaKills: 2, pentaKillsPartial: true, position: 2, players: 3 },
-    { championName: "Zed", csPerMinute: 6.8, goldPerMinute: null, pentaKills: null, pentaKillsPartial: true, position: 1, players: 1 },
+    { championName: "Ahri", csPerMinute: 7.4, goldPerMinute: 412.6, pentaKills: 2, pentaKillsPartial: true, position: 2, players: 3, standings: [
+      { position: 1, alias: "MockBeta", gameName: "MockBeta", tagLine: "E2E", games: 10, wins: 6, kda: 3.1 },
+      { position: 2, alias: "MockAlfa", gameName: "MockAlfa", tagLine: "E2E", games: 7, wins: 4, kda: 4.2 },
+      { position: 3, alias: "MockGamma", gameName: "MockGamma", tagLine: "E2E", games: 2, wins: 1, kda: 2 },
+    ] },
+    { championName: "Zed", csPerMinute: 6.8, goldPerMinute: null, pentaKills: null, pentaKillsPartial: true, position: 1, players: 1, standings: [{ position: 1, alias: "MockAlfa", gameName: "MockAlfa", tagLine: "E2E", games: 2, wins: 1, kda: 2 }] },
   ],
   "/api/participants/detail": {
     matches: [],

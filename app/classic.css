@@ -216,7 +216,7 @@
 
 /* Filas alternas de las tablas sobre pergamino. */
 .sg-parchment :is(.sg-mini-table, .participants-table, .chl-table) tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--c-bronze) 9%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--c-bronze) 9%, transparent) 0 0); /* conserva el fondo de la tarjeta en móvil */
 }
 
 /* Color de cada rango; sobre pergamino, el mismo tono oscurecido para que se lea. */

@@ -3,12 +3,14 @@
 import Link from "next/link"
 import type { PredictionEntry } from "@/types/Prediction"
 import { buildPlayerUrl } from "@/utils/playerUrl"
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import InfoTooltip from "@/components/InfoTooltip"
 import { getEventConfig } from "@/constants/events"
 import { predictionWeights, tournamentProgress, type PredictionWeights } from "@/lib/prediction"
 
 interface Props {
   entries: PredictionEntry[]
+  loading?: boolean
 }
 
 const FACTORS: { key: keyof PredictionWeights; label: string; help: string }[] = [
@@ -39,9 +41,12 @@ function PredictionHelp() {
 
 const POSITION_COLOR = ["var(--gold)", "var(--rank-2)", "var(--rank-3)"]
 
-export default function PredictionPanel({ entries }: Props) {
+export default function PredictionPanel({ entries, loading }: Props) {
+  const showSkeleton = useLoading(loading)
   const ranked = entries.filter((e): e is PredictionEntry & { pct: number } => e.pct !== null)
   const noData = entries.filter((e) => e.pct === null)
+
+  if (showSkeleton) return <div className="sg-card sg-prediction" id="prediccion"><Skeleton rows={8} height="2.6rem" /></div>
 
   if (!entries.length) {
     return (
