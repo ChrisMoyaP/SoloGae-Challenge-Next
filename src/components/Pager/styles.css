@@ -1,0 +1,32 @@
+.pg-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+/* Ancho fijo: los botones no se corren al cambiar de página. */
+.pg-page,
+.pg-gap {
+  width: 2.75rem;
+  padding-left: 0;
+  padding-right: 0;
+  justify-content: center;
+  text-align: center;
+}
+
+.pg-page[aria-current="page"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.pg-compact { margin-top: 0.6rem; }
+.pg-compact .sg-btn { width: 2.75rem; min-height: 2rem; padding: 0.2rem 0; justify-content: center; }
+.pg-count { min-width: 3.5rem; text-align: center; font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.pg-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pg-stack > * { grid-area: 1 / 1; min-width: 0; }
+.pg-off { visibility: hidden; }

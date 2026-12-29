@@ -79,6 +79,7 @@ describe("RF-76 consistencia entre pantallas", () => {
     const tstats = await json(await (await import("../../../app/api/tournament-stats/route")).GET())
     const prediction = await json(await (await import("../../../app/api/prediction/route")).GET())
     const detailRoute = await import("../../../app/api/participants/detail/route")
+    const playerRoute = await import("../../../app/api/player/route")
 
     type Ch = { gameName: string; games: number; wins: number }
     const byName = <T,>(list: T[], name: (x: T) => string) => new Map(list.map((x) => [name(x).toLowerCase(), x]))
@@ -109,6 +110,10 @@ describe("RF-76 consistencia entre pantallas", () => {
       const detail = await json(await detailRoute.GET(new NextRequest(`http://x/api/participants/detail?gameName=${row.base.gameName}&tagLine=${row.base.tagLine}`)))
       expect(detail.stats.games, `perfil ${key}`).toBe(games)
       expect(detail.stats.wins, `perfil ${key}`).toBe(wins)
+      const profile = await json(await playerRoute.GET(new NextRequest(`http://x/api/player?gameName=${row.base.gameName}&tagLine=${row.base.tagLine}`)))
+      const played = ds.matches.filter((m) => m.participantId === ds.participants.find((x) => x.gameName.toLowerCase() === key)!.id && !m.onlyIn && m.gameDuration >= REMAKE_MAX_DURATION_SECONDS)
+      for (const c of profile.topChamps as { name: string; games: number }[]) expect(c.games, `campeones ${key}`).toBe(played.filter((m) => m.championName === c.name).length)
+      expect(profile.topChamps.length > 0, `campeones ${key}`).toBe(games > 0)
       const p = ds.participants.find((x) => x.gameName.toLowerCase() === key)!
       if (ds.matches.some((m) => m.participantId === p.id && m.gameDuration < REMAKE_MAX_DURATION_SECONDS)) withRemakes++
     }
@@ -146,6 +151,9 @@ describe("RF-76 consistencia entre pantallas", () => {
       // Ciclo 6: la lógica del ranking se movió a src/lib/leaderboardServer.ts (la ruta solo la llama).
       "src/lib/leaderboardServer.ts",
       "app/api/participants/insights/route.ts",
+      "src/lib/matchHistory.ts",
+      "src/lib/championStats.ts",
+      "src/lib/playerRecords.ts",
       "app/api/participants/detail/route.ts",
       "app/api/stats/tops/route.ts",
       "app/api/tournament-stats/route.ts",

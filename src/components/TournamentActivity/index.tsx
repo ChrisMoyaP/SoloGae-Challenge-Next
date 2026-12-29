@@ -10,14 +10,11 @@ import {
   type CalendarDayStatus,
 } from "@/lib/activity"
 import { riotIdKey } from "@/lib/challenges"
-import { streakTimeline, validTournamentMatches, type TournamentMatch } from "@/lib/matchRules"
-import { summarizeStreaks } from "@/lib/streaks"
-import { countPerfectKdaMatches, formatKda, isPerfectKdaMatch, perfectKdaRate } from "@/utils/kda"
+import { validTournamentMatches, type TournamentMatch } from "@/lib/matchRules"
 import "./styles.css"
 
 /**
- * RF-68 / RF-69 / RF-72 — Actividad del participante en el torneo (perfil):
- * calendario de constancia, partidas con KDA perfecto e historial de rachas.
+ * RF-72 — Calendario de constancia del participante en el torneo (perfil).
  * Todo se reconstruye desde las partidas reales (fecha de inicio de cada partida, hora de
  * Chile), aunque se hayan recuperado en una sincronización posterior.
  */
@@ -61,17 +58,9 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
       ownRemake: m.ownRemake,
     }))
     const valid = validTournamentMatches(matches, { fromMs: startMs, toMs: endMs })
-    const perfect = countPerfectKdaMatches(valid)
-    const byChampion = new Map<string, number>()
-    for (const m of valid) if (isPerfectKdaMatch(m)) byChampion.set(m.championName, (byChampion.get(m.championName) ?? 0) + 1)
     return {
       calendar: buildActivityCalendar(valid, cfg, nowMs, history.data.lastSyncMs),
       summary: constantSummary(valid, cfg, nowMs),
-      games: valid.length,
-      perfect,
-      perfectRate: perfectKdaRate(perfect, valid.length),
-      perfectByChampion: [...byChampion.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
-      streaks: summarizeStreaks(streakTimeline(matches, { fromMs: startMs, toMs: endMs })),
     }
   }, [history.data, nowMs, startMs, endMs])
 
@@ -81,14 +70,13 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
   if (history.isError) return <p className="ta-empty">No se pudo cargar la actividad del torneo.</p>
   if (!view) return <p className="ta-empty">Cargando actividad…</p>
 
-  const { summary, streaks } = view
+  const { summary } = view
   const firstWeekday = (new Date(`${view.calendar[0]?.date}T12:00:00Z`).getUTCDay() + 6) % 7 // lunes = 0
 
   return (
     <div className="ta">
-      <section aria-labelledby="ta-cal-title">
+      <div>
         <div className="ta-head">
-          <h3 id="ta-cal-title" className="ta-title">Calendario de constancia</h3>
           <span className="ta-sub">El Constante: días con al menos {CONSTANT_MIN_GAMES_PER_DAY} partidas válidas (hora de Chile)</span>
         </div>
 
@@ -130,57 +118,8 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
             <li key={s}><span className={`ta-swatch ta-${s}`} aria-hidden="true" />{STATUS_LABEL[s]}</li>
           ))}
         </ul>
-      </section>
-
-      <div className="ta-split">
-        <section aria-labelledby="ta-perfect-title" className="ta-block">
-          <h3 id="ta-perfect-title" className="ta-title">Partidas con KDA perfecto</h3>
-          <p className="ta-big" data-testid="ta-perfect">{view.perfect}</p>
-          <p className="ta-sub">
-            {view.perfectRate !== null ? `${view.perfectRate.toFixed(1)} % de ${plural(view.games, "partida válida", "partidas válidas")}` : "Sin partidas válidas"}
-            {" · "}0 muertes y al menos un asesinato o asistencia (gane o pierda).
-          </p>
-          {view.perfectByChampion.length > 0 && (
-            <ul className="ta-list">
-              {view.perfectByChampion.slice(0, 5).map(([champ, n]) => (
-                <li key={champ}><span>{champ}</span><strong>{n}</strong></li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="ta-streak-title" className="ta-block">
-          <h3 id="ta-streak-title" className="ta-title">Rachas de victorias</h3>
-          <dl className="ta-kpis ta-kpis-3">
-            <div><dt>Actual</dt><dd>{streaks.current}</dd></div>
-            <div><dt>Mejor</dt><dd data-testid="ta-best-streak">{streaks.best?.length ?? 0}</dd></div>
-            <div><dt>Segunda</dt><dd>{streaks.second?.length ?? 0}</dd></div>
-          </dl>
-          {streaks.history.length === 0 ? (
-            <p className="ta-sub">Aún no hay victorias en el torneo.</p>
-          ) : (
-            <div className="ta-table-wrap">
-              <table className="ta-table">
-                <thead>
-                  <tr><th>Racha</th><th>Desde</th><th>Hasta</th><th className="num">KDA</th><th className="num">Perfectas</th></tr>
-                </thead>
-                <tbody>
-                  {[...streaks.history].sort((a, b) => b.length - a.length || a.startTs - b.startTs).slice(0, 6).map((b) => (
-                    <tr key={b.matchIds[0]} className={b === streaks.best ? "ta-best" : undefined}>
-                      <td data-label="Racha">{plural(b.length, "victoria", "victorias")}{b.active ? " · activa" : ""}</td>
-                      <td data-label="Desde">{formatEventDate(new Date(b.startTs))}</td>
-                      <td data-label="Hasta">{formatEventDate(new Date(b.endTs))}</td>
-                      <td data-label="KDA" className="num">{formatKda(b.kda)}</td>
-                      <td data-label="Perfectas" className="num">{b.perfectGames}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <p className="ta-sub">Los remakes no suman ni cortan la racha, salvo que el participante los provoque por AFK. Una derrota la corta, salvo que la partida se haya rendido por un compañero AFK.</p>
-        </section>
       </div>
+
     </div>
   )
 }

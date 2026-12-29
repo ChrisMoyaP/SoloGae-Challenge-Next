@@ -18,7 +18,7 @@
   gap: 0.2rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--bg3);
   min-width: 0;
 }
@@ -31,9 +31,9 @@
 }
 
 .chl-kpi-value {
-  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-family: var(--font-display);
   font-size: 1.45rem;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .chl-note,
@@ -46,9 +46,9 @@
 .chl-warning {
   margin: 0;
   padding: 0.55rem 0.75rem;
-  border: 1px solid rgba(240, 180, 41, 0.4);
-  border-radius: 8px;
-  background: rgba(240, 180, 41, 0.1);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
   color: var(--gold);
   font-size: 0.82rem;
 }
@@ -102,8 +102,9 @@
 
 @media (max-width: 640px) {
   .chl-pool-kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .chl-pool-kpis > :first-child { grid-column: 1 / -1; }
 
 }
 
@@ -111,13 +112,6 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.stats-page-heading {
-  margin: 0.5rem 0 -0.5rem;
-  font-family: var(--font-display), "Rajdhani", sans-serif;
-  font-size: 1.35rem;
-  color: var(--ivory);
 }
 
 /* ── Ciclo 2: categorías definitivas ── */
@@ -139,8 +133,6 @@
   padding: 0;
   display: grid;
   gap: 0.35rem;
-  max-height: 220px;
-  overflow-y: auto;
 }
 
 .chl-pending li {
@@ -150,15 +142,15 @@
   gap: 0.25rem 0.75rem;
 }
 
-.chl-ok { color: var(--teal); font-weight: 700; }
-.chl-no { color: var(--coral, #ff6b6b); font-weight: 700; }
+.chl-ok { color: var(--accent); font-weight: 700; }
+.chl-no { color: var(--loss); font-weight: 700; }
 
 .chl-scroll { max-height: 320px; overflow-y: auto; }
 
 .chl-compact th,
 .chl-compact td { padding: 0.4rem 0.5rem; font-size: 0.8rem; }
 
-.chl-row-highlight td { background: rgba(0, 212, 200, 0.08); }
+.chl-row-highlight td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 
 /* ── Tercer ciclo: tarjetas homogéneas (RF-93), filas sin superposición (RF-90) ── */
 
@@ -207,10 +199,11 @@
 }
 
 .chl-card-title {
+  font-family: var(--font-title);
   margin: 0;
   font-size: 1.02rem;
   line-height: 1.25;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .chl-card-badge {
@@ -219,10 +212,10 @@
 
 .chl-card-amount {
   grid-area: amount;
-  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-family: var(--font-display);
   font-size: 1.3rem;
   line-height: 1;
-  color: var(--teal);
+  color: var(--accent);
   white-space: nowrap;
 }
 
@@ -259,7 +252,7 @@
   min-height: 3.3rem;
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--bg3);
 }
 
@@ -269,12 +262,12 @@
 }
 
 .chl-board li.leader {
-  border-color: rgba(0, 229, 194, 0.45);
-  background: var(--teal-dim);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-dim);
 }
 
 .chl-pos {
-  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   color: var(--text-muted);
   text-align: center;
@@ -288,7 +281,7 @@
   display: block;
   width: 36px;
   height: 36px;
-  border-radius: 7px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--bg2);
   border: 1px solid var(--border);
@@ -321,7 +314,7 @@
 
 /* Nombres largos: se parten en líneas, no se cortan (RF-94). */
 .chl-alias {
-  color: var(--ivory);
+  color: var(--text);
   font-weight: 600;
   line-height: 1.25;
   text-decoration: none;
@@ -330,7 +323,7 @@
 
 .chl-alias:hover,
 .chl-alias:focus-visible {
-  color: var(--teal);
+  color: var(--accent);
 }
 
 .chl-meta {
@@ -348,7 +341,7 @@
   align-items: center;
   padding: 0 0.4rem;
   border-radius: 999px;
-  border: 1px solid rgba(240, 180, 41, 0.4);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
   color: var(--gold);
   font-size: 0.66rem;
   line-height: 1.5;
@@ -356,8 +349,8 @@
 }
 
 .chl-flag-ok {
-  border-color: rgba(0, 229, 194, 0.45);
-  color: var(--teal);
+  border-color: color-mix(in srgb, var(--win) 45%, transparent);
+  color: var(--win);
 }
 
 .chl-value {
@@ -370,9 +363,9 @@
 }
 
 .chl-value strong {
-  font-family: var(--font-display), "Rajdhani", sans-serif;
+  font-family: var(--font-display);
   font-size: 1.05rem;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .chl-value small {
@@ -388,10 +381,10 @@
 .chl-info {
   margin: 0;
   padding: 0.55rem 0.75rem;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 8px;
-  background: rgba(56, 189, 248, 0.08);
-  color: #bfe6fb;
+  border: 1px solid color-mix(in srgb, var(--turquoise) 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--turquoise) 8%, transparent);
+  color: var(--text);
   font-size: 0.8rem;
   line-height: 1.4;
 }
@@ -418,23 +411,31 @@
 
 /* D3 (ciclo 6) — premio reducido o $0 por pozo insuficiente. */
 .chl-amount-reduced {
-  color: #f0b429;
+  color: var(--gold);
 }
 
-/* Página /premios: condiciones, reparto y acumulación. */
-.chl-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.chl-cond-wide { grid-column: 1 / -1; }
-.chl-cond-card { display: flex; flex-direction: column; gap: 0.75rem; }
-.chl-cond-list dl, .chl-cond-item dl { margin: 0; display: grid; gap: 0.55rem; }
-.chl-cond-list dt, .chl-cond-item dt { font-weight: 700; color: var(--ivory); font-size: 0.82rem; }
-.chl-cond-list dd, .chl-cond-item dd { margin: 0.1rem 0 0; color: var(--text-muted); font-size: 0.84rem; line-height: 1.45; }
-.chl-cond-bullets { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; color: var(--text-muted); font-size: 0.86rem; line-height: 1.45; }
-.chl-cond-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
-@media (max-width: 1024px) { .chl-cond-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .chl-cond-grid { grid-template-columns: minmax(0, 1fr); } }
-.chl-cond-item { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.85rem 0.95rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg2); }
-.chl-cond-item .chl-card-desc { margin: 0; }
-.chl-note a { color: var(--teal); }
-@media (max-width: 768px) {
-  .chl-conditions { grid-template-columns: minmax(0, 1fr); }
+/* Página /premios: reglas plegadas. */
+.chl-conditions { display: flex; flex-direction: column; gap: 0.6rem; }
+.chl-fold { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); padding: 0 0.95rem; }
+.chl-fold[open] { padding-bottom: 0.9rem; }
+.chl-fold summary { cursor: pointer; padding: 0.7rem 0; font-weight: 700; color: var(--text); font-size: 0.9rem; }
+.chl-fold dl { margin: 0; display: grid; gap: 0.55rem; }
+.chl-fold dt { font-weight: 700; color: var(--text); font-size: 0.82rem; }
+.chl-fold dd { margin: 0.1rem 0 0; color: var(--text-muted); font-size: 0.84rem; line-height: 1.45; }
+.chl-fold ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; color: var(--text-muted); font-size: 0.86rem; line-height: 1.45; }
+.chl-cond-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem 1.5rem; }
+.chl-cond-grid .chl-card-title { margin-bottom: 0.4rem; }
+.chl-note a { color: var(--accent); }
+
+.chl-provisional { margin-bottom: 0.75rem; }
+.chl-pool .chl-card-badge { margin-left: 0.5rem; }
+
+/* Tabla del pozo en móvil: nombre y premio arriba; cómo se gana y porcentaje debajo. */
+@media (max-width: 640px) {
+  .chl-pool .chl-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .chl-pool .chl-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+  .chl-pool .chl-table td { border: 0; padding: 0.1rem 0.5rem; white-space: normal; }
+  .chl-pool .chl-table td:nth-child(3) { grid-area: 1 / 2; max-width: 11rem; }
+  .chl-pool .chl-table td:nth-child(2) { grid-area: 2 / 1; font-size: 0.78rem; color: var(--text-muted); }
+  .chl-pool .chl-table td:nth-child(4) { grid-area: 2 / 2; font-size: 0.78rem; color: var(--text-muted); }
 }

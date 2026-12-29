@@ -31,6 +31,8 @@ interface MatchRow {
   assists: number
   champion_name: string
   game_duration: number | string | null
+  team_position: string | null
+  team_id: number
   end_context: MatchEndContext | null
 }
 
@@ -70,7 +72,7 @@ export async function GET(req: NextRequest) {
 
         const [matches, snapshots, sync, individual] = await Promise.all([
           sql`
-            SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration, end_context
+            SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration, team_position, team_id, end_context
             FROM match_participants
             WHERE participant_id = ${pid}
               AND game_start_timestamp >= ${startMs}
@@ -129,6 +131,8 @@ export async function GET(req: NextRequest) {
             deaths: m.deaths,
             assists: m.assists,
             championName: m.champion_name,
+            teamPosition: m.team_position,
+            teamId: m.team_id,
             duration: m.game_duration == null ? null : Number(m.game_duration),
           })),
           snapshots: snapshots.map((s): PlayerHistorySnapshot => ({

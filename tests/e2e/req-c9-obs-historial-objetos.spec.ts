@@ -67,29 +67,55 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     await page.route("**/api/player/matches?**", fulfillMatches)
   })
 
-  test("Resumen muestra 5; Ver todas abre Historial y pagina de 10 en 10 sin duplicados", async ({ page, evidence, errorLog }) => {
+  test("Resumen muestra 3; Ver todas abre Historial y pagina de 10 en 10 sin duplicados", async ({ page, evidence, errorLog }) => {
     await page.goto(PROFILE)
-    await expect(page.getByTestId("match-card")).toHaveCount(5)
+    await expect(page.getByTestId("match-card")).toHaveCount(3)
 
     await page.getByTestId("ver-todas-partidas").click()
     await expect(page.getByRole("button", { name: "Historial" })).toHaveClass(/active/)
     const history = page.getByTestId("match-history")
     await expect(history.getByTestId("match-card")).toHaveCount(10)
-    await expect(history.getByTestId("match-history-count")).toHaveText("10 de 31 partidas")
+    await expect(history.getByTestId("match-history-count")).toHaveText("1–10 de 31 partidas")
     await evidence("historial-pagina-1")
 
-    const more = history.getByTestId("match-history-more")
-    for (const loaded of [20, 30, 31]) {
-      await more.click()
-      await expect(history.getByTestId("match-card")).toHaveCount(loaded)
-      await expect(history.getByTestId("match-history-count")).toHaveText(`${loaded} de 31 partidas`)
+    const readIds = () => history.getByTestId("match-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-match-id")))
+    const pages = history.getByTestId("match-history-pages")
+    await expect(pages.getByRole("button", { name: "Anterior" })).toBeDisabled()
+    const ids = await readIds()
+    // Cambiar de página no mueve la pantalla ni el paginador, tampoco en la última (1 partida).
+    const next = pages.getByRole("button", { name: "Siguiente" })
+    await next.scrollIntoViewIfNeeded()
+    const position = async () => ({ scroll: await page.evaluate(() => Math.round(window.scrollY)), y: Math.round((await next.boundingBox())!.y), x: Math.round((await next.boundingBox())!.x) })
+    const before = await position()
+    for (const [range, count] of [["11–20", 10], ["21–30", 10], ["31–31", 1]] as const) {
+      await pages.getByRole("button", { name: "Siguiente" }).click()
+      await expect(history.getByTestId("match-history-count")).toHaveText(`${range} de 31 partidas`)
+      await expect(history.getByTestId("match-card")).toHaveCount(count)
+      ids.push(...(await readIds()))
+      await page.waitForTimeout(400) // margen para un desplazamiento suave
+      const after = await position()
+      expect([after.scroll, after.x], range).toEqual([before.scroll, before.x])
+      expect(Math.abs(after.y - before.y), range).toBeLessThanOrEqual(1) // redondeo de subpíxeles
     }
-    await expect(more).toHaveCount(0)
-
-    const ids = await history.getByTestId("match-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-match-id")))
-    expect(new Set(ids).size).toBe(TOTAL)
-    expect(ids).toEqual(ALL.map((m) => m.matchId)) // de la más reciente a la más antigua
+    await expect(pages.getByRole("button", { name: "Siguiente" })).toBeDisabled()
+    await expect(pages.getByRole("button", { name: "Página 4" })).toHaveAttribute("aria-current", "page")
+    expect(ids).toEqual(ALL.map((m) => m.matchId)) // todas, sin repetir, de la más reciente a la más antigua
+    await pages.getByRole("button", { name: "Página 1", exact: true }).click()
+    await expect(history.getByTestId("match-history-count")).toHaveText("1–10 de 31 partidas")
     await evidence("historial-completo")
+    expect(relevantErrors(errorLog)).toEqual([])
+  })
+
+  test("Ranking muestra 5 y enlaza a la pestaña Historial del perfil", async ({ page, evidence, errorLog }) => {
+    await page.goto("/ranking")
+    await page.locator(".participants-table tbody tr", { hasText: "MockAlfa" }).first().locator("td").nth(1).click()
+    const ranking = page.getByTestId("ranking-match-history")
+    await expect(ranking.getByTestId("match-card")).toHaveCount(5)
+    await evidence("ranking-ultimas-5")
+    await ranking.getByRole("link", { name: "Ver historial completo (31 partidas)" }).click()
+    await expect(page).toHaveURL(/\/player\/MockAlfa~E2E\?tab=historial$/)
+    await expect(page.getByRole("button", { name: "Historial" })).toHaveClass(/active/)
+    await expect(page.getByTestId("match-history").getByTestId("match-card")).toHaveCount(10)
     expect(relevantErrors(errorLog)).toEqual([])
   })
 
@@ -151,7 +177,7 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     await page.goto("/ranking")
     await page.locator(".participants-table tbody tr", { hasText: "MockAlfa" }).first().locator("td").nth(1).click()
     const ranking = page.getByTestId("ranking-match-history")
-    await expect(ranking.getByTestId("match-card")).toHaveCount(10)
+    await expect(ranking.getByTestId("match-card")).toHaveCount(5)
     const nueva = await read(ranking, 0)
     const antigua = await read(ranking, 1)
     expect(nueva).toMatchObject({ dealt: "A campeones 19.500", taken: "Recibido 24.000", bars: 2, cs: "192 CS 6.4 /min" })
@@ -186,13 +212,9 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     await evidence("comparativa-ranking")
 
     await page.goto(PROFILE)
-    await expect(page.getByTestId("match-card")).toHaveCount(5)
+    await expect(page.getByTestId("match-card")).toHaveCount(3)
     expect(await read(page.locator("body"), 0)).toEqual(nueva)
     expect(await read(page.locator("body"), 1)).toEqual(antigua)
-    const remake = page.getByTestId("match-card").nth(REMAKE)
-    await expect(remake).toHaveClass(/remake/)
-    await expect(remake.locator(".mc-id")).toContainText("Remake")
-    await expect(remake).not.toContainText(/Victoria|Derrota/)
     await noOverflow()
     await page.getByTestId("match-card").first().click()
     await expect(page.getByTestId("match-detail")).toContainText("152.000")
@@ -204,6 +226,10 @@ test.describe("REQ-RF-C9-07 historial completo e imágenes de objetos (OBS-05/OB
     await expect(history.getByTestId("match-card")).toHaveCount(10)
     expect(await read(history, 0)).toEqual(nueva)
     expect(await read(history, 1)).toEqual(antigua)
+    const remake = history.getByTestId("match-card").nth(REMAKE)
+    await expect(remake).toHaveClass(/remake/)
+    await expect(remake.locator(".mc-id")).toContainText("Remake")
+    await expect(remake).not.toContainText(/Victoria|Derrota/)
     await noOverflow()
     await evidence("unificado-historial")
     await history.getByTestId("match-card").first().getByRole("button", { name: "Ver detalle de la partida" }).click()

@@ -1,6 +1,6 @@
 .countdown-card {
   width: 100%;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .countdown-label {
@@ -21,17 +21,17 @@
 .count-box {
   background: var(--bg3);
   padding: 0.5rem 0.35rem;
-  border-radius: 8px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   text-align: center;
 }
 
 .count-box .n {
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--ivory);
+  color: var(--text);
   margin: 0;
 }
 

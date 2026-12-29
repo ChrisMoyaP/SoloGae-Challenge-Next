@@ -36,6 +36,10 @@ const NARROW_QUERY = "(max-width: 760px)"
 /** Margen inferior bajo el escenario (px) al calcular el alto disponible. */
 const STAGE_BOTTOM_MARGIN = 12
 
+/** Modo limpio: preferencia guardada en este navegador e inactividad (ms) tras la que se ocultan las barras. */
+export const CLEAN_MODE_KEY = "sologae-multistream-modo-limpio"
+export const BARS_IDLE_MS = 3000
+
 /** Control de audio por reproductor (YouTube y simulación: postMessage; Twitch: API JavaScript oficial). */
 interface AudioControl {
   setMuted(muted: boolean): void
@@ -80,6 +84,10 @@ export default function Multistream({ initialPrimary }: { initialPrimary: string
   const [twitchReady, setTwitchReady] = useState<Record<string, boolean>>({})
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [limitHit, setLimitHit] = useState(false)
+  const [clean, setClean] = useState(false)
+  /** Barras visibles en modo limpio: todas, la de un reproductor o ninguna. */
+  const [shownBars, setShownBars] = useState<"all" | { key: string } | null>("all")
+  const barsTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   /** `src` fijado al montar cada reproductor: las actualizaciones de datos no lo recargan. */
   const srcByKey = useRef(new Map<string, string>())
 
@@ -104,6 +112,34 @@ export default function Multistream({ initialPrimary }: { initialPrimary: string
       document.removeEventListener("fullscreenchange", onFs)
     }
   }, [])
+
+  const revealBars = useCallback((target: "all" | { key: string }) => {
+    setShownBars(target)
+    clearTimeout(barsTimer.current)
+    barsTimer.current = setTimeout(() => setShownBars(null), BARS_IDLE_MS)
+  }, [])
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(CLEAN_MODE_KEY) !== "1") return
+      setClean(true)
+      revealBars("all")
+    } catch {
+      // Almacenamiento bloqueado: el modo limpio funciona sin recordarse.
+    }
+  }, [revealBars])
+
+  // Modo limpio: al entrar, las barras se ven unos segundos; cualquier tecla las recupera. Los eventos
+  // dentro de los iframes no llegan a la página: el cursor se detecta en `.ms-bar-zone`.
+  useEffect(() => {
+    if (!clean) return
+    const onKey = () => revealBars("all")
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      clearTimeout(barsTimer.current)
+    }
+  }, [clean, revealBars])
 
   // Selección inicial (principal = el que se veía en Inicio) y sincronización con los directos.
   useEffect(() => {
@@ -237,6 +273,18 @@ export default function Multistream({ initialPrimary }: { initialPrimary: string
     else router.push("/")
   }
 
+  const toggleClean = () => {
+    const next = !clean
+    clearTimeout(barsTimer.current)
+    setClean(next)
+    setShownBars(next ? null : "all")
+    try {
+      window.localStorage.setItem(CLEAN_MODE_KEY, next ? "1" : "0")
+    } catch {
+      // Sin almacenamiento, la preferencia dura hasta salir de la página.
+    }
+  }
+
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void rootRef.current?.requestFullscreen?.()
@@ -319,6 +367,18 @@ export default function Multistream({ initialPrimary }: { initialPrimary: string
           )}
         </div>
 
+        {/* Texto fijo: si cambiara de ancho, la barra superior podría saltar de línea y redimensionar los reproductores. */}
+        <button
+          type="button"
+          className="ms-btn"
+          onClick={toggleClean}
+          aria-pressed={clean}
+          title={clean ? "Mostrar siempre las barras de los reproductores" : "Ocultar las barras de los reproductores"}
+          data-testid="ms-clean"
+        >
+          Modo limpio
+        </button>
+
         {canFullscreen && (
           <button type="button" className="ms-btn" onClick={toggleFullscreen} aria-pressed={fullscreen} data-testid="ms-fullscreen">
             {fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
@@ -373,6 +433,7 @@ export default function Multistream({ initialPrimary }: { initialPrimary: string
             const isMock = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_SOLOGAE_MOCK === "1"
             const useTwitchApi = s.platform === "twitch" && Boolean(src) && !isMock
             const canAudio = s.platform === "youtube" || isMock || Boolean(twitchReady[key])
+            const barShown = !clean || shownBars === "all" || shownBars?.key === key
             const title = `Transmisión de ${s.alias} en ${PLATFORM_LABEL[s.platform]}`
             return (
               <div
@@ -405,7 +466,21 @@ export default function Multistream({ initialPrimary }: { initialPrimary: string
                       <a href={s.channelUrl} target="_blank" rel="noopener noreferrer" className="sg-btn-ghost">Abrir en {PLATFORM_LABEL[s.platform]} ↗</a>
                     </div>
                   )}
-                  <div className="ms-tile-bar">
+                  {clean && (
+                    <div
+                      className="ms-bar-zone"
+                      aria-hidden="true"
+                      onPointerMove={(e) => e.pointerType !== "touch" && revealBars({ key })}
+                      // Táctil: en `click` (último evento del toque) para no pulsar un botón recién aparecido.
+                      onClick={() => revealBars({ key })}
+                    />
+                  )}
+                  <div
+                    className="ms-tile-bar"
+                    data-shown={barShown}
+                    onPointerMove={clean ? () => revealBars({ key }) : undefined}
+                    onPointerDown={clean ? () => revealBars({ key }) : undefined}
+                  >
                     <PlatformIcon platform={s.platform} size={14} />
                     <span className="ms-tile-name">{s.alias}</span>
                     {s.viewers !== null && <span className="ms-tile-viewers">{formatViewers(s.viewers)}</span>}

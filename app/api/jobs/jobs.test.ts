@@ -10,6 +10,10 @@ vi.mock("@/lib/db", () => ({ default: vi.fn(() => Promise.reject(new Error("no d
 const runIngestionMock = vi.fn()
 vi.mock("@/lib/ingest/runIngestion", () => ({ runIngestion: (...args: unknown[]) => runIngestionMock(...args) }))
 
+// Presupuesto compartido de Riot (ciclo 9): concedido salvo que la prueba indique otra cosa.
+const reserveMock = vi.fn()
+vi.mock("@/lib/ingest/riotBudget", () => ({ createRiotBudgetReserver: () => reserveMock }))
+
 const { setOpsRepositoryForTests } = await import("@/lib/ops/service")
 const { makeMemoryOps, participant } = await import("@/lib/ops/testUtils")
 
@@ -41,6 +45,7 @@ beforeEach(() => {
   ops = makeMemoryOps({ now: Date.now(), participants: [] })
   setOpsRepositoryForTests(ops.repo)
   runIngestionMock.mockReset().mockResolvedValue(report())
+  reserveMock.mockReset().mockResolvedValue("granted")
   vi.stubGlobal("fetch", vi.fn(() => { throw new Error("no debe llamar a la red") }))
   vi.spyOn(console, "warn").mockImplementation(() => {})
   vi.spyOn(console, "error").mockImplementation(() => {})
@@ -151,6 +156,14 @@ describe("REQ-RF-C7-03 POST /api/jobs/snapshot", () => {
     const second = await (await POST(req("/api/jobs/snapshot", "POST", SCHEDULER))).json()
     expect(second.report.captures).toEqual({ inserted: 0, duplicates: 1 })
     expect(ops.state.captures.size).toBe(1)
+  })
+
+  it("sin presupuesto compartido de Riot → incomplete, sin consultar Riot ni guardar", async () => {
+    ops.ctl.participants = [participant("p1")]
+    reserveMock.mockResolvedValue("blocked")
+    const { POST } = await import("./snapshot/route")
+    expect(await (await POST(req("/api/jobs/snapshot", "POST", SCHEDULER))).json()).toMatchObject({ status: "incomplete", report: { saved: 0 } })
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it("fin del torneo → skipped", async () => {

@@ -62,6 +62,7 @@ test.describe("REQ-RF-101 modo DEMO", () => {
     await shot(page, "03-desafios")
     await openOffline(page, "/player/Flyypy~6969")
     await expect(page.getByText("Flyypy Peladito").first()).toBeVisible()
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
     await expect(page.getByTestId("performance-history")).toBeVisible()
     await expect(page.getByTestId("sync-status")).toBeVisible()
     await shot(page, "04-perfil-flyypy")

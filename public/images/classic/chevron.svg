@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="68" viewBox="0 0 40 68">
+  <!-- Galón de bronce de los extremos de la barra. -->
+  <defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e3bd7a"/><stop offset=".5" stop-color="#8c6527"/><stop offset="1" stop-color="#d9b06a"/></linearGradient></defs>
+  <path d="M2 0H12L32 34L12 68H2L22 34z" fill="url(#h)" stroke="#1c1207" stroke-width="1.5"/><path d="M16 0h5l18 34-18 34h-5l18-34z" fill="#2b4152" stroke="#0b141c"/>
+</svg>

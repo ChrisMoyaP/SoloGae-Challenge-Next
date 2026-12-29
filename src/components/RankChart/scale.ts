@@ -8,7 +8,7 @@ export const APEX_VALUE = 2900
 
 /** Etiqueta del inicio de una división (valor múltiplo de 100). */
 export function divisionLabel(value: number): string {
-  if (value >= APEX_VALUE) return "Master+"
+  if (value >= APEX_VALUE) return "Maestro+"
   if (value < 100) return "Hierro IV"
   const steps = Math.floor((value - 100) / 100)
   const tier = TIER_SHORT[Math.floor(steps / 4)] ?? "Dia"
@@ -28,6 +28,25 @@ export function rankAxis(values: readonly number[]): { domain: [number, number];
   const ticks: number[] = []
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v)
   return { domain: [lo, hi], ticks }
+}
+
+/** Maestro, Gran Maestro y Challenger comparten escala de LP; se marcan en su mínimo (200 y 500 LP: el corte real varía cada día). */
+const APEX_TICKS = [
+  { value: APEX_VALUE, label: "Maestro" },
+  { value: APEX_VALUE + 200, label: "Gran Maestro" },
+  { value: APEX_VALUE + 500, label: "Challenger" },
+]
+
+/** Escala completa: una marca por división, de Hierro IV a Challenger; solo crece si alguien supera el tope. */
+export function fullRankAxis(values: readonly number[]): { domain: [number, number]; ticks: number[] } {
+  const top = values.reduce((max, v) => Math.max(max, Math.ceil(v / 100) * 100), APEX_VALUE + 600)
+  const divisions = Array.from({ length: 28 }, (_, i) => (i + 1) * 100)
+  return { domain: [100, top], ticks: [...divisions, ...APEX_TICKS.map((t) => t.value)] }
+}
+
+export function fullRankLabel(value: number): string {
+  if (value < 100) return UNRANKED_LABEL
+  return APEX_TICKS.find((t) => t.value === value)?.label ?? divisionLabel(value)
 }
 
 /**
@@ -50,7 +69,7 @@ export const UNRANKED_LABEL = "Sin clasificar"
  */
 export function unrankedBand(domain: readonly [number, number], count: number): { bottom: number; middle: number; values: number[] } {
   const [lo, hi] = domain
-  const height = (hi - lo) * 0.2
+  const height = (hi - lo) * 0.06
   return {
     bottom: lo - height,
     middle: lo - height / 2,

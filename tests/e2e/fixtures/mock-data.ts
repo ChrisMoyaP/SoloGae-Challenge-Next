@@ -166,7 +166,7 @@ export const playerHistory: PlayerHistoryResponse = {
   event: { start: "2026-11-23T03:00:00.000Z", end: "2026-12-01T03:00:00.000Z" },
   lastSyncMs: Date.parse("2026-11-29T23:00:00-03:00"),
   matches: [...historyMatches].reverse().map(([iso, win], i) => ({
-    matchId: `LA2_9${i}`, ts: Date.parse(iso), win, kills: 6 + (i % 3), deaths: 3, assists: 8, championName: "Ahri",
+    matchId: `LA2_9${i}`, ts: Date.parse(iso), win, kills: 6 + (i % 3), deaths: 3, assists: 8, championName: i < 7 ? "Ahri" : "Zed", teamPosition: i < 7 ? "MIDDLE" : "TOP",
   })),
   // Solo el snapshot del primer día (escenario del problema reportado).
   snapshots: [{ date: "2026-11-25", tier: "DIAMOND", rank: "II", lp: 20, rankValue: 2520 }],
@@ -190,7 +190,7 @@ export const rf63History: PlayerHistoryResponse = {
   lastSyncMs: Date.parse("2026-11-28T13:00:00-03:00"),
   // Llegan desordenadas, como tras una recuperación retroactiva.
   matches: rf63Raw.map(([iso, win, kills, deaths, assists, duration], i) => ({
-    matchId: `LA2_63${String(i).padStart(2, "0")}`, ts: Date.parse(iso), win, kills, deaths, assists, championName: i % 4 === 0 ? "Zed" : "Ahri", duration,
+    matchId: `LA2_63${String(i).padStart(2, "0")}`, ts: Date.parse(iso), win, kills, deaths, assists, championName: i % 4 === 0 ? "Zed" : "Ahri", duration, teamId: i % 2 ? 200 : 100,
   })).reverse(),
   snapshots: [{ date: "2026-11-24", tier: "DIAMOND", rank: "II", lp: 20, rankValue: 2520 }],
 }
@@ -257,6 +257,21 @@ export const DEFAULT_API_MOCKS: Record<string, unknown> = {
   "/api/challenges": challenges,
   "/api/player/history": playerHistory,
   "/api/player": playerProfile,
+  "/api/player/records": [
+    { id: "kills", value: 19, championName: "Zed", ts: Date.parse("2026-11-26T15:00:00-03:00"), position: 1, players: 5 },
+    { id: "assists", value: 25, championName: "Ahri", ts: Date.parse("2026-11-28T19:00:00-03:00"), position: 2, players: 5 },
+    { id: "damage", value: 65351, championName: "Ahri", ts: Date.parse("2026-11-29T09:00:00-03:00"), position: 3, players: 5 },
+    { id: "cs_per_min", value: 9.85, championName: "Ahri", ts: Date.parse("2026-11-25T10:00:00-03:00"), position: 1, players: 4 },
+    { id: "duration", value: 3301, championName: "Zed", ts: Date.parse("2026-11-29T21:20:00-03:00"), position: 1, players: 5 },
+  ],
+  "/api/player/champions": [
+    { championName: "Ahri", csPerMinute: 7.4, goldPerMinute: 412.6, pentaKills: 2, pentaKillsPartial: true, position: 2, players: 3 },
+    { championName: "Zed", csPerMinute: 6.8, goldPerMinute: null, pentaKills: null, pentaKillsPartial: true, position: 1, players: 1 },
+  ],
+  "/api/participants/detail": {
+    matches: [],
+    stats: { games: 20, wins: 11, losses: 9, avgKills: 7, avgDeaths: 4, avgAssists: 8, avgKda: 3.75, avgKillParticipation: 0.55, avgDamagePerMinute: 640, avgCsPerMinute: 7.2 },
+  },
   "/api/player/matches": { matches: [], total: 0, offset: 0, limit: 10, hasMore: false },
   "/api/tournament-stats": tournamentStats,
   // RF-104: por defecto el formulario de contacto está deshabilitado (sin configuración), como en producción.

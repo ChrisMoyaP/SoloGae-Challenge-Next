@@ -75,6 +75,8 @@ describe("rutas reales sobre la simulación", () => {
       ["riot/live-games", async () => (await import("../../../app/api/riot/live-games/route")).GET()],
       ["player/history", async () => (await import("../../../app/api/player/history/route")).GET(new NextRequest("http://x/api/player/history?gameName=AuroraBoreal&tagLine=SIM"))],
       ["participants/detail", async () => (await import("../../../app/api/participants/detail/route")).GET(new NextRequest("http://x/api/participants/detail?gameName=AuroraBoreal&tagLine=SIM"))],
+      ["player/champions", async () => (await import("../../../app/api/player/champions/route")).GET(new NextRequest("http://x/api/player/champions?gameName=AuroraBoreal&tagLine=SIM"))],
+      ["player/records", async () => (await import("../../../app/api/player/records/route")).GET(new NextRequest("http://x/api/player/records?gameName=AuroraBoreal&tagLine=SIM"))],
       ["player", async () => (await import("../../../app/api/player/route")).GET(new NextRequest("http://x/api/player?gameName=AuroraBoreal&tagLine=SIM"))],
     ]
     for (const [name, run] of routes) {

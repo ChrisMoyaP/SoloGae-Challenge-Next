@@ -216,6 +216,68 @@ function lpDelta(matchKey: string, win: boolean) {
   return win ? 16 + (h % 9) : -(14 + (h % 9))
 }
 
+// Misma escala que calcRankValue (src/utils): este script no puede importar código del proyecto.
+const APEX_VALUE = 2900
+const RANK_FLOOR = 1400 // Oro III, 0 LP
+const RANK_CEILING = APEX_VALUE + 300 // Maestro, 300 LP
+
+function rankToValue({ tier, rank, lp }: MockRank) {
+  const t = TIERS.indexOf(tier)
+  return t < 0 || t > TIERS.indexOf("DIAMOND") ? APEX_VALUE + lp : t * 400 + (DIVS.indexOf(rank) + 1) * 100 + lp
+}
+
+function valueToRank(value: number): MockRank {
+  if (value >= APEX_VALUE) return { tier: "MASTER", rank: "I", lp: value - APEX_VALUE }
+  const steps = Math.floor(value / 100) - 1
+  return { tier: TIERS[Math.floor(steps / 4)], rank: DIVS[steps % 4], lp: value % 100 }
+}
+
+/**
+ * Lleva todos los rangos al tramo Oro III – Maestro 300 LP conservando el orden entre jugadores.
+ * Los extremos se toman de lo visible en la fecha simulada por defecto; lo posterior se limita al tramo.
+ */
+function compressRanks(participants: MockParticipant[], matches: MockMatchRow[], snapshots: MockSnapshot[], untilIso: string) {
+  const visible = snapshots.filter((s) => s.takenAt <= untilIso).map(rankToValue)
+  const lo = Math.min(...visible)
+  const hi = Math.max(...visible)
+  const compress = (rank: MockRank) => {
+    const value = RANK_FLOOR + Math.round(((rankToValue(rank) - lo) / (hi - lo)) * (RANK_CEILING - RANK_FLOOR))
+    return valueToRank(Math.min(RANK_CEILING, Math.max(RANK_FLOOR, value)))
+  }
+  for (const p of participants) if (p.startRank) p.startRank = compress(p.startRank)
+  for (const m of matches) if (m.rankAfter) m.rankAfter = compress(m.rankAfter)
+  for (const s of snapshots) Object.assign(s, compress(s))
+}
+
+/**
+ * Nueva temporada: todos parten en Hierro IV 0 LP y suben, partida a partida (más rápido al principio),
+ * hasta el rango que ya tenían en `untilIso`. Desde ahí la serie no cambia.
+ */
+function startFromIron(participants: MockParticipant[], matches: MockMatchRow[], snapshots: MockSnapshot[], untilIso: string) {
+  const IRON_IV = 100
+  const until = Date.parse(untilIso)
+  const endOf = (m: MockMatchRow) => m.gameStartTimestamp + m.gameDuration * 1000
+  for (const p of participants) {
+    if (!p.startRank) continue
+    const offset = rankToValue(p.startRank) - IRON_IV
+    p.startRank = valueToRank(IRON_IV)
+    const rows = matches.filter((m) => m.participantId === p.id && m.rankAfter).sort((a, b) => endOf(a) - endOf(b))
+    const counts = (m: MockMatchRow) => m.gameDuration >= 300 && !m.onlyIn
+    const total = rows.filter((m) => counts(m) && endOf(m) <= until).length
+    let played = 0
+    for (const m of rows) {
+      if (counts(m)) played++
+      const pending = Math.max(0, 1 - played / total) ** 2
+      m.rankAfter = valueToRank(Math.max(IRON_IV, Math.round(rankToValue(m.rankAfter!) - offset * pending)))
+    }
+    for (const s of snapshots) {
+      if (s.participantId !== p.id) continue
+      const last = rows.filter((m) => endOf(m) <= Date.parse(s.takenAt)).at(-1)
+      Object.assign(s, last?.rankAfter ?? p.startRank)
+    }
+  }
+}
+
 // ─────────────────────────────── Generación ───────────────────────────────
 
 interface Draft {
@@ -633,6 +695,8 @@ export function generateDataset(config: Partial<GeneratorConfig> = {}): MockData
     defaultSimulatedNow: new Date(dayStartMs(cfg, Math.min(19, cfg.days - 1)) + (21 * 60 + 30) * MIN_MS).toISOString(),
     seed: cfg.seed,
   }
+  compressRanks(participants, matches, snapshots, event.defaultSimulatedNow)
+  startFromIron(participants, matches, snapshots, event.defaultSimulatedNow)
   return { event, participants, matches, snapshots, streams, sanctions, draws }
 }
 

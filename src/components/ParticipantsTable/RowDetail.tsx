@@ -1,17 +1,21 @@
 "use client"
 
 import { formatKda } from "@/utils/kda"
-import { useEffect, useMemo, useState } from "react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 import type { PlayerDetail } from "@/types/MatchSummary"
 import MatchCard from "@/components/MatchCard"
-import { mergeMatchPages } from "@/components/PlayerProfile/matchPages"
 import { usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
 import { useRuneIcons } from "@/hooks/useRuneIcons"
+import { buildPlayerUrl } from "@/utils/playerUrl"
 
 interface Props {
   gameName: string
   tagLine: string
 }
+
+/** El ranking solo adelanta las últimas; el resto está en el perfil. */
+const RANKING_MATCHES = 5
 
 type Tab = "historial" | "stats"
 
@@ -21,9 +25,10 @@ export default function RowDetail({ gameName, tagLine }: Props) {
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState<string | null>(null)
   const getRuneIcon = useRuneIcons()
-  // Misma consulta (y caché) que la pestaña Historial del perfil.
-  const history = usePlayerMatchesQuery(gameName, tagLine, true)
-  const { matches, total } = useMemo(() => mergeMatchPages(history.data?.pages), [history.data?.pages])
+  // Misma consulta (y caché) que la primera página de la pestaña Historial del perfil.
+  const history = usePlayerMatchesQuery(gameName, tagLine)
+  const matches = history.data?.matches.slice(0, RANKING_MATCHES) ?? []
+  const total = history.data?.total ?? 0
 
   // Los promedios solo se piden al abrir su pestaña.
   useEffect(() => {
@@ -80,13 +85,10 @@ export default function RowDetail({ gameName, tagLine }: Props) {
                 />
               ))}
             </div>
-            {history.isFetchNextPageError && (
-              <p className="row-detail-empty">No se pudieron cargar más partidas. Intenta nuevamente.</p>
-            )}
-            {history.hasNextPage && (
-              <button type="button" className="sg-btn-ghost row-detail-more" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
-                {history.isFetchingNextPage ? "Cargando…" : `Cargar más partidas (${matches.length} de ${total})`}
-              </button>
+            {total > RANKING_MATCHES && (
+              <Link href={`${buildPlayerUrl(gameName, tagLine)}?tab=historial`} className="sg-btn-ghost row-detail-more">
+                Ver historial completo ({total} partidas) →
+              </Link>
             )}
           </div>
         ))}

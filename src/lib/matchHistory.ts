@@ -166,6 +166,21 @@ export async function loadMatches(participantId: string, cfg: EventConfig, offse
   return rows.map(toMatchSummary)
 }
 
+/** Campeones más jugados en todo el torneo (sin remakes, mismo umbral que el resto de las estadísticas). */
+export async function loadTopChampions(participantId: string, cfg: EventConfig, limit: number): Promise<{ name: string; games: number; wins: number }[]> {
+  return (await sql`
+    SELECT champion_name AS name, COUNT(*)::int AS games, SUM(CASE WHEN win THEN 1 ELSE 0 END)::int AS wins
+    FROM match_participants
+    WHERE participant_id = ${participantId}
+      AND game_start_timestamp >= ${cfg.start.getTime()}
+      AND game_start_timestamp < ${cfg.end.getTime()}
+      AND (game_duration IS NULL OR game_duration >= 300)
+    GROUP BY champion_name
+    ORDER BY games DESC, wins DESC, name
+    LIMIT ${limit}
+  `) as { name: string; games: number; wins: number }[]
+}
+
 export async function loadMatchesPage(participantId: string, cfg: EventConfig, offset: number, limit: number): Promise<PlayerMatchesPage> {
   const [matches, totals] = await Promise.all([
     loadMatches(participantId, cfg, offset, limit),

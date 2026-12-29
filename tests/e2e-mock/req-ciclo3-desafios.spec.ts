@@ -61,7 +61,7 @@ test.describe("REQ-RF-90…96 tarjetas de premios", () => {
       await info.tap()
       await expect(tip).toBeVisible()
       await expect(tip).toContainText("Segunda mejor racha")
-      await page.locator(".stats-page-heading, h1").first().tap()
+      await page.locator("h1").first().tap()
       await expect(tip).toHaveCount(0)
     } else {
       await info.hover()
@@ -91,8 +91,8 @@ test.describe("REQ-RF-90…96 tarjetas de premios", () => {
 
     await sim.scenario("middle")
     await open(page, "/stats")
-    await expect(result).toHaveAttribute("data-outcome", "provisional")
-    await expect(result).toContainText("Candidato provisional")
+    await expect(card).toHaveAttribute("data-outcome", "provisional")
+    await expect(card.locator(".chl-board li.leader")).toHaveCount(1)
     await expect(card.locator(".chl-board li").first()).toBeVisible()
 
     await sim.scenario("finished")
@@ -117,10 +117,10 @@ test.describe("REQ-RF-92 participantes no elegibles", () => {
     await open(page, "/stats")
     const champion = page.locator('[data-category="champion"]')
     await expect(champion.locator(".chl-board li").first()).toBeVisible()
-    await expect(champion.locator(".chl-board")).not.toContainText("Descalificado")
+    await expect(champion.locator(".chl-card-body")).not.toContainText("Descalificado")
     await expect(champion.getByTestId("champion-excluded")).toBeVisible()
     for (const id of ["runner_up", "specialist", "kda", "streak", "constant"]) {
-      await expect(page.locator(`[data-category="${id}"] .chl-board`)).not.toContainText("Descalificado")
+      await expect(page.locator(`[data-category="${id}"] .chl-card-body`)).not.toContainText("Descalificado")
     }
 
     // RF-05 (ciclo 10): Inicio ya no tiene «Jugadores destacados».

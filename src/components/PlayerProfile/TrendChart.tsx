@@ -53,9 +53,9 @@ function TrendTooltip({ active, payload, label, intraday }: { active?: boolean; 
   if (!active || !payload?.length || !label) return null
   const p = payload[0].payload
   return (
-    <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 8, padding: "0.5rem 0.75rem", fontSize: 12, color: "var(--ivory)" }}>
+    <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "0.5rem 0.75rem", fontSize: 12, color: "var(--text)" }}>
       <div style={{ color: "var(--text-muted)", marginBottom: "0.2rem" }}>{intraday ? formatEventShortDateTime(Date.parse(label)) : formatDay(label)}</div>
-      <div style={{ fontWeight: 600, color: "#00E5C2" }}>{p.meta}</div>
+      <div style={{ fontWeight: 600, color: "var(--accent)" }}>{p.meta}</div>
       {p.capturedAt && <div style={{ color: "var(--text-muted)" }}>dato de las {formatEventTime(Date.parse(p.capturedAt))}</div>}
     </div>
   )
@@ -126,15 +126,15 @@ export default function TrendChart({ alias, daily }: Props) {
             <AreaChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="sgTealGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#00E5C2" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="var(--bronze)" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 dataKey="x"
                 tickFormatter={(v: string) => (intraday ? formatEventTime(Date.parse(v)) : formatDay(v))}
-                tick={{ fill: "#8B95A5", fontSize: 11 }}
+                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
                 minTickGap={intraday ? 24 : 5}
@@ -144,21 +144,21 @@ export default function TrendChart({ alias, daily }: Props) {
                 ticks={axis.ticks}
                 allowDataOverflow
                 tickFormatter={divisionLabel}
-                tick={{ fill: "#8B95A5", fontSize: 11 }}
+                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
-                width={58}
+                width={68}
               />
               <Tooltip content={<TrendTooltip intraday={intraday} />} />
               <Area
                 type={intraday ? "linear" : "monotone"}
                 dataKey="value"
                 name="Rango"
-                stroke="#00E5C2"
+                stroke="var(--accent)"
                 strokeWidth={2.5}
                 fill="url(#sgTealGrad)"
                 baseValue={axis.domain[0]}
-                dot={{ r: intraday ? 2 : 3, fill: "#00E5C2" }}
+                dot={{ r: intraday ? 2 : 3, fill: "var(--accent)" }}
                 isAnimationActive={!intraday}
               />
             </AreaChart>

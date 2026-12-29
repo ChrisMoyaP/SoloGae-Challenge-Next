@@ -44,7 +44,7 @@ function WinrateDonut({ pct }: { pct: number }) {
         cy="29"
         r={radius}
         fill="none"
-        stroke="var(--teal)"
+        stroke="var(--accent)"
         strokeWidth="5"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
@@ -127,7 +127,7 @@ function RankingContent() {
             </div>
             <div className="sg-kpi-sub">SoloQ dentro del torneo</div>
           </div>
-          <span style={{ fontSize: "1.5rem", color: "var(--teal)" }}>📊</span>
+          <span style={{ fontSize: "1.5rem", color: "var(--accent)" }}>📊</span>
         </div>
 
         <div className="sg-kpi-card">
@@ -138,7 +138,7 @@ function RankingContent() {
             </div>
             <div className="sg-kpi-sub">Suma de todos los participantes</div>
           </div>
-          <span style={{ fontSize: "1.5rem", color: "var(--teal)" }}>📈</span>
+          <span style={{ fontSize: "1.5rem", color: "var(--accent)" }}>📈</span>
         </div>
 
         <div className="sg-kpi-card">
@@ -162,7 +162,7 @@ function RankingContent() {
 
       {/* ── Gráfico de Progreso y Predicción ── */}
       <section className="bottom-panels">
-        <div>
+        <div className="sg-rank-chart-col">
           <RankChart players={snapshots} unranked={unranked} />
           {snapshotsQuery.isError && (
             <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", textAlign: "center" }}>

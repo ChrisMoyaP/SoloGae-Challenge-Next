@@ -7,7 +7,7 @@ describe("datos del gráfico de rango", () => {
       { alias: "Diego", snapshots: [{ date: "2026-12-21", tier: "EMERALD", rank: "I", lp: 12, rankValue: 2412 }, { date: "2026-12-20", tier: "EMERALD", rank: "I", lp: 12, rankValue: 2412 }] },
     ])
     expect(data.map((d) => d.x)).toEqual(["2026-12-20", "2026-12-21"])
-    expect(data[0].Diego_meta).toBe("EMERALD I 12LP")
+    expect(data[0].Diego_meta).toBe("Esmeralda I · 12 LP")
   })
 
   it("sin clasificar: agrega la serie con su etiqueta y no altera a los demás", () => {

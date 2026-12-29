@@ -1,9 +1,9 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
+import { useRef, useState } from "react"
+import { PLAYER_MATCHES_PAGE_SIZE, usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
 import MatchCard from "@/components/MatchCard"
-import { mergeMatchPages } from "./matchPages"
+import { Pager } from "@/components/Pager"
 
 interface Props {
   gameName: string
@@ -13,22 +13,36 @@ interface Props {
 
 /**
  * OBS-07 — Pestaña Historial: todas las partidas del torneo guardadas en Neon, de 10 en 10.
- * "Cargar más partidas" pide la página siguiente; se oculta cuando no quedan resultados.
+ * El paginador reemplaza la página visible; se oculta si todo cabe en una.
  */
 export default function MatchHistory({ gameName, tagLine, getRuneIcon }: Props) {
-  const query = usePlayerMatchesQuery(gameName, tagLine, true)
-  const { matches, total } = useMemo(() => mergeMatchPages(query.data?.pages), [query.data?.pages])
+  const [page, setPage] = useState(1)
+  const query = usePlayerMatchesQuery(gameName, tagLine, page)
+  const matches = query.data?.matches ?? []
+  const total = query.data?.total ?? 0
+  const offset = query.data?.offset ?? 0
+  const totalPages = Math.ceil(total / PLAYER_MATCHES_PAGE_SIZE)
   const [expanded, setExpanded] = useState<string | null>(null)
 
+  // Conserva el alto de la lista: una última página más corta no debe mover la pantalla ni el paginador.
+  const listRef = useRef<HTMLDivElement>(null)
+  const [minHeight, setMinHeight] = useState<number>()
+
+  function goTo(next: number) {
+    if (!expanded) setMinHeight(listRef.current?.getBoundingClientRect().height)
+    setPage(next)
+    setExpanded(null)
+  }
+
   return (
-    <section className="sg-card" style={{ marginBottom: "1.25rem" }} data-testid="match-history">
+    <section className="sg-card sg-parchment" style={{ marginBottom: "1.25rem" }} data-testid="match-history">
       <div className="sg-section-header">
         <h2 className="sg-prof-card-title" style={{ margin: 0 }}>
           Historial de partidas
         </h2>
         {query.isSuccess && total > 0 && (
           <span className="sg-badge" data-testid="match-history-count" aria-live="polite">
-            {matches.length} de {total} partidas
+            {offset + 1}–{offset + matches.length} de {total} partidas
           </span>
         )}
       </div>
@@ -36,12 +50,15 @@ export default function MatchHistory({ gameName, tagLine, getRuneIcon }: Props) 
       {query.isLoading ? (
         <p className="empty-state">Cargando historial…</p>
       ) : query.isError && matches.length === 0 ? (
-        <p className="empty-state">No se pudo cargar el historial. Intenta nuevamente más tarde.</p>
+        <div className="empty-state">
+          <p>No se pudieron cargar las partidas.</p>
+          <button type="button" className="sg-btn sg-btn-secondary" onClick={() => void query.refetch()}>Reintentar</button>
+        </div>
       ) : matches.length === 0 ? (
         <p className="empty-state">Este jugador aún no tiene partidas registradas en el torneo.</p>
       ) : (
         <>
-          <div className="match-list">
+          <div ref={listRef} className="match-list" aria-busy={query.isPlaceholderData} style={{ minHeight, opacity: query.isPlaceholderData ? 0.55 : 1 }}>
             {matches.map((m) => (
               <MatchCard
                 key={m.matchId}
@@ -52,22 +69,7 @@ export default function MatchHistory({ gameName, tagLine, getRuneIcon }: Props) 
               />
             ))}
           </div>
-          {query.isFetchNextPageError && (
-            <p className="empty-state">No se pudieron cargar más partidas. Intenta nuevamente.</p>
-          )}
-          {query.hasNextPage && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: "1rem" }}>
-              <button
-                type="button"
-                className="sg-btn-ghost"
-                data-testid="match-history-more"
-                disabled={query.isFetchingNextPage}
-                onClick={() => void query.fetchNextPage()}
-              >
-                {query.isFetchingNextPage ? "Cargando…" : "Cargar más partidas"}
-              </button>
-            </div>
-          )}
+          <Pager page={page} totalPages={totalPages} onChange={goTo} label="Páginas del historial" testId="match-history-pages" />
         </>
       )}
     </section>

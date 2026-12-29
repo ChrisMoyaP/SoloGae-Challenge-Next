@@ -5,11 +5,11 @@ import { withServerCache } from "@/lib/serverCache"
 import { eventCacheKey, getEventConfig } from "@/constants/events"
 import { resolvePlatform } from "@/constants/regions"
 import { getStoredSoloQ } from "@/lib/liveStatus"
-import { findParticipantId, loadMatches } from "@/lib/matchHistory"
-import { isRemake } from "@/lib/matchRules"
+import { findParticipantId, loadMatches, loadTopChampions } from "@/lib/matchHistory"
 
 /** Partidas de la sección "Últimas partidas" del Resumen. */
 const RECENT_MATCHES = 5
+const TOP_CHAMPIONS = 5
 
 export async function GET(req: NextRequest) {
   const limited = enforceRateLimit(req, { bucketId: "api:player", limit: 30, windowMs: 60_000 })
@@ -36,20 +36,10 @@ export async function GET(req: NextRequest) {
       findParticipantId(gameName, tagLine),
       getStoredSoloQ(gameName, tagLine, dbRow.puuid),
     ])
-    const matches = participantId ? await loadMatches(participantId, cfg, 0, RECENT_MATCHES) : []
+    const [matches, topChamps] = participantId
+      ? await Promise.all([loadMatches(participantId, cfg, 0, RECENT_MATCHES), loadTopChampions(participantId, cfg, TOP_CHAMPIONS)])
+      : [[], []]
     const soloQ = stored.soloQ
-
-    const champMap: Record<string, { wins: number; games: number }> = {}
-    for (const m of matches) {
-      if (isRemake(m.duration)) continue
-      if (!champMap[m.championName]) champMap[m.championName] = { wins: 0, games: 0 }
-      champMap[m.championName].games++
-      if (m.win) champMap[m.championName].wins++
-    }
-    const topChamps = Object.entries(champMap)
-      .sort((a, b) => b[1].games - a[1].games)
-      .slice(0, 5)
-      .map(([name, stats]) => ({ name, ...stats }))
 
     return {
       _status: 200 as const,

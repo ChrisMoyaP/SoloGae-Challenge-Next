@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="108" viewBox="0 0 240 108">
+  <!-- Placa del logotipo: fondo turquesa iluminado entre galones de bronce. Se usa como border-image (corte 0 56). -->
+  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b06a"/><stop offset=".4" stop-color="#9a7038"/><stop offset="1" stop-color="#5e4220"/></linearGradient><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1b8f92"/><stop offset=".3" stop-color="#0f5559"/><stop offset=".75" stop-color="#0b363d"/><stop offset="1" stop-color="#14777b"/></linearGradient>
+  <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e3bd7a"/><stop offset=".5" stop-color="#8c6527"/><stop offset="1" stop-color="#d9b06a"/></linearGradient></defs>
+  <path d="M46 6H194L226 54L194 102H46L14 54z" fill="url(#t)"/>
+  <path d="M0 5.5H240M0 102.5H240" stroke="none"/>
+  <path d="M46 5H194M46 103H194" stroke="url(#b)" stroke-width="5"/><path d="M46 9.5H194M46 98.5H194" stroke="#5fe3dc" stroke-width="2" stroke-opacity=".75"/>
+  <path d="M50 2H34L2 54L34 106H50L18 54zM190 2H206L238 54L206 106H190L222 54z" fill="url(#h)" stroke="#1c1207" stroke-width="2"/>
+  <path d="M26 54l5-7 5 7-5 7zM204 54l5-7 5 7-5 7z" fill="#5fe3dc" stroke="#0a4a4e"/>
+</svg>

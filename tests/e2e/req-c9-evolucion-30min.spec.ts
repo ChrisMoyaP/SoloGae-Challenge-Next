@@ -27,19 +27,19 @@ test.describe("REQ-RF-C9-06 evolución de rango cada 30 minutos (OBS-06)", () =>
     mockApi("/api/snapshots/intraday", INTRADAY)
   })
 
-  test("diario con eje ajustado y vista cada 30 min con las capturas guardadas", async ({ page, evidence, errorLog }) => {
+  test("diario con todas las divisiones y vista cada 30 min con las capturas guardadas", async ({ page, evidence, errorLog }) => {
     await page.goto("/ranking")
     const chart = page.getByTestId("rank-chart")
     await expect(chart).toBeVisible()
     await chart.scrollIntoViewIfNeeded()
-    // Eje Y por división (no Hierro…Diamante): las diferencias de LP se distinguen.
+    // Eje Y completo: Sin clasificar, 28 divisiones, Maestro, Gran Maestro y Challenger.
     const ticks = chart.locator(".recharts-cartesian-axis-tick-value")
     await expect(ticks.first()).toBeVisible()
-    const labels = await ticks.allTextContents()
-    expect(labels).toEqual(expect.arrayContaining(["Esm III", "Esm II", "Esm I", "Dia IV"]))
-    expect(labels.some((l) => /Hierro|Bronce|Platino/.test(l))).toBe(false)
+    const labels = await chart.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value").allTextContents()
+    expect(labels).toHaveLength(32)
+    expect(labels).toEqual(expect.arrayContaining(["Sin clasificar", "Hierro IV", "Esm I", "Dia I", "Maestro", "Gran Maestro", "Challenger"]))
     await expect(chart.getByTestId("rank-chart-badge")).toHaveText("Histórico")
-    await evidence("evolucion-diaria-eje-ajustado")
+    await evidence("evolucion-diaria-eje-completo")
 
     const intradayReq = page.waitForRequest((r) => r.url().includes("/api/snapshots/intraday?hours=24"))
     await chart.getByRole("button", { name: "Cada 30 min · 24 h" }).click()
@@ -76,12 +76,51 @@ test.describe("REQ-RF-C9-06 evolución de rango cada 30 minutos (OBS-06)", () =>
     await chart.getByRole("button", { name: "Cada 30 min · 24 h" }).click()
     await expect(chart.locator(".recharts-line-curve")).toHaveCount(4)
     await expect(chart.locator(".recharts-line-dot")).toHaveCount(7) // sin capturas inventadas
-    // Ocultar a los sin clasificar quita la franja.
+    // Ocultar a los sin clasificar quita sus líneas; la franja es parte fija de la escala.
     await chart.locator(".recharts-legend-item", { hasText: "Nueva A" }).click()
     await chart.locator(".recharts-legend-item", { hasText: "Nueva B" }).click()
-    await expect(band).toHaveCount(0)
+    await expect(chart.locator(".recharts-line-curve")).toHaveCount(2)
+    await expect(band).toHaveCount(1)
     expect(relevantErrors(errorLog)).toEqual([])
   })
+})
+
+test("REQ-RF-C9-06 desmarcar y marcar todo, y rangos en español al pasar el cursor", async ({ page, mockApi, evidence }) => {
+  mockApi("/api/snapshots", DAILY)
+  await page.goto("/ranking")
+  const chart = page.getByTestId("rank-chart")
+  const lines = chart.locator(".recharts-line-curve")
+  await expect(lines).toHaveCount(2)
+  await chart.locator(".recharts-wrapper").hover({ position: { x: 150, y: 300 } }) // cerca del primer día
+  await expect(chart.getByText("Esmeralda I · 12 LP")).toBeVisible()
+  await expect(chart.getByText(/EMERALD/)).toHaveCount(0)
+  await evidence("evolucion-tooltip-espanol")
+
+  await chart.getByRole("button", { name: "Desmarcar todo" }).click()
+  await expect(lines).toHaveCount(0)
+  await evidence("evolucion-desmarcar-todo")
+  // Con uno marcado a mano vuelve a ofrecer desmarcar.
+  await chart.locator(".recharts-legend-item", { hasText: "Diego" }).click()
+  await expect(lines).toHaveCount(1)
+  await chart.getByRole("button", { name: "Desmarcar todo" }).click()
+  await chart.getByRole("button", { name: "Marcar todo", exact: true }).click()
+  await expect(lines).toHaveCount(2)
+})
+
+test("REQ-RF-C9-06 la evolución iguala el alto de la predicción con muchos participantes", async ({ page, mockApi, evidence }) => {
+  mockApi("/api/snapshots", [...DAILY, { alias: "Top", snapshots: [{ date: "2026-12-20", tier: "CHALLENGER", rank: "I", lp: 2000, rankValue: 4900 }, { date: "2026-12-21", tier: "CHALLENGER", rank: "I", lp: 2050, rankValue: 4950 }] }])
+  mockApi("/api/prediction", Array.from({ length: 21 }, (_, i) => ({ alias: `J${i}`, gameName: `J${i}`, tagLine: "E2E", pct: 21 - i })))
+  await page.goto("/ranking")
+  const chart = page.getByTestId("rank-chart")
+  await expect(chart.locator(".recharts-line-dot").first()).toBeVisible()
+  if (page.viewportSize()!.width > 1100) {
+    const a = (await chart.boundingBox())!
+    const b = (await page.locator("#prediccion").boundingBox())!
+    expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1)
+    await expect(chart.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")).toHaveCount(32)
+  }
+  await chart.scrollIntoViewIfNeeded()
+  await evidence("evolucion-alto-prediccion")
 })
 
 test.describe("REQ-RF-C9-06 evolución de rango en el perfil", () => {

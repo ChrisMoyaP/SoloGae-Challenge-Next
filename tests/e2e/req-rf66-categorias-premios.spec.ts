@@ -30,13 +30,13 @@ test.describe("REQ-RF-66 Especialista, REQ-RF-67 Mejor KDA, REQ-RF-68 KDA perfec
     await expect(streak.locator(".chl-board li").first()).toContainText(challenges.streak[0].alias)
 
     const perfect = page.locator('[data-section="perfect-games"]')
-    await expect(perfect.getByRole("heading", { name: "Partidas con KDA perfecto" })).toBeVisible()
-    const topPerfect = [...challenges.players].sort((a, b) => b.perfectGames - a.perfectGames)[0]
-    await expect(perfect.locator(".chl-board li").first()).toContainText(topPerfect.alias)
-    await expect(perfect.locator(".chl-board li").first()).toContainText(`${topPerfect.perfectGames} perfectas`)
-
     await kda.scrollIntoViewIfNeeded()
     await evidence("categorias-especialista-kda-racha")
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
+    await expect(perfect.getByText("KDA perfecto")).toBeVisible()
+    const topPerfect = [...challenges.players].sort((a, b) => b.perfectGames - a.perfectGames)[0]
+    await expect(perfect.locator("li").first()).toContainText(topPerfect.alias)
+    await expect(perfect.locator("li").first().locator(".stat-top-value")).toHaveText(String(topPerfect.perfectGames))
     await perfect.scrollIntoViewIfNeeded()
     await evidence("categoria-kda-perfecto")
     expect(relevantErrors(errorLog)).toEqual([])
@@ -65,7 +65,7 @@ test.describe("REQ-RF-C6-02 Top 2 y REQ-RF-72 El Constante", () => {
     await expect(runnerUp.getByRole("heading", { name: "Top 2" })).toBeVisible()
     await expect(runnerUp.locator(".chl-card-desc")).toHaveText("Segundo lugar del ranking al cierre del torneo.")
     await expect(runnerUp.locator(".chl-board li").first()).toContainText("MockBeta")
-    await expect(runnerUp.locator(".chl-board")).not.toContainText("MockAlfa")
+    await expect(runnerUp.locator(".chl-card-body")).not.toContainText("MockAlfa")
     await runnerUp.scrollIntoViewIfNeeded()
     await evidence("categoria-top-2")
 

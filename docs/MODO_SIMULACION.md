@@ -53,13 +53,13 @@ Recargar la página **no** regenera nada. Tras regenerar con el servidor en marc
 
 | Participante | Caso |
 |---|---|
-| Aurora Boreal (KR, Challenger) | 400 partidas; líder de Especialista (Ahri); racha de 12 |
-| Kraken Azul / Kraken Rojo (EUW, GM) | Gemelos de KDA: mismo K/D/A partida a partida salvo una muerte → empate exacto con el escenario *Empate en Mejor KDA* |
+| Aurora Boreal (KR, Maestro) | 400 partidas; líder de Especialista (Ahri); racha de 12 |
+| Kraken Azul / Kraken Rojo (EUW, Diamante/Esmeralda) | Gemelos de KDA: mismo K/D/A partida a partida salvo una muerte → empate exacto con el escenario *Empate en Mejor KDA* |
 | Racha Dorada / Racha Plateada (LAS) | Mejor racha 14 y segunda 9 (Plateada: 13 por una derrota) → empate en mejor, segunda y KDA de racha con *Empate en Mejor Racha* |
 | Constante Eterno / Constante Fiel (LAN) | 32/32 días y 31/32 (día 18 con 2 partidas) → empate con *Empate en El Constante* |
 | Dúo Sur A / Dúo Sur B (LAS) | Juegan juntos: mismo rango y LP; mismas victorias con su principal (Caitlyn/Lulu) |
 | Umbral 99 / 100 / 101 (NA) | Exactamente 99, 100 y 101 partidas válidas (umbral de Mejor KDA y Perseverancia) |
-| Hierro Nocturno (BR, Hierro) | Partidas cerca de medianoche, 8 remakes, partidas 0/0/0, partidas de los días 10–12 recuperadas tarde (el día 13) |
+| Hierro Nocturno (BR, Oro III) | Partidas cerca de medianoche, 8 remakes, partidas 0/0/0, partidas de los días 10–12 recuperadas tarde (el día 13) |
 | Bronce Tenaz (BR) | Más de 300 partidas |
 | Plata Sin Semana (EUW) | Más de 100 partidas pero < 5 en los últimos 7 días → no elegible para Perseverancia |
 | Suspendido Temporal (LAN) | Suspendido; sin partidas los días 20–21 |
@@ -68,7 +68,7 @@ Recargar la página **no** regenera nada. Tras regenerar con el servidor en marc
 | Retirado Tardío (EUW) | Retirado tras el día 22 |
 | Recién Llegado (LAS) | 0 partidas, sin clasificar |
 
-También: 72 campeones, 6 servidores, rangos de Hierro a Challenger que suben y bajan, días con 0, 1,
+También: 72 campeones, 6 servidores, rangos que parten en Hierro IV y llegan entre Oro III y Maestro 300 LP que suben y bajan, días con 0, 1,
 2, 3 y más partidas, días sin snapshots (días 9 y 10) aunque haya partidas, duelos entre participantes.
 
 ## 3. Panel de simulación

@@ -27,8 +27,9 @@ test.describe("INFRA · páginas existentes con datos mock", () => {
 
   test("desafíos (stats) renderiza con datos mock", async ({ page, evidence, errorLog }) => {
     await page.goto("/stats")
-    await expect(page.getByRole("heading", { name: "Tops" })).toBeVisible()
     await expect(page.getByText(MOCK_ALIASES[0]).first()).toBeVisible()
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "Tops" })).toBeVisible()
     await evidence("stats")
     expect(relevantErrors(errorLog), "errores de página/consola").toEqual([])
   })

@@ -5,7 +5,7 @@ import {
 } from "./store"
 import { mockSyncFor } from "./syncStates"
 import { toStoredStats } from "@/lib/ingest/matchDetail"
-import { leagueEntries, matchDetail, splitMockCs } from "./fetchInterceptor"
+import { leagueEntries, matchDetail, mockPentaKills, splitMockCs } from "./fetchInterceptor"
 import { isDemoMode } from "@/mock/guard"
 import { toEventDateString } from "@/constants/events"
 
@@ -512,9 +512,72 @@ const HANDLERS: Handler[] = [
     },
   },
   {
+    name: "records-torneo",
+    test: has("SELECT DISTINCT ON (mp.participant_id, r.record)"),
+    run: (w, v) => {
+      const best = new Map<string, Row>()
+      for (const { m } of windowMatches(w, v[0], v[1])) {
+        const values = { kills: m.kills, assists: m.assists, damage: m.totalDamageDealtToChampions, cs_per_min: (m.totalMinionsKilled / m.gameDuration) * 60, duration: m.gameDuration }
+        for (const [record, value] of Object.entries(values)) {
+          const key = `${m.participantId}|${record}`
+          const prev = best.get(key)
+          if (prev && (num(prev.value) > value || (prev.value === value && num(prev.game_start_timestamp) <= m.gameStartTimestamp))) continue
+          best.set(key, { participant_id: m.participantId, record, value, champion_name: m.championName, game_start_timestamp: String(m.gameStartTimestamp) })
+        }
+      }
+      return [...best.values()]
+    },
+  },
+  {
+    name: "campeones-totales",
+    test: has("SELECT mp.participant_id, mp.champion_name", "GROUP BY mp.participant_id, mp.champion_name"),
+    run: (w, v) => {
+      const groups = new Map<string, MockMatchRow[]>()
+      for (const { m } of windowMatches(w, v[0], v[1])) {
+        const key = `${m.participantId}|${m.championName}`
+        groups.set(key, [...(groups.get(key) ?? []), m])
+      }
+      return [...groups.values()].map((ms) => ({
+        participant_id: ms[0].participantId, champion_name: ms[0].championName, ...countWins(ms),
+        kills: sum(ms.map((m) => m.kills)), deaths: sum(ms.map((m) => m.deaths)), assists: sum(ms.map((m) => m.assists)),
+      }))
+    },
+  },
+  {
+    name: "campeones-promedios",
+    test: has("AS avg_gold_per_min", "GROUP BY mp.champion_name"),
+    run: (w, v) => {
+      const groups = new Map<string, MockMatchRow[]>()
+      for (const { m } of windowMatches(w, v[1], v[2])) {
+        if (m.participantId === str(v[0])) groups.set(m.championName, [...(groups.get(m.championName) ?? []), m])
+      }
+      return [...groups].map(([champion_name, ms]) => ({
+        champion_name, games: ms.length,
+        avg_cs_per_min: avg(ms.map((m) => (m.totalMinionsKilled / m.gameDuration) * 60)),
+        avg_gold_per_min: avg(ms.map((m) => (m.goldEarned / m.gameDuration) * 60)),
+        penta_kills: sum(ms.map(mockPentaKills)), penta_games: ms.length,
+      }))
+    },
+  },
+  {
+    name: "perfil-campeones",
+    test: has("SELECT champion_name AS name, COUNT(*)::int AS games", "GROUP BY champion_name"),
+    run: (w, v) => {
+      const groups = new Map<string, { name: string; games: number; wins: number }>()
+      for (const m of visibleMatches(w)) {
+        if (m.participantId !== str(v[0]) || m.gameStartTimestamp < num(v[1]) || m.gameStartTimestamp >= num(v[2]) || m.gameDuration < 300) continue
+        const g = groups.get(m.championName) ?? { name: m.championName, games: 0, wins: 0 }
+        g.games++
+        if (m.win) g.wins++
+        groups.set(m.championName, g)
+      }
+      return [...groups.values()].sort((a, b) => b.games - a.games || b.wins - a.wins || a.name.localeCompare(b.name)).slice(0, num(v[3]))
+    },
+  },
+  {
     name: "historial-partidas",
     // El ranking (suspensiones) no pide `end_context`; el histórico sí. La simulación no tiene ese dato (null).
-    test: (q) => /SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration(, end_context)? FROM match_participants WHERE participant_id = \?/.test(q),
+    test: (q) => /SELECT match_id, game_start_timestamp, win, kills, deaths, assists, champion_name, game_duration(, team_position, team_id, end_context)? FROM match_participants WHERE participant_id = \?/.test(q),
     run: (w, v) =>
       visibleMatches(w)
         .filter((m) => m.participantId === str(v[0]) && m.gameStartTimestamp >= num(v[1]) && m.gameStartTimestamp < num(v[2]))
@@ -522,6 +585,7 @@ const HANDLERS: Handler[] = [
         .map((m) => ({
           match_id: m.matchId, game_start_timestamp: String(m.gameStartTimestamp), win: m.win, kills: m.kills,
           deaths: m.deaths, assists: m.assists, champion_name: m.championName, game_duration: m.gameDuration,
+          team_position: m.teamPosition ?? null, team_id: m.teamId,
         })),
   },
   {

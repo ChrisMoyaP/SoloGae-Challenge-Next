@@ -32,15 +32,18 @@ test.describe("REQ-RF-111 Fechas y horarios", () => {
 
 test.describe("REQ-RF-112 Explicación del pozo", () => {
   // Navegación (dic-2026): la explicación del pozo pasó del tooltip de Desafíos a un bloque visible en
-  // /premios (regla reemplazada). Mismo contenido; el comportamiento del tooltip lo cubre PrizePoolRules.test.tsx.
-  test("Premios muestra las reglas de reparto del pozo, visibles y sin duplicarse en Desafíos", async ({ page, evidence, errorLog }) => {
+  // /premios y luego a un desplegable (dic-2026). Mismo contenido; el comportamiento del tooltip lo cubre PrizePoolRules.test.tsx.
+  test("Premios muestra las reglas de reparto del pozo en un desplegable, sin duplicarse en Desafíos", async ({ page, evidence, errorLog }) => {
     await page.goto("/premios")
     const pool = page.locator(".chl-pool")
     await expect(pool.getByTestId("prize-pool-total")).not.toHaveText("…")
     await expect(pool.locator(".chl-footnote")).toHaveCount(0)
     await expect(pool.getByText("Pozo estimado").first()).toBeVisible()
 
-    const rules = page.getByRole("region", { name: "Reparto y redistribución del pozo" })
+    const rules = page.locator('[data-rules="pool"]')
+    await expect(rules.getByText("50 % del pozo.")).toBeHidden()
+    await rules.locator("summary").click()
+    await expect(rules.getByText("50 % del pozo.")).toBeVisible()
     await expect(rules).toContainText("50 % del pozo.")
     // Ciclo 6 (RF-C6-07): Top 2 y El Constante fijos; el saldo, en tercios.
     await expect(rules).toContainText("Top 2: $30.000. El Constante: $15.000.")

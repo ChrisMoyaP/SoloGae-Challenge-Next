@@ -50,7 +50,9 @@ test.describe("REQ-RF-19 desafíos y premios", () => {
     await expect(page.getByTestId("prize-redistribution")).toHaveCount(0)
     // Condiciones de obtención, reparto y acumulación (trasladadas desde Desafíos).
     await expect(page.locator("[data-condition]")).toHaveCount(6)
-    await expect(page.getByRole("heading", { name: "Acumulación de premios" })).toBeVisible()
+    await expect(page.locator("details[open]")).toHaveCount(0)
+    await page.getByText("Acumulación de premios", { exact: true }).click()
+    await expect(page.getByText(/^1\) Campeón general/)).toBeVisible()
     await evidence("premios-pozo")
 
     // Desafíos: clasificaciones con el monto de cada categoría, sin el bloque del pozo.
@@ -104,6 +106,7 @@ test.describe("REQ-RF-19 desafíos y premios", () => {
 test.describe("REQ-RF-58 histórico reconstruido y REQ-RF-59 gráficos por hora/día", () => {
   test("el perfil distribuye las partidas por su fecha real y permite cambiar granularidad y periodo", async ({ page, evidence, errorLog }) => {
     await page.goto(PROFILE)
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
     const history = page.getByTestId("performance-history")
     await expect(history).toBeVisible()
     await expect(history.locator(".ph-summary")).toContainText("9 partidas")
@@ -141,6 +144,7 @@ test.describe("REQ-RF-58 histórico reconstruido y REQ-RF-59 gráficos por hora/
     mockApi("/api/snapshots", [{ alias: "MockAlfa", snapshots: [{ date: "2026-11-25", tier: "DIAMOND", rank: "II", lp: 20, rankValue: 2520 }] }])
     await page.goto(PROFILE)
     await expect(page.getByText(/Solo hay un registro diario de rango/)).toBeVisible()
+    await page.getByRole("button", { name: "Logros", exact: true }).click()
     const progress = page.getByRole("region", { name: "Progreso en desafíos" })
     await expect(progress).toBeVisible()
     await expect(progress.locator("tbody tr")).toHaveCount(6) // ciclo 6: seis categorías (con Top 2, sin Perseverancia)
@@ -155,6 +159,7 @@ test.describe("REQ-RF-58 histórico reconstruido y REQ-RF-59 gráficos por hora/
   test("estado de error del historial", async ({ page, mockApi, evidence, errorLog }) => {
     mockApi("/api/player/history", { error: "fallo simulado" }, 500)
     await page.goto(PROFILE)
+    await page.getByRole("button", { name: "Estadísticas", exact: true }).click()
     await expect(page.getByText("No se pudo cargar el historial de partidas.")).toBeVisible()
     await evidence("perfil-historial-error")
     expect(errorLog.pageErrors).toEqual([])

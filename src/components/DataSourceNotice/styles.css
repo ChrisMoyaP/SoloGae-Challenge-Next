@@ -10,18 +10,18 @@
   font-weight: 600;
   line-height: 1.4;
   border: 1px solid var(--border);
-  background: rgba(13, 16, 24, 0.7);
+  background: color-mix(in srgb, var(--bg1) 70%, transparent);
 }
 
 .sg-data-notice-sim {
   color: var(--gold);
-  border-color: rgba(240, 180, 41, 0.35);
+  border-color: color-mix(in srgb, var(--gold) 35%, transparent);
 }
 
 .sg-data-notice-real {
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .sg-data-notice-real span {
-  color: var(--coral);
+  color: var(--live);
 }

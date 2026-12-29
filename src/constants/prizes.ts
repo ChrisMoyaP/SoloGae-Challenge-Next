@@ -61,7 +61,7 @@ export interface PrizeCategory {
 }
 
 /** Requisito administrativo común a todas las categorías (RF-71). */
-const ADMIN_ELIGIBILITY =
+export const ADMIN_ELIGIBILITY =
   "No estar retirado ni descalificado y conservar el derecho a premios. Una suspensión, por sí sola, no quita la elegibilidad, pero las partidas iniciadas durante ella no cuentan."
 
 /** Mínimo de partidas válidas para Mejor KDA (RF-C6-04: "al menos 100"). */

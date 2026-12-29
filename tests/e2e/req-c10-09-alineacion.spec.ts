@@ -61,10 +61,9 @@ test.describe("REQ-RF-C10-09 Alineación de componentes", () => {
     } else await page.goto("/ranking")
     await evidence("ranking")
 
-    await page.goto("/stats")
+    await page.goto("/stats#estadisticas")
     await expect(page.locator(".recent-match-player")).toHaveCount(2)
     expect(await spread(page, ".recent-match-player", ['[class^="sg-pill-"]', ".recent-match-player-kda"], "left")).toEqual([0, 0])
-    expect(await spread(page, ".duel-leaderboard-row", [".duel-leaderboard-bar-wrap"], "right")).toEqual([0])
     const card = (await page.locator(".duel-card").boundingBox())!
     const score = (await page.locator(".duel-score").boundingBox())!
     expect(Math.abs(score.x + score.width / 2 - card.x - card.width / 2)).toBeLessThanOrEqual(1)
