@@ -1,77 +1,43 @@
 import { NextResponse } from "next/server"
-import { calcWinrate } from "@/utils/CalcWinrate"
 import sql from "@/lib/db"
 import { compareByRank } from "@/utils/sortByRank"
 import { calcRankValue } from "@/utils/calcRankValue"
 import { mapWithConcurrency, withServerCache } from "@/lib/serverCache"
-import { getStoredSoloQ } from "@/lib/liveStatus"
+import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
 import type { Rank } from "@/types/Rank"
-import { eventCacheKey, getEventConfig, getEventSnapshotDateRange } from "@/constants/events"
-
-interface TournamentRow {
-  gameName: string
-  tagLine: string
-  alias: string
-  puuid?: string | null
-  region?: string | null
-  snapshotRankValue: number
-  tournamentGames: number
-  tournamentWins: number
-}
 
 export async function GET() {
-  const cfg = getEventConfig()
-  const startMs = cfg.start.getTime()
-  const endMs = cfg.end.getTime()
-  const { from, to } = getEventSnapshotDateRange(cfg)
-  const payload = await withServerCache(eventCacheKey("api:tournament-stats:result", cfg), 180, async () => {
-    // Rank (tier/división/LP) viene de Riot en vivo; victorias/derrotas/WR solo de las
-    // partidas del torneo guardadas en match_participants dentro de [START, END).
+  const payload = await withServerCache("api:tournament-stats:result", 180, async () => {
     const rows = await sql`
       SELECT
         p.game_name   AS "gameName",
         p.tag_line    AS "tagLine",
         p.alias,
         p.puuid,
-        to_jsonb(p) ->> 'region' AS region,
-        COALESCE(s.rank_value, 0) AS "snapshotRankValue",
-        COALESCE(t.games, 0)::int AS "tournamentGames",
-        COALESCE(t.wins, 0)::int  AS "tournamentWins"
+        COALESCE(s.rank_value, 0) AS "snapshotRankValue"
       FROM participants p
       LEFT JOIN LATERAL (
         SELECT rank_value
         FROM rank_snapshots
         WHERE participant_id = p.id
-          AND snapshot_date >= ${from}::date
-          AND snapshot_date <= ${to}::date
         ORDER BY snapshot_date DESC
         LIMIT 1
       ) s ON true
-      LEFT JOIN LATERAL (
-        SELECT COUNT(*)::int AS games, SUM(CASE WHEN win THEN 1 ELSE 0 END)::int AS wins
-        FROM match_participants
-        WHERE participant_id = p.id
-          AND game_start_timestamp >= ${startMs}
-          AND game_start_timestamp < ${endMs}
-          AND (game_duration IS NULL OR game_duration >= 300)
-      ) t ON true
       WHERE p.active = true
-    ` as TournamentRow[]
+    ` as { gameName: string; tagLine: string; alias: string; puuid?: string | null; snapshotRankValue: number }[]
 
     const withLive = await mapWithConcurrency(
       rows,
       4,
-      // RF-109: el PUUID se usa para consultar a Riot pero no se incluye en la respuesta.
-      async ({ tournamentGames, tournamentWins, puuid, ...row }) => {
-        const wins = tournamentWins
-        const losses = tournamentGames - tournamentWins
-        const wr = calcWinrate(wins, losses)
+      async (row) => {
         try {
-          const riotData = await getStoredSoloQ(row.gameName, row.tagLine, puuid)
+          const riotData = await fetchRiotPlayerSoloQ(row.gameName, row.tagLine, row.puuid)
           const soloQ = riotData.soloQ
 
-          if (!soloQ) return { ...row, tier: null, rank: null, lp: 0, wins, losses, wr, rankValue: 0 }
+          if (!soloQ) return { ...row, tier: null, rank: null, lp: 0, wins: 0, losses: 0, wr: 0, rankValue: 0 }
 
+          const total = soloQ.wins + soloQ.losses
+          const wr = total > 0 ? Math.round((soloQ.wins / total) * 100) : 0
           const rankValue = calcRankValue(soloQ.tier, soloQ.rank, soloQ.lp)
 
           return {
@@ -79,13 +45,13 @@ export async function GET() {
             tier:     soloQ.tier,
             rank:     soloQ.rank,
             lp:       soloQ.lp,
-            wins,
-            losses,
+            wins:     soloQ.wins,
+            losses:   soloQ.losses,
             wr,
             rankValue,
           }
         } catch {
-          return { ...row, tier: null, rank: null, lp: 0, wins, losses, wr, rankValue: 0 }
+          return { ...row, tier: null, rank: null, lp: 0, wins: 0, losses: 0, wr: 0, rankValue: 0 }
         }
       }
     )

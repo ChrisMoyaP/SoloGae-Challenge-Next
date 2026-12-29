@@ -1,5 +1,4 @@
 import { withServerCache } from "@/lib/serverCache"
-import { DEFAULT_PLATFORM, accountRouteHost, platformHost, type PlatformId } from "@/constants/regions"
 
 export interface RiotAccount {
   puuid: string
@@ -16,12 +15,15 @@ export interface RiotLeagueEntry {
   losses: number
 }
 
+const AMERICAS = "https://americas.api.riotgames.com"
+const LA2 = "https://la2.api.riotgames.com"
+
 function riotHeaders() {
   return { "X-Riot-Token": process.env.RIOT_API_KEY ?? "" }
 }
 
-export async function getAccount(gameName: string, tagLine: string, platform: PlatformId = DEFAULT_PLATFORM): Promise<RiotAccount> {
-  const url = `${accountRouteHost(platform)}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`
+async function getAccount(gameName: string, tagLine: string): Promise<RiotAccount> {
+  const url = `${AMERICAS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`
   const res = await fetch(url, { headers: riotHeaders(), next: { revalidate: 300 } })
   if (!res.ok) {
     if (res.status === 404) throw new Error("PLAYER_NOT_FOUND")
@@ -30,19 +32,13 @@ export async function getAccount(gameName: string, tagLine: string, platform: Pl
   return res.json()
 }
 
-export class RiotHttpError extends Error {
-  constructor(public readonly status: number) {
-    super(`Riot league API error: ${status}`)
-  }
-}
-
-async function getLeagueEntries(puuid: string, platform: PlatformId): Promise<RiotLeagueEntry[]> {
-  const url = `${platformHost(platform)}/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`
+async function getLeagueEntries(puuid: string): Promise<RiotLeagueEntry[]> {
+  const url = `${LA2}/lol/league/v4/entries/by-puuid/${puuid}`
   const res = await fetch(url, { headers: riotHeaders(), next: { revalidate: 120 } })
   if (!res.ok) {
-    // Sin el cuerpo de la respuesta en los registros (puede incluir datos de la cuenta).
-    console.error(`[Riot] getLeagueEntries ${res.status}`)
-    throw new RiotHttpError(res.status)
+    const body = await res.text()
+    console.error(`[Riot] getLeagueEntries ${res.status}:`, body)
+    throw new Error(`Riot league API error: ${res.status}`)
   }
   return res.json()
 }
@@ -51,15 +47,14 @@ export async function fetchRiotPlayerSoloQ(
   gameName: string,
   tagLine: string,
   knownPuuid?: string | null,
-  platform: PlatformId = DEFAULT_PLATFORM,
 ) {
-  const cacheKey = `riot:soloq:${platform}:${gameName.toLowerCase()}#${tagLine.toLowerCase()}`
+  const cacheKey = `riot:soloq:${gameName.toLowerCase()}#${tagLine.toLowerCase()}`
   return withServerCache(cacheKey, 120, async () => {
     let puuid = knownPuuid ?? ""
 
     if (!puuid) {
       try {
-        const account = await getAccount(gameName, tagLine, platform)
+        const account = await getAccount(gameName, tagLine)
         puuid = account.puuid
       } catch (err) {
         if (err instanceof Error && err.message === "PLAYER_NOT_FOUND") {
@@ -73,18 +68,7 @@ export async function fetchRiotPlayerSoloQ(
       }
     }
 
-    let entries: RiotLeagueEntry[]
-    try {
-      entries = await getLeagueEntries(puuid, platform)
-    } catch (err) {
-      // RF-79: un PUUID almacenado que Riot rechaza (400: se cifró con otra clave de API) se
-      // verifica UNA vez por Riot ID. Un cambio de Riot ID no invalida el PUUID: solo se
-      // vuelve a resolver ante este rechazo explícito, nunca por un 404 de Riot ID.
-      if (!(knownPuuid && err instanceof RiotHttpError && err.status === 400)) throw err
-      const account = await getAccount(gameName, tagLine, platform)
-      puuid = account.puuid
-      entries = await getLeagueEntries(puuid, platform)
-    }
+    const entries = await getLeagueEntries(puuid)
     const soloQEntry = entries.find((e) => e.queueType === "RANKED_SOLO_5x5")
 
     return {
