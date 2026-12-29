@@ -1,5 +1,6 @@
 "use client"
 
+import { SkeletonText } from "@/components/Skeleton"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { formatClp } from "@/constants/edition"
@@ -41,7 +42,7 @@ export default function TournamentIndicators() {
     <div className="sg-indicators" data-testid="tournament-indicators">
       <Link href="/premios" className="sg-indicator sg-indicator--pool" title={basis === "frozen" ? "Pozo definitivo · Ver premios" : "Pozo estimado · Ver premios"}>
         <span className="sg-indicator-label">{poolLabel}</span>
-        <span className="sg-indicator-value">{loading ? "—" : <>{formatClp(distribution.total)}<span className="sg-indicator-unit"> CLP</span></>}</span>
+        <span className="sg-indicator-value">{loading ? <SkeletonText width="6ch" /> : <>{formatClp(distribution.total)}<span className="sg-indicator-unit"> CLP</span></>}</span>
       </Link>
       <span className="sg-indicator" title={`${formatEventRange(cfg)} (hora de Chile)`} data-testid="tournament-timer">
         <span className="sg-indicator-label">{timer ? LABEL[timer.phase] : "\u00a0"}</span>

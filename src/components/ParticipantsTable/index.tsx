@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import Link from "next/link"
 import type { ParticipantRow } from "../../types/ParticipantsRow"
 import { calcWinrate } from "../../utils/CalcWinrate"
@@ -11,7 +12,7 @@ import { useFavoritePlayers } from "../../hooks/useFavoritePlayers"
 import dynamic from "next/dynamic"
 // RF-52: el detalle solo se usa al expandir una fila; se carga bajo demanda.
 const RowDetail = dynamic(() => import("./RowDetail"), {
-  loading: () => <div className="row-detail-loading">Cargando detalle…</div>,
+  loading: () => <Skeleton rows={5} height="4rem" />,
 })
 import "./styles.css"
 import { Fragment, useEffect, useMemo } from "react"
@@ -56,6 +57,7 @@ const ParticipantsTable = ({
   onReload,
   onSelectPlayer,
 }: Props) => {
+  const showSkeleton = useLoading(loading)
   const {
     sortKey, sortDir, search, tierFilter, regionFilter, roleFilter, onlyFavorites, onlyInGame, expandedKey,
     setSort, setSearch, setTierFilter, setRegionFilter, setRoleFilter, setOnlyFavorites, setOnlyInGame, setExpandedKey,
@@ -331,7 +333,11 @@ const ParticipantsTable = ({
               <th>Enlaces</th>
             </tr>
           </thead>
-          {!loading && (
+          {showSkeleton ? (
+            <tbody>
+              <tr><td colSpan={13}><Skeleton rows={8} height="3.4rem" /></td></tr>
+            </tbody>
+          ) : (
             <tbody>
               {sortedRows.length === 0 && (
                 <tr>
@@ -589,11 +595,6 @@ const ParticipantsTable = ({
         </table>
       </div>
 
-      {loading && (
-        <div className="loading">
-          Actualizando ranking...
-        </div>
-      )}
     </>
   )
 }

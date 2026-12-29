@@ -1,6 +1,7 @@
 import Link from "next/link"
-import BrandShield from "@/components/BrandShield"
+import BrandMedallion from "@/components/BrandMedallion"
 import RiotLegalNotice from "@/components/RiotLegalNotice"
+import { EDITION_ROMAN } from "@/constants/edition"
 import { LEGAL_ROUTES, SITE_DESCRIPTION, SITE_NAME } from "@/constants/site"
 import CurrentYear from "./CurrentYear"
 import "./styles.css"
@@ -12,8 +13,8 @@ export default function Footer() {
         <div className="sg-footer-grid">
           <div className="sg-footer-brand">
             <Link href="/" className="sg-footer-logo" aria-label={`${SITE_NAME}, ir al inicio`}>
-              <BrandShield size={22} />
-              <span className="sg-footer-logo-text">SOLOGAE</span>
+              <BrandMedallion height={48} />
+              <span className="sg-footer-logo-text">SOLOGAE {EDITION_ROMAN}</span>
             </Link>
             <p className="sg-footer-desc">{SITE_DESCRIPTION}</p>
           </div>

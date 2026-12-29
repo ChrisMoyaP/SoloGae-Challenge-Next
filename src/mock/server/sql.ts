@@ -530,15 +530,17 @@ const HANDLERS: Handler[] = [
   },
   {
     name: "campeones-totales",
-    test: has("SELECT mp.participant_id, mp.champion_name", "GROUP BY mp.participant_id, mp.champion_name"),
+    test: has("SELECT mp.participant_id, p.alias, p.game_name, p.tag_line, mp.champion_name", "GROUP BY mp.participant_id, p.alias"),
     run: (w, v) => {
       const groups = new Map<string, MockMatchRow[]>()
-      for (const { m } of windowMatches(w, v[0], v[1])) {
+      const players = new Map<string, { alias: string; game_name: string; tag_line: string }>()
+      for (const { m, p } of windowMatches(w, v[0], v[1])) {
+        players.set(m.participantId, { alias: p.alias, game_name: p.gameName, tag_line: p.tagLine })
         const key = `${m.participantId}|${m.championName}`
         groups.set(key, [...(groups.get(key) ?? []), m])
       }
       return [...groups.values()].map((ms) => ({
-        participant_id: ms[0].participantId, champion_name: ms[0].championName, ...countWins(ms),
+        participant_id: ms[0].participantId, ...players.get(ms[0].participantId), champion_name: ms[0].championName, ...countWins(ms),
         kills: sum(ms.map((m) => m.kills)), deaths: sum(ms.map((m) => m.deaths)), assists: sum(ms.map((m) => m.assists)),
       }))
     },

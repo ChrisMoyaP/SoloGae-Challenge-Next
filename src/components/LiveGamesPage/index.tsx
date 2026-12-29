@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@/components/Skeleton"
 import Link from "next/link"
 import { formatEventTime } from "@/constants/events"
 import { useEffect, useState } from "react"
@@ -114,9 +115,7 @@ export default function LiveGamesPage() {
   }, [games.length])
 
   if (loading) {
-    return (
-      <div className="live-games-loading">Consultando partidas en vivo...</div>
-    )
+    return <Skeleton rows={2} height="14rem" />
   }
 
   if (liveGames.isError && games.length === 0) {

@@ -1,11 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import Link from "next/link"
+import { Fragment, useState } from "react"
 import FallbackImage from "@/components/FallbackImage"
+import { Paged } from "@/components/Pager"
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import { useChampionStatsQuery } from "@/hooks/useSharedQueries"
-import type { ChampionStats } from "@/types/ChampionStats"
+import type { ChampionStanding, ChampionStats } from "@/types/ChampionStats"
 import { getChampionImageUrl } from "@/utils/dataDragon"
 import { formatKda } from "@/utils/kda"
+import { buildPlayerUrl } from "@/utils/playerUrl"
 import { Bar, tone } from "./ChampionsRoles"
 import type { PlayGroup } from "./playStats"
 
@@ -32,10 +36,41 @@ function compareRows(a: Row, b: Row, key: SortKey, dir: number): number {
   return dir * (typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y))
 }
 
+/** Quiénes compiten por el primer puesto con un campeón. */
+function Rivals({ champion, standings, gameName, tagLine }: { champion: string; standings: ChampionStanding[]; gameName: string; tagLine: string }) {
+  const me = `${gameName}#${tagLine}`.toLowerCase()
+  return (
+    <div className="sg-rivals" role="region" aria-label={`Puestos con ${champion}`}>
+      <Paged items={standings} size={5} label={`Páginas de puestos con ${champion}`} compact>
+        {(rows) => (
+          <ol>
+            {rows.map((r) => {
+              const mine = `${r.gameName}#${r.tagLine}`.toLowerCase() === me
+              return (
+                <li key={`${r.gameName}#${r.tagLine}`} className={mine ? "is-me" : undefined}>
+                  <strong>{r.position}°</strong>
+                  <Link href={buildPlayerUrl(r.gameName, r.tagLine)}>{r.alias}</Link>
+                  <span>{r.wins} {r.wins === 1 ? "victoria" : "victorias"} de {r.games}</span>
+                  <span>{Math.round((r.wins / r.games) * 100)}% WR</span>
+                  <span>KDA {formatKda(r.kda)}</span>
+                </li>
+              )
+            })}
+          </ol>
+        )}
+      </Paged>
+    </div>
+  )
+}
+
 /** Todos los campeones del torneo, ordenables. Partidas, victorias y KDA salen del historial ya cargado. */
 export default function ChampionStatsTable({ gameName, tagLine, champions }: { gameName: string; tagLine: string; champions: PlayGroup[] }) {
   const query = useChampionStatsQuery(gameName, tagLine)
+  const loading = useLoading(query.isLoading)
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "games", dir: -1 })
+  const [open, setOpen] = useState<string | null>(null)
+
+  if (loading) return <Skeleton rows={Math.min(champions.length + 1, 10)} height="3rem" />
 
   const extras = new Map(query.data?.map((c) => [c.championName, c]))
   const rows: Row[] = champions.map((c) => ({ ...c, ...extras.get(c.name) }))
@@ -66,7 +101,8 @@ export default function ChampionStatsTable({ gameName, tagLine, champions }: { g
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.name}>
+              <Fragment key={c.name}>
+              <tr>
                 <td>
                   <div className="sg-champ-cell">
                     <FallbackImage src={getChampionImageUrl(c.name)} alt="" className="sg-champ-img" />
@@ -84,15 +120,29 @@ export default function ChampionStatsTable({ gameName, tagLine, champions }: { g
                 <td>{c.csPerMinute?.toFixed(1) ?? "—"}</td>
                 <td>{c.goldPerMinute != null ? Math.round(c.goldPerMinute) : "—"}</td>
                 <td>{c.pentaKills ?? "—"}</td>
-                <td>{c.position != null ? <><strong>{c.position}°</strong> <span className="sg-champ-of">de {c.players}</span></> : "—"}</td>
+                <td>
+                  {c.position == null ? "—" : c.standings && c.standings.length > 1 ? (
+                    <button type="button" className="sg-champ-rank" aria-expanded={open === c.name} title={`Ver quiénes compiten con ${c.name}`} onClick={() => setOpen(open === c.name ? null : c.name)}>
+                      <strong>{c.position}°</strong> <span className="sg-champ-of">de {c.players}</span> <span aria-hidden="true">{open === c.name ? "▴" : "▾"}</span>
+                    </button>
+                  ) : (
+                    <span title="Nadie más ha jugado este campeón en el torneo"><strong>{c.position}°</strong> <span className="sg-champ-of">de {c.players}</span></span>
+                  )}
+                </td>
               </tr>
+              {open === c.name && c.standings && (
+                <tr>
+                  <td colSpan={COLUMNS.length}><Rivals champion={c.name} standings={c.standings} gameName={gameName} tagLine={tagLine} /></td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
       <p className="sg-champ-note">
         {query.isError && "No se pudieron cargar CS, oro, pentakills y puestos. "}
-        Puesto entre los participantes que jugaron ese campeón: más victorias, luego win rate y KDA.
+        Puesto entre los participantes que jugaron ese campeón: más victorias, luego win rate y KDA. Presiona el puesto para ver a tus rivales.
         {query.data?.some((c) => c.pentaKillsPartial) && " Hay partidas antiguas sin registro de pentakills: no se incluyen en el total."}
       </p>
     </>

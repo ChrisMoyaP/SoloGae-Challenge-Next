@@ -14,6 +14,7 @@ import { getChampionImageUrl } from "@/utils/dataDragon"
 import FallbackImage from "@/components/FallbackImage"
 import ResultPill from "@/components/ResultPill"
 import LiveMatches from "@/components/LiveMatches"
+import { ChunkSkeleton, LoadingGroup, Skeleton, useLoading } from "@/components/Skeleton"
 import { formatClp } from "@/constants/edition"
 import { usePrizeDistribution } from "@/hooks/usePrizeDistribution"
 import {
@@ -55,17 +56,19 @@ const SHOW_COMMUNITY_BANNER = false
 // reproductor de Twitch y su lógica no forman parte del JavaScript inicial de Inicio).
 const HomeStreams = dynamic(() => import("@/components/HomeStreams"), {
   ssr: false,
-  loading: () => <div className="hs-placeholder" aria-hidden="true" />,
+  loading: () => <div className="hs-placeholder"><ChunkSkeleton height="180px" /></div>,
 })
 
+/** Las cuatro tarjetas se revelan juntas. */
 export default function HomePage() {
+  return <LoadingGroup><HomeContent /></LoadingGroup>
+}
+
+function HomeContent() {
   const event = getEventConfig()
   const leaderboard = useLeaderboardQuery()
   const rows = leaderboard.data ?? []
-  const loading = leaderboard.isLoading
-  const [recentMatches, setRecentMatches] = useState<RecentTournamentMatch[]>(
-    [],
-  )
+  const [recentMatches, setRecentMatches] = useState<RecentTournamentMatch[] | null>(null)
 
   // Pozo dinámico (RF-15): cálculo centralizado en usePrizeDistribution.
   const { distribution: prizeDistribution } = usePrizeDistribution()
@@ -77,12 +80,15 @@ export default function HomePage() {
       .then((d: { matches?: RecentTournamentMatch[] }) =>
         setRecentMatches(d.matches ?? []),
       )
-      .catch(() => {})
+      .catch(() => setRecentMatches([]))
   }, [])
 
   // Streams: el contador del encabezado usa la misma consulta compartida que el módulo (sin peticiones extra).
   const showStreams = !FEATURES.homeHeroContent && FEATURES.homeStreams
   const live = useTwitchLiveQuery()
+  const rankingLoading = useLoading(leaderboard.isLoading)
+  const recentLoading = useLoading(recentMatches === null)
+  const liveLoading = useLoading(live.isPending)
   const liveCount = live.data?.streamers?.length ?? 0
   const liveUnverified = live.data?.status === "unverified"
   const topPlayers = rows.slice(0, 5)
@@ -132,19 +138,8 @@ export default function HomePage() {
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      style={{
-                        textAlign: "center",
-                        color: "var(--text-muted)",
-                        padding: "1.5rem",
-                      }}
-                    >
-                      Cargando ranking...
-                    </td>
-                  </tr>
+                {rankingLoading ? (
+                  <tr><td colSpan={6}><Skeleton rows={5} height="2.9rem" /></td></tr>
                 ) : topPlayers.length === 0 ? (
                   <tr>
                     <td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)", padding: "1.5rem" }}>
@@ -229,7 +224,7 @@ export default function HomePage() {
                 <h2 className="sg-section-title">Streams en directo</h2>
                 <span className={`sg-home-live-pill${liveCount > 0 && !liveUnverified ? " is-live" : ""}`} data-testid="home-live-pill">
                   <span className="sg-home-live-dot" aria-hidden="true" />
-                  {liveUnverified ? `Canales · ${liveCount}` : liveCount > 0 ? `En directo · ${liveCount}` : "Sin directos"}
+                  {liveLoading ? "Cargando…" : liveUnverified ? `Canales · ${liveCount}` : liveCount > 0 ? `En directo · ${liveCount}` : "Sin directos"}
                 </span>
               </div>
               {liveCount > 0 && (
@@ -254,13 +249,12 @@ export default function HomePage() {
         <div className="sg-card sg-parchment sg-home-recent" data-testid="home-recent">
           <div className="sg-section-header">
             <h2 className="sg-section-title">Últimas partidas</h2>
-            <Link href="/stats#estadisticas" className="sg-btn-ghost">
-              Ver todas →
-            </Link>
           </div>
 
           <div className="sg-recent-list">
-            {recentMatches.length === 0 ? (
+            {recentLoading ? (
+              <Skeleton rows={5} height="3rem" />
+            ) : !recentMatches?.length ? (
               <p
                 style={{
                   color: "var(--text-muted)",
@@ -269,9 +263,7 @@ export default function HomePage() {
                   padding: "1.5rem 0",
                 }}
               >
-                {loading
-                  ? "Cargando partidas recientes..."
-                  : "Aún no hay partidas del torneo registradas."}
+                Aún no hay partidas del torneo registradas.
               </p>
             ) : (
               recentMatches.slice(0, 5).map((m) => (

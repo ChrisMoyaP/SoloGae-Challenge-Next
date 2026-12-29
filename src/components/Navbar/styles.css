@@ -41,17 +41,30 @@
   font-family: var(--font-brand);
   font-size: 1.35rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   line-height: 1;
+  white-space: nowrap;
+  color: #F3E6C4;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.sg-brand-title b { color: var(--c-gold-bright); letter-spacing: 0.04em; }
+
+/* Año entre dos filetes dorados. */
+.sg-brand-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 4px;
+  font-family: var(--font-brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
   color: var(--c-gold-bright);
 }
-
-.sg-brand-sub {
-  font-size: 0.52rem;
-  letter-spacing: 0.16em;
-  color: var(--text-muted);
-  margin-top: 3px;
-}
+.sg-brand-sub::before,
+.sg-brand-sub::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--c-gold)); }
+.sg-brand-sub::after { transform: scaleX(-1); }
 
 .sg-nav-links {
   display: flex;
@@ -183,10 +196,6 @@
   .sg-nav-actions > .sg-indicators + * { margin-left: 0; }
   .sg-nav-actions > .sg-indicators + *::before { display: none; }
 
-  .sg-brand-sub {
-    display: none;
-  }
-
   .sg-mobile-tabbar {
     position: fixed;
     bottom: 0;
@@ -239,7 +248,8 @@
   .sg-nav-link.active::after { left: 0.65rem; right: 0.65rem; }
 }
 @media (max-width: 640px) {
-  .sg-brand-title { font-size: 1.1rem; letter-spacing: 0.08em; }
+  .sg-brand { gap: 0.4rem; }
+  .sg-brand-title { font-size: 0.92rem; letter-spacing: 0.06em; }
   .sg-nav-search-input { width: min(170px, 42vw); }
 }
 
@@ -252,6 +262,8 @@
     border-width: 0 34px;
     border-image: url("/images/classic/plaque.svg") 0 56 fill / 0 34px / 0 stretch;
   }
+  /* Junto al galón izquierdo, con el aro (no la pluma) centrado en la placa. */
+  .sg-brand-shield { margin: -5px 0 0 -14px; }
 }
 
 /* Juntas remachadas a ambos lados de la navegación y galón de cierre. */

@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import FallbackImage from "@/components/FallbackImage"
 import { formatEventDate } from "@/constants/events"
 import { usePlayerRecordsQuery } from "@/hooks/useSharedQueries"
@@ -16,16 +17,19 @@ const RECORDS: Record<RecordId, { label: string; format: (v: number) => string }
 
 /** Mejores marcas del participante en una sola partida del torneo. */
 export default function PlayerRecords({ gameName, tagLine }: { gameName: string; tagLine: string }) {
-  const { data, isError } = usePlayerRecordsQuery(gameName, tagLine)
+  const { data, isError, isLoading } = usePlayerRecordsQuery(gameName, tagLine)
+  const loading = useLoading(isLoading)
 
   return (
     <section className="sg-card" aria-label="Récords personales">
       <div className="sg-section-header">
         <h2 className="sg-prof-card-title" style={{ margin: 0 }}>Récords personales</h2>
       </div>
-      {!data?.length ? (
+      {loading ? (
+        <Skeleton rows={6} height="2.6rem" />
+      ) : !data?.length ? (
         <p className="empty-state">
-          {isError ? "No se pudieron cargar los récords." : data ? "Aún no hay partidas registradas en el torneo." : "Cargando récords…"}
+          {isError ? "No se pudieron cargar los récords." : "Aún no hay partidas registradas en el torneo."}
         </p>
       ) : (
         <>

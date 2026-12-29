@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import FallbackImage from "@/components/FallbackImage"
@@ -43,6 +44,7 @@ function ExpandIcon() {
  */
 export default function HomeStreams() {
   const live = useTwitchLiveQuery()
+  const loading = useLoading(live.isPending)
   const [selected, setSelected] = useState<string | null>(null)
   const [host, setHost] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState<number | null>(null)
@@ -66,10 +68,10 @@ export default function HomeStreams() {
     [host],
   )
 
-  if (live.isPending) {
+  if (loading) {
     return (
-      <div className="hs hs-state" data-testid="home-streams" data-state="loading" aria-busy="true">
-        <p className="hs-state-text">Comprobando transmisiones…</p>
+      <div className="hs-placeholder" data-testid="home-streams" data-state="loading">
+        <Skeleton height="180px" />
       </div>
     )
   }

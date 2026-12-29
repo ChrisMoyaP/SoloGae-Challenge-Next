@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import { PLAYER_MATCHES_PAGE_SIZE, usePlayerMatchesQuery } from "@/hooks/useSharedQueries"
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import MatchCard from "@/components/MatchCard"
 import { Pager } from "@/components/Pager"
 
@@ -18,6 +19,7 @@ interface Props {
 export default function MatchHistory({ gameName, tagLine, getRuneIcon }: Props) {
   const [page, setPage] = useState(1)
   const query = usePlayerMatchesQuery(gameName, tagLine, page)
+  const loading = useLoading(query.isLoading)
   const matches = query.data?.matches ?? []
   const total = query.data?.total ?? 0
   const offset = query.data?.offset ?? 0
@@ -47,8 +49,8 @@ export default function MatchHistory({ gameName, tagLine, getRuneIcon }: Props) 
         )}
       </div>
 
-      {query.isLoading ? (
-        <p className="empty-state">Cargando historial…</p>
+      {loading ? (
+        <Skeleton rows={PLAYER_MATCHES_PAGE_SIZE} height="4rem" />
       ) : query.isError && matches.length === 0 ? (
         <div className="empty-state">
           <p>No se pudieron cargar las partidas.</p>

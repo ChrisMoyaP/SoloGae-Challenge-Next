@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
-import BrandShield from "@/components/BrandShield"
+import BrandMedallion from "@/components/BrandMedallion"
 import TournamentIndicators from "@/components/TournamentIndicators"
+import { EDITION_ROMAN, EDITION_YEAR } from "@/constants/edition"
 import { FEATURES, TOURNAMENTS_PATH } from "@/constants/features"
 import "./styles.css"
 
@@ -44,13 +45,13 @@ export default function Navbar() {
       <header className="sg-navbar">
         <div className="sg-container sg-navbar-inner">
           {/* Brand */}
-          <Link href="/" className="sg-brand">
+          <Link href="/" className="sg-brand" aria-label={`SoloGae ${EDITION_ROMAN} ${EDITION_YEAR}, ir al inicio`}>
             <span className="sg-brand-shield" aria-hidden="true">
-              <BrandShield />
+              <BrandMedallion height={50} />
             </span>
             <div className="sg-brand-text">
-              <span className="sg-brand-title">SOLOGAE</span>
-              <span className="sg-brand-sub">RANKING · ESTADÍSTICAS · DESAFÍOS</span>
+              <span className="sg-brand-title">SOLOGAE <b>{EDITION_ROMAN}</b></span>
+              <span className="sg-brand-sub">{EDITION_YEAR}</span>
             </div>
           </Link>
 

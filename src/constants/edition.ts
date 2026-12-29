@@ -12,6 +12,10 @@
 /** Número de edición (solo informativo). */
 export const EDITION_NUMBER = 2
 
+/** Edición y año tal como van en el logotipo. */
+export const EDITION_ROMAN = "II"
+export const EDITION_YEAR = 2027
+
 /** Valor de inscripción en pesos chilenos (enteros). Confirmado para SoloGae 2. */
 export const ENTRY_FEE_CLP = 15_000
 

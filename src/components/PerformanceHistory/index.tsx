@@ -1,5 +1,6 @@
 "use client"
 
+import { ChunkSkeleton, Skeleton, useLoading } from "@/components/Skeleton"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useState } from "react"
 import { getEventConfig, toEventDateString } from "@/constants/events"
@@ -19,7 +20,7 @@ import "./styles.css"
 
 const HistoryChart = dynamic(() => import("./HistoryChart"), {
   ssr: false,
-  loading: () => <div className="ph-chart-placeholder">Cargando gráfico…</div>,
+  loading: () => <ChunkSkeleton height="230px" />,
 })
 
 const PERIODS: { id: PeriodPreset; label: string }[] = [
@@ -57,6 +58,7 @@ export default function PerformanceHistory({ gameName, tagLine }: { gameName: st
   const [nowMs, setNowMs] = useState<number | null>(null)
   useEffect(() => setNowMs(Date.now()), [])
 
+  const loading = useLoading(history.isLoading || nowMs === null)
   const minDate = toEventDateString(event.start)
   const maxDate = toEventDateString(new Date(Math.min(nowMs ?? eventRange.fromMs, eventRange.toMs - 1)))
 
@@ -153,8 +155,8 @@ export default function PerformanceHistory({ gameName, tagLine }: { gameName: st
         </select>
       </div>
 
-      {history.isLoading || nowMs === null ? (
-        <div className="ph-chart-placeholder">Cargando historial…</div>
+      {loading || nowMs === null ? (
+        <Skeleton height="270px" />
       ) : history.isError || !history.data ? (
         <p className="ph-empty">No se pudo cargar el historial de partidas.</p>
       ) : (

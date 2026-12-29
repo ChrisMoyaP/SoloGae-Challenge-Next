@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { Skeleton, useLoading } from "@/components/Skeleton"
 import { formatEventDate, getEventConfig } from "@/constants/events"
 import { useChallengesQuery, usePlayerHistoryQuery } from "@/hooks/useSharedQueries"
 import {
@@ -64,11 +65,12 @@ export default function TournamentActivity({ gameName, tagLine }: { gameName: st
     }
   }, [history.data, nowMs, startMs, endMs])
 
+  const loading = useLoading(history.isLoading || challenges.isLoading || nowMs === null)
   const key = riotIdKey(gameName, tagLine)
   const constantStanding = challenges.data?.constant.find((s) => s.key === key)
 
-  if (history.isError) return <p className="ta-empty">No se pudo cargar la actividad del torneo.</p>
-  if (!view) return <p className="ta-empty">Cargando actividad…</p>
+  if (loading) return <Skeleton height="260px" />
+  if (history.isError || !view) return <p className="ta-empty">No se pudo cargar la actividad del torneo.</p>
 
   const { summary } = view
   const firstWeekday = (new Date(`${view.calendar[0]?.date}T12:00:00Z`).getUTCDay() + 6) % 7 // lunes = 0

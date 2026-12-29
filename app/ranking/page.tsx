@@ -6,17 +6,14 @@ import BannerMotto from "@/components/BannerMotto"
 import ClosureNotice from "@/components/ClosureNotice"
 import ParticipantsTable from "@/components/ParticipantsTable"
 import PredictionPanel from "@/components/PredictionPanel"
+import { ChunkSkeleton, LoadingGroup, SkeletonText, useLoading } from "@/components/Skeleton"
 import { isRateLimited } from "@/lib/clientApi"
 import { RANK_CHART_REFRESH_MS, useLeaderboardQuery, usePredictionQuery, useSnapshotsQuery } from "@/hooks/useSharedQueries"
 import { getEventConfig } from "@/constants/events"
 
 const RankChart = dynamic(() => import("@/components/RankChart"), {
   ssr: false,
-  loading: () => (
-    <div className="sg-card" style={{ minHeight: 380, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>
-      Cargando gráfico de evolución...
-    </div>
-  ),
+  loading: () => <div className="sg-card"><ChunkSkeleton height="var(--sk-rank-chart)" /></div>,
 })
 
 const EMPTY_ROWS: never[] = []
@@ -62,7 +59,8 @@ function RankingContent() {
   const rows = leaderboard.data ?? EMPTY_ROWS
   const snapshots = snapshotsQuery.data ?? EMPTY_SNAPSHOTS
   const predictions = predictionQuery.data ?? EMPTY_PREDICTIONS
-  const loading = leaderboard.isLoading
+  const loading = useLoading(leaderboard.isLoading)
+  const kpi = (value: string | number) => (loading ? <SkeletonText /> : value)
 
   // Sin rango en SoloQ (cuenta nueva o en posicionamiento): franja "Sin clasificar" del gráfico.
   const unranked = useMemo(() => rows.filter((r) => !r.data.soloQ).map((r) => r.base.alias), [rows])
@@ -114,7 +112,7 @@ function RankingContent() {
         <div className="sg-kpi-card">
           <div>
             <div className="sg-kpi-label">Participantes</div>
-            <div className="sg-kpi-value">{kpis.activeCount}</div>
+            <div className="sg-kpi-value">{kpi(kpis.activeCount)}</div>
             <div className="sg-kpi-sub">{getEventConfig().name}</div>
           </div>
         </div>
@@ -123,7 +121,7 @@ function RankingContent() {
           <div>
             <div className="sg-kpi-label">Partidas jugadas</div>
             <div className="sg-kpi-value">
-              {kpis.totalGames.toLocaleString("es-CL")}
+              {kpi(kpis.totalGames.toLocaleString("es-CL"))}
             </div>
             <div className="sg-kpi-sub">SoloQ dentro del torneo</div>
           </div>
@@ -134,7 +132,7 @@ function RankingContent() {
           <div>
             <div className="sg-kpi-label">Victorias totales</div>
             <div className="sg-kpi-value">
-              {kpis.totalWins.toLocaleString("es-CL")}
+              {kpi(kpis.totalWins.toLocaleString("es-CL"))}
             </div>
             <div className="sg-kpi-sub">Suma de todos los participantes</div>
           </div>
@@ -144,7 +142,7 @@ function RankingContent() {
         <div className="sg-kpi-card">
           <div>
             <div className="sg-kpi-label">Tasa de victorias</div>
-            <div className="sg-kpi-value">{kpis.globalWr}%</div>
+            <div className="sg-kpi-value">{kpi(`${kpis.globalWr}%`)}</div>
             <div className="sg-kpi-sub">Promedio de los participantes</div>
           </div>
           <WinrateDonut pct={kpis.globalWr} />
@@ -155,7 +153,7 @@ function RankingContent() {
       <section>
         <ParticipantsTable
           rows={rows}
-          loading={loading}
+          loading={leaderboard.isLoading}
           onReload={() => void leaderboard.refetch()}
         />
       </section>
@@ -163,7 +161,7 @@ function RankingContent() {
       {/* ── Gráfico de Progreso y Predicción ── */}
       <section className="bottom-panels">
         <div className="sg-rank-chart-col">
-          <RankChart players={snapshots} unranked={unranked} />
+          <RankChart players={snapshots} unranked={unranked} loading={snapshotsQuery.isLoading} />
           {snapshotsQuery.isError && (
             <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", textAlign: "center" }}>
               {isRateLimited(snapshotsQuery.error)
@@ -172,12 +170,12 @@ function RankingContent() {
             </p>
           )}
         </div>
-        <PredictionPanel entries={predictions} />
+        <PredictionPanel entries={predictions} loading={predictionQuery.isLoading} />
       </section>
     </main>
   )
 }
 
 export default function RankingPage() {
-  return <RankingContent />
+  return <LoadingGroup><RankingContent /></LoadingGroup>
 }
