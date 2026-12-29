@@ -2,10 +2,13 @@
 
 import { useMemo } from "react"
 import dynamic from "next/dynamic"
+import BannerMotto from "@/components/BannerMotto"
+import ClosureNotice from "@/components/ClosureNotice"
 import ParticipantsTable from "@/components/ParticipantsTable"
 import PredictionPanel from "@/components/PredictionPanel"
 import { isRateLimited } from "@/lib/clientApi"
-import { useLeaderboardQuery, usePredictionQuery, useSnapshotsQuery } from "@/hooks/useSharedQueries"
+import { RANK_CHART_REFRESH_MS, useLeaderboardQuery, usePredictionQuery, useSnapshotsQuery } from "@/hooks/useSharedQueries"
+import { getEventConfig } from "@/constants/events"
 
 const RankChart = dynamic(() => import("@/components/RankChart"), {
   ssr: false,
@@ -41,7 +44,7 @@ function WinrateDonut({ pct }: { pct: number }) {
         cy="29"
         r={radius}
         fill="none"
-        stroke="var(--teal)"
+        stroke="var(--accent)"
         strokeWidth="5"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
@@ -54,28 +57,30 @@ function WinrateDonut({ pct }: { pct: number }) {
 
 function RankingContent() {
   const leaderboard = useLeaderboardQuery()
-  const snapshotsQuery = useSnapshotsQuery()
+  const snapshotsQuery = useSnapshotsQuery({ refetchIntervalMs: RANK_CHART_REFRESH_MS })
   const predictionQuery = usePredictionQuery()
   const rows = leaderboard.data ?? EMPTY_ROWS
   const snapshots = snapshotsQuery.data ?? EMPTY_SNAPSHOTS
   const predictions = predictionQuery.data ?? EMPTY_PREDICTIONS
   const loading = leaderboard.isLoading
 
+  // Sin rango en SoloQ (cuenta nueva o en posicionamiento): franja "Sin clasificar" del gráfico.
+  const unranked = useMemo(() => rows.filter((r) => !r.data.soloQ).map((r) => r.base.alias), [rows])
+
   const kpis = useMemo(() => {
     const activeCount = rows.filter((p) => p.base.twitch !== "RETIRADO").length
+    // Solo partidas del torneo (match_participants dentro del periodo), no la temporada de Riot.
     let totalGames = 0
     let totalWins = 0
     for (const r of rows) {
-      if (r.data.soloQ) {
-        totalGames += r.data.soloQ.wins + r.data.soloQ.losses
-        totalWins += r.data.soloQ.wins
-      }
+      totalGames += r.tournament.games
+      totalWins += r.tournament.wins
     }
     const globalWr =
-      totalGames > 0 ? Number(((totalWins / totalGames) * 100).toFixed(1)) : 50.0
+      totalGames > 0 ? Number(((totalWins / totalGames) * 100).toFixed(1)) : 0
 
     return {
-      activeCount: activeCount || rows.length,
+      activeCount,
       totalGames,
       totalWins,
       globalWr,
@@ -87,23 +92,22 @@ function RankingContent() {
       {/* ── Header Banner (02. Ranking) ── */}
       <section className="sg-ranking-banner">
         <div>
-          <span className="sg-hero-kicker">RANKING GLOBAL</span>
+          <span className="sg-hero-kicker">{getEventConfig().name.toUpperCase()}</span>
           <h1 className="sg-hero-title" style={{ marginBottom: "0.4rem" }}>
-            LOS MEJORES SIEMPRE <span className="accent">AVANZAN</span>
+            RANKING <span className="accent">GENERAL</span>
           </h1>
           <p className="sg-hero-desc" style={{ marginBottom: 0 }}>
-            Rivales hoy. Leyendas mañana. Clasificación oficial en tiempo real.
+            Consulta la clasificación, el rendimiento y el progreso de los participantes.
           </p>
         </div>
 
-        <div className="sg-hero-motto" style={{ margin: 0 }}>
-          COMPETENCIA
-          <br />
-          PROGRESO
-          <br />
-          <strong>COMUNIDAD</strong>
-        </div>
+        <BannerMotto
+          lines={["COMPETENCIA", "PROGRESO", "COMUNIDAD"]}
+          style={{ margin: 0 }}
+        />
       </section>
+
+      <ClosureNotice className="sg-closure-notice" />
 
       {/* ── 4 KPI Cards ── */}
       <section className="sg-kpi-grid">
@@ -111,7 +115,7 @@ function RankingContent() {
           <div>
             <div className="sg-kpi-label">Participantes</div>
             <div className="sg-kpi-value">{kpis.activeCount}</div>
-            <div className="sg-kpi-sub">Temporada 2026 activa</div>
+            <div className="sg-kpi-sub">{getEventConfig().name}</div>
           </div>
         </div>
 
@@ -121,9 +125,9 @@ function RankingContent() {
             <div className="sg-kpi-value">
               {kpis.totalGames.toLocaleString("es-CL")}
             </div>
-            <div className="sg-kpi-sub">Ranked Solo/Duo</div>
+            <div className="sg-kpi-sub">SoloQ dentro del torneo</div>
           </div>
-          <span style={{ fontSize: "1.5rem", color: "var(--teal)" }}>📊</span>
+          <span style={{ fontSize: "1.5rem", color: "var(--accent)" }}>📊</span>
         </div>
 
         <div className="sg-kpi-card">
@@ -132,16 +136,16 @@ function RankingContent() {
             <div className="sg-kpi-value">
               {kpis.totalWins.toLocaleString("es-CL")}
             </div>
-            <div className="sg-kpi-sub">Acumuladas en el reto</div>
+            <div className="sg-kpi-sub">Suma de todos los participantes</div>
           </div>
-          <span style={{ fontSize: "1.5rem", color: "var(--teal)" }}>📈</span>
+          <span style={{ fontSize: "1.5rem", color: "var(--accent)" }}>📈</span>
         </div>
 
         <div className="sg-kpi-card">
           <div>
             <div className="sg-kpi-label">Tasa de victorias</div>
             <div className="sg-kpi-value">{kpis.globalWr}%</div>
-            <div className="sg-kpi-sub">Promedio global</div>
+            <div className="sg-kpi-sub">Promedio de los participantes</div>
           </div>
           <WinrateDonut pct={kpis.globalWr} />
         </div>
@@ -158,8 +162,8 @@ function RankingContent() {
 
       {/* ── Gráfico de Progreso y Predicción ── */}
       <section className="bottom-panels">
-        <div>
-          <RankChart players={snapshots} />
+        <div className="sg-rank-chart-col">
+          <RankChart players={snapshots} unranked={unranked} />
           {snapshotsQuery.isError && (
             <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", textAlign: "center" }}>
               {isRateLimited(snapshotsQuery.error)

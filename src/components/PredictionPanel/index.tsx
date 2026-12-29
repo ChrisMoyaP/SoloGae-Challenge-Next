@@ -3,17 +3,49 @@
 import Link from "next/link"
 import type { PredictionEntry } from "@/types/Prediction"
 import { buildPlayerUrl } from "@/utils/playerUrl"
+import InfoTooltip from "@/components/InfoTooltip"
+import { getEventConfig } from "@/constants/events"
+import { predictionWeights, tournamentProgress, type PredictionWeights } from "@/lib/prediction"
 
 interface Props {
   entries: PredictionEntry[]
 }
 
-const POSITION_COLOR = ["var(--gold)", "#cbd5e1", "#d97706"]
+const FACTORS: { key: keyof PredictionWeights; label: string; help: string }[] = [
+  { key: "rank", label: "Rango y LP actuales", help: "distancia al líder" },
+  { key: "evolution", label: "Evolución de LP", help: "últimos 7 días" },
+  { key: "activity", label: "Actividad reciente", help: "baja al dejar de jugar y se recupera al volver" },
+  { key: "winrate", label: "Winrate", help: "ajustado por cantidad de partidas" },
+  { key: "consistency", label: "Regularidad", help: "días con partidas" },
+]
+
+/** Se monta al abrir el tooltip: los pesos dependen de la hora actual (solo cliente). */
+function PredictionHelp() {
+  const weights = predictionWeights(tournamentProgress(Date.now(), getEventConfig()))
+  return (
+    <>
+      <p style={{ margin: 0 }}>Estimación orientativa, no una probabilidad validada estadísticamente. No afecta el ranking, los premios ni las reglas.</p>
+      <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
+        {FACTORS.map((f) => (
+          <li key={f.key}>
+            <strong>{f.label}</strong> ({Math.round(weights[f.key] * 100)} %): {f.help}.
+          </li>
+        ))}
+      </ul>
+      <p style={{ margin: 0 }}>Los pesos cambian con el torneo: al comienzo importa más el crecimiento y, cerca del cierre, el rango.</p>
+    </>
+  )
+}
+
+const POSITION_COLOR = ["var(--gold)", "var(--rank-2)", "var(--rank-3)"]
 
 export default function PredictionPanel({ entries }: Props) {
+  const ranked = entries.filter((e): e is PredictionEntry & { pct: number } => e.pct !== null)
+  const noData = entries.filter((e) => e.pct === null)
+
   if (!entries.length) {
     return (
-      <div className="sg-card">
+      <div className="sg-card sg-prediction" id="prediccion">
         <p style={{ color: "var(--text-muted)", textAlign: "center", fontSize: 14 }}>
           No hay datos para calcular la predicción.
         </p>
@@ -22,20 +54,25 @@ export default function PredictionPanel({ entries }: Props) {
   }
 
   return (
-    <div className="sg-card">
+    <div className="sg-card sg-prediction" id="prediccion">
       <div className="sg-section-header">
-        <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
-          Predicción del Ganador
-        </h2>
-        <span className="sg-badge sg-badge-tournament">Algoritmo IA / Elo</span>
+        <div className="sg-section-title-group">
+          <h2 className="sg-section-title" style={{ fontSize: "1rem" }}>
+            Predicción de ganador
+          </h2>
+          <InfoTooltip label="Cómo se calcula la predicción" title="Cómo se calcula">
+            <PredictionHelp />
+          </InfoTooltip>
+        </div>
+        <span className="sg-badge sg-badge-tournament">Estimación orientativa</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-        {entries.map((entry, idx) => {
+        {ranked.map((entry, idx) => {
           const isFirst = idx === 0
           const barColor = isFirst
-            ? "linear-gradient(90deg, var(--teal), var(--purple))"
-            : "linear-gradient(90deg, #00E5C2, #38BDF8)"
+            ? "linear-gradient(90deg, var(--bronze), var(--gold))"
+            : "linear-gradient(90deg, var(--turquoise-deep), var(--turquoise))"
           const posColor = POSITION_COLOR[idx] ?? "var(--text-muted)"
 
           return (
@@ -49,12 +86,12 @@ export default function PredictionPanel({ entries }: Props) {
                 gap: "0.75rem",
                 padding: "0.6rem 0.75rem",
                 background: isFirst
-                  ? "rgba(0, 229, 194, 0.08)"
+                  ? "color-mix(in srgb, var(--accent) 8%, transparent)"
                   : "var(--bg3)",
                 border: isFirst
-                  ? "1px solid rgba(0, 229, 194, 0.35)"
+                  ? "1px solid color-mix(in srgb, var(--accent) 35%, transparent)"
                   : "1px solid var(--border)",
-                borderRadius: 10,
+                borderRadius: "var(--radius)",
                 textDecoration: "none",
               }}
             >
@@ -73,7 +110,7 @@ export default function PredictionPanel({ entries }: Props) {
                 style={{
                   fontWeight: 600,
                   fontSize: "0.88rem",
-                  color: isFirst ? "var(--teal)" : "var(--ivory)",
+                  color: isFirst ? "var(--accent)" : "var(--text)",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -84,8 +121,8 @@ export default function PredictionPanel({ entries }: Props) {
 
               <div
                 style={{
-                  background: "rgba(255, 255, 255, 0.06)",
-                  borderRadius: 99,
+                  background: "color-mix(in srgb, var(--text) 6%, transparent)",
+                  borderRadius: 2,
                   height: 8,
                   overflow: "hidden",
                 }}
@@ -103,18 +140,24 @@ export default function PredictionPanel({ entries }: Props) {
               <div
                 style={{
                   textAlign: "right",
-                  fontFamily: "var(--font-display), 'Rajdhani', sans-serif",
+                  fontFamily: "var(--font-display)",
                   fontWeight: 700,
                   fontSize: "0.98rem",
-                  color: isFirst ? "var(--teal)" : "var(--ivory)",
+                  color: isFirst ? "var(--accent)" : "var(--text)",
                 }}
               >
-                {entry.pct.toFixed(1)}%
+                {entry.pct < 0.1 ? "<0.1" : entry.pct.toFixed(1)}%
               </div>
             </Link>
           )
         })}
       </div>
+
+      {noData.length > 0 && (
+        <p style={{ margin: "0.85rem 0 0", fontSize: "0.8rem", color: "var(--text-muted)" }} data-testid="prediction-no-data">
+          <strong>Sin datos suficientes:</strong> {noData.map((e) => e.alias).join(", ")}. Aún no tienen rango en SoloQ registrado.
+        </p>
+      )}
     </div>
   )
 }

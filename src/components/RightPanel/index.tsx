@@ -1,43 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { usePageVisibilityPoll } from "@/hooks/usePageVisibilityPoll"
+import { useTwitchLiveQuery } from "@/hooks/useSharedQueries"
+import { streamEmbedUrl, twitchParentDomains } from "@/lib/twitch/liveStreams"
 import FallbackImage from "@/components/FallbackImage"
 import "./styles.css"
 
-interface LiveStreamer {
-  username: string
-  alias: string
-  thumbnailUrl: string
-}
-
-interface Props {
-  onStreamersChange?: (count: number) => void
-}
-
-export default function RightPanel({ onStreamersChange }: Props) {
-  const [streamers, setStreamers] = useState<LiveStreamer[]>([])
+/** Panel de streams (Navbar y /live). RF-73: usa la consulta compartida de transmisiones. */
+export default function RightPanel() {
+  const live = useTwitchLiveQuery()
+  const streamers = live.data?.streamers ?? []
   const [watching, setWatching] = useState<string | null>(null)
-  const fetching = useRef(false)
-
-  function fetchLive(signal?: AbortSignal) {
-    if (fetching.current) return
-    fetching.current = true
-    fetch("/api/twitch/live", { signal })
-      .then((r) => r.json())
-      .then((d) => {
-        const list: LiveStreamer[] = d.streamers ?? []
-        setStreamers(list)
-        onStreamersChange?.(list.length)
-      })
-      .catch(() => {})
-      .finally(() => {
-        fetching.current = false
-      })
-  }
-
-  usePageVisibilityPoll(fetchLive, 5 * 60 * 1000)
 
   useEffect(() => {
     if (!watching) return
@@ -50,6 +24,7 @@ export default function RightPanel({ onStreamersChange }: Props) {
 
   const hostname =
     typeof window !== "undefined" ? window.location.hostname : "localhost"
+  const parents = twitchParentDomains(hostname, process.env.NEXT_PUBLIC_TWITCH_PARENT_DOMAINS)
 
   const visible = streamers.slice(0, 8)
 
@@ -57,7 +32,9 @@ export default function RightPanel({ onStreamersChange }: Props) {
     return (
       <div className="right-panel">
         <span className="streams-empty">
-          No hay jugadores transmitiendo en Twitch en este momento.
+          {live.data?.status === "error" || live.isError
+            ? "No se pudo comprobar el estado de los streams."
+            : "No hay jugadores transmitiendo en Twitch en este momento."}
         </span>
       </div>
     )
@@ -107,7 +84,7 @@ export default function RightPanel({ onStreamersChange }: Props) {
                 ✕
               </button>
               <iframe
-                src={`https://player.twitch.tv/?channel=${watching}&parent=${hostname}`}
+                src={streamEmbedUrl(watching, parents)}
                 allow="autoplay; fullscreen"
                 allowFullScreen
                 className="stream-modal-iframe"

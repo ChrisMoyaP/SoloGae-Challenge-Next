@@ -1,0 +1,50 @@
+[
+  {
+    "participantId": "00000000-0000-4000-8000-0001e414b8a5",
+    "twitchUsername": "sim_auroraboreal",
+    "title": "Rumbo a la cima — clasificatorias · Aurora Boreal",
+    "viewers": 1840,
+    "startedMinutesAgo": 95,
+    "initiallyLive": true
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-000435b336eb",
+    "twitchUsername": "sim_rachadorada",
+    "title": "Maratón de clasificatorias · Racha Dorada",
+    "viewers": 960,
+    "startedMinutesAgo": 38,
+    "initiallyLive": true
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-000696bfccc5",
+    "twitchUsername": "sim_constante",
+    "title": "Probando campeones nuevos · Constante Eterno",
+    "viewers": 455,
+    "startedMinutesAgo": 210,
+    "initiallyLive": true
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-00080792ec28",
+    "twitchUsername": "sim_duosur",
+    "title": "Duo con la comunidad · Dúo Sur A",
+    "viewers": 230,
+    "startedMinutesAgo": 15,
+    "initiallyLive": false
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001457b94cb3",
+    "twitchUsername": "sim_broncetenaz",
+    "title": "Clasificatorias y charla · Bronce Tenaz",
+    "viewers": 120,
+    "startedMinutesAgo": 70,
+    "initiallyLive": false
+  },
+  {
+    "participantId": "00000000-0000-4000-8000-001664032cfb",
+    "twitchUsername": "sim_suspendido",
+    "title": "Subiendo con calma · Suspendido Temporal",
+    "viewers": 64,
+    "startedMinutesAgo": 140,
+    "initiallyLive": false
+  }
+]

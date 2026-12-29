@@ -30,7 +30,7 @@ export default function NotFound() {
           PÁGINA NO <span className="accent">ENCONTRADA</span>
         </h1>
         <p className="sg-hero-desc" style={{ margin: "0 auto 1.5rem" }}>
-          El invocador o la sección que buscas no existe o fue movida.
+          El jugador o la página que buscas no existe.
         </p>
         <div
           style={{
@@ -44,7 +44,7 @@ export default function NotFound() {
             Volver al inicio
           </Link>
           <Link href="/ranking" className="sg-btn sg-btn-secondary">
-            Ver Ranking Global
+            Ver ranking
           </Link>
         </div>
       </div>

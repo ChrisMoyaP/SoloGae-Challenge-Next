@@ -33,3 +33,18 @@ export async function fetchApi<T>(url: string, signal?: AbortSignal): Promise<T>
 export function isRateLimited(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError && error.status === 429
 }
+
+/**
+ * POST JSON que no lanza por códigos HTTP: devuelve el estado y el cuerpo (o null si no es JSON).
+ * Lanza solo ante errores de red. Lo usa el formulario de contacto (RF-104).
+ */
+export async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<{ status: number; body: T | null }> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  })
+  const parsed = (await response.json().catch(() => null)) as T | null
+  return { status: response.status, body: parsed }
+}

@@ -1,5 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { NextRequest } from "next/server"
+
+const lookupMock = vi.fn()
+vi.mock("@/lib/participantLookup", () => ({
+  findParticipantByRiotId: (...args: unknown[]) => lookupMock(...args),
+}))
+// Ciclo 9: el rango del perfil sale de Neon (participant_live_status), nunca de Riot por visita.
+const storedMock = vi.fn()
+vi.mock("@/lib/liveStatus", () => ({
+  getStoredSoloQ: (...args: unknown[]) => storedMock(...args),
+}))
+
 import { GET } from "./route"
 
 function makeRequest(query: string) {
@@ -7,13 +18,25 @@ function makeRequest(query: string) {
 }
 
 describe("GET /api/riot", () => {
+  const fetchMock = vi.fn()
   beforeEach(() => {
-    vi.stubEnv("RIOT_API_KEY", "test-key")
+    lookupMock.mockReset()
+    storedMock.mockReset()
+    fetchMock.mockReset()
+    vi.stubGlobal("fetch", fetchMock)
+    lookupMock.mockResolvedValue({ alias: "Nico", twitch_username: null, puuid: "puuid-1", region: "LA2" })
   })
 
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
+  })
+
+  it("devuelve 404 si el Riot ID no es de un participante registrado", async () => {
+    lookupMock.mockResolvedValue(null)
+    const response = await GET(makeRequest("?gameName=Desconocido&tagLine=XYZ"))
+    expect(response.status).toBe(404)
+    expect(storedMock).not.toHaveBeenCalled()
   })
 
   it("devuelve 400 si falta gameName o tagLine", async () => {
@@ -23,73 +46,26 @@ describe("GET /api/riot", () => {
     expect(body.error).toMatch(/requeridos/)
   })
 
-  it("devuelve 500 si no está configurada la RIOT_API_KEY", async () => {
+  it("ciclo 9: responde el rango guardado en Neon sin clave de Riot y sin consultar Riot", async () => {
     vi.stubEnv("RIOT_API_KEY", "")
+    storedMock.mockResolvedValue({ puuid: "puuid-1", riotId: "Nico#LAS", soloQ: { tier: "PLATINUM", rank: "III", lp: 33, wins: 20, losses: 15 } })
+    const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
+    expect(response.status).toBe(200)
+    // RF-109: la respuesta pública no incluye el PUUID.
+    expect(await response.json()).toEqual({ riotId: "Nico#LAS", soloQ: { tier: "PLATINUM", rank: "III", lp: 33, wins: 20, losses: 15 } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("sin rango guardado (sin SoloQ o aún sin datos) devuelve soloQ null", async () => {
+    storedMock.mockResolvedValue({ puuid: "puuid-1", riotId: "Nico#LAS", soloQ: null })
+    const body = await (await GET(makeRequest("?gameName=Nico&tagLine=LAS"))).json()
+    expect(body).toEqual({ riotId: "Nico#LAS", soloQ: null })
+  })
+
+  it("error de base de datos → 500 con mensaje genérico", async () => {
+    storedMock.mockRejectedValue(new Error("db"))
     const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
     expect(response.status).toBe(500)
-    const body = await response.json()
-    expect(body.error).toMatch(/configuración/)
-  })
-
-  it("devuelve soloQ null si el jugador no existe en Riot (404)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404 })))
-
-    const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
-    expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body).toEqual({ puuid: "", riotId: "Nico#LAS", soloQ: null })
-  })
-
-  it("devuelve los datos de soloQ cuando el jugador existe y tiene entrada ranked", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url.includes("by-riot-id")) {
-        return { ok: true, json: async () => ({ puuid: "puuid-1", gameName: "Nico", tagLine: "LAS" }) }
-      }
-      if (url.includes("by-puuid")) {
-        return {
-          ok: true,
-          json: async () => [
-            { queueType: "RANKED_FLEX_SR", tier: "BRONZE", rank: "I", leaguePoints: 0, wins: 1, losses: 1 },
-            { queueType: "RANKED_SOLO_5x5", tier: "PLATINUM", rank: "III", leaguePoints: 33, wins: 20, losses: 15 },
-          ],
-        }
-      }
-      throw new Error(`URL inesperada: ${url}`)
-    }))
-
-    const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
-    expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body).toEqual({
-      puuid: "puuid-1",
-      riotId: "Nico#LAS",
-      soloQ: { tier: "PLATINUM", rank: "III", lp: 33, wins: 20, losses: 15 },
-    })
-  })
-
-  it("devuelve soloQ null si el jugador existe pero no tiene entrada de RANKED_SOLO_5x5", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url.includes("by-riot-id")) return { ok: true, json: async () => ({ puuid: "puuid-2" }) }
-      if (url.includes("by-puuid")) {
-        return { ok: true, json: async () => [{ queueType: "RANKED_FLEX_SR", tier: "GOLD", rank: "I", leaguePoints: 0, wins: 1, losses: 1 }] }
-      }
-      throw new Error(`URL inesperada: ${url}`)
-    }))
-
-    const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
-    const body = await response.json()
-    expect(body.soloQ).toBeNull()
-  })
-
-  it("devuelve 429 cuando Riot responde con rate limit", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url.includes("by-riot-id")) return { ok: false, status: 429 }
-      throw new Error(`URL inesperada: ${url}`)
-    }))
-
-    const response = await GET(makeRequest("?gameName=Nico&tagLine=LAS"))
-    expect(response.status).toBe(429)
-    const body = await response.json()
-    expect(body.error).toMatch(/Rate limit/)
+    expect((await response.json()).error).toMatch(/Error al obtener datos del jugador/)
   })
 })

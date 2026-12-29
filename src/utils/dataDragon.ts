@@ -16,7 +16,7 @@ export function getChampionImageUrl(championName: string): string {
 }
 
 export function getItemImageUrl(itemId: number): string {
-  return getDataDragonUrl(`${DATA_DRAGON_VERSION}/img/item/${itemId}.svg`)
+  return getDataDragonUrl(`${DATA_DRAGON_VERSION}/img/item/${itemId}.png`)
 }
 
 export function getRuneImageUrl(iconPath: string): string {

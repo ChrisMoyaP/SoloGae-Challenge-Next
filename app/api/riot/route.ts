@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { enforceRateLimit } from "@/lib/rateLimit"
-import { fetchRiotPlayerSoloQ } from "@/services/RiotServerService"
+import { findParticipantByRiotId } from "@/lib/participantLookup"
+import { getStoredSoloQ } from "@/lib/liveStatus"
+import { toPublicRiotPlayer } from "@/types/RiotPlayer"
 
 export async function GET(request: NextRequest) {
   const limited = enforceRateLimit(request, { bucketId: "api:riot", limit: 60, windowMs: 60_000 })
@@ -17,17 +19,21 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (!process.env.RIOT_API_KEY) {
-    console.error("RIOT_API_KEY no está configurada")
-    return NextResponse.json(
-      { error: "Error de configuración del servidor" },
-      { status: 500 }
-    )
-  }
+  // Ciclo 9: el rango sale de Neon (participant_live_status); esta ruta ya no usa la clave de Riot.
 
   try {
-    const response = await fetchRiotPlayerSoloQ(gameName, tagLine)
-    return NextResponse.json(response, {
+    // Solo participantes registrados: evita usar la clave de Riot como proxy abierto.
+    const participant = await findParticipantByRiotId(gameName, tagLine)
+    if (!participant) {
+      return NextResponse.json(
+        { error: "Jugador no registrado en SoloGae" },
+        { status: 404 }
+      )
+    }
+
+    const response = await getStoredSoloQ(gameName, tagLine, participant.puuid)
+    // RF-109: sin PUUID.
+    return NextResponse.json(toPublicRiotPlayer(response), {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=240" },
     })
   } catch (error) {
@@ -36,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     if (msg.includes("429")) {
       return NextResponse.json(
-        { error: "Rate limit de Riot API alcanzado, intentá más tarde" },
+        { error: "Riot limitó temporalmente las consultas. Inténtalo más tarde." },
         { status: 429 }
       )
     }

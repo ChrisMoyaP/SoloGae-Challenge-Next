@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="68" viewBox="0 0 560 68">
+  <!-- Barra superior: plancha de acero (se repite en horizontal). -->
+  <defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3c5364"/><stop offset=".12" stop-color="#2c4050"/><stop offset=".55" stop-color="#223443"/><stop offset="1" stop-color="#172530"/></linearGradient></defs>
+  <path d="M0 0H560V68H0z" fill="url(#m)"/>
+  <path d="M0 1H560" stroke="#66808f"/><path d="M0 8.5H560M0 59.5H560" stroke="#0d1720" stroke-opacity=".7"/><path d="M0 9.5H560M0 60.5H560" stroke="#5b7586" stroke-opacity=".35"/>
+  <path d="M60 22l70-5 40 4M380 46l90 4 50-3M430 20l30 2" fill="none" stroke="#5b7586" stroke-opacity=".18"/>
+</svg>

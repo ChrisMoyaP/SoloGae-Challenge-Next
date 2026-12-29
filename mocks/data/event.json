@@ -1,0 +1,10 @@
+{
+  "name": "SoloGae 2 · Simulación",
+  "start": "2027-01-15T00:00:00-03:00",
+  "end": "2027-02-16T00:00:00-03:00",
+  "timeZone": "America/Santiago",
+  "days": 32,
+  "entryFeeClp": 15000,
+  "defaultSimulatedNow": "2027-02-04T00:30:00.000Z",
+  "seed": 20270115
+}

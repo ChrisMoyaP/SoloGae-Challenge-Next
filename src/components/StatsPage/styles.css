@@ -10,19 +10,20 @@
   gap: 1.5rem;
 }
 
+/* Pestañas de /stats */
+.stats-tabs { display: flex; gap: 0.5rem; }
+.stats-tabs .day-tab { padding: 0.6rem 1.3rem; font-size: 0.9rem; }
+
 .stats-section {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
   padding: 1.25rem 1.25rem 1.5rem;
 }
 
 .stats-section-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-family: var(--font-title);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.04em;
   margin-bottom: 1rem;
   display: flex;
   align-items: baseline;
@@ -30,8 +31,9 @@
 }
 
 .stats-section-hint {
+  font-family: var(--font-sans);
   font-size: 0.68rem;
-  color: #666;
+  color: var(--text-muted);
   text-transform: none;
   letter-spacing: normal;
   font-weight: 400;
@@ -54,14 +56,14 @@
 .stat-top-card {
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0.9rem 1rem;
 }
 
 .stat-top-title {
   font-weight: 700;
   font-size: 0.95rem;
-  color: #eee;
+  color: var(--text);
 }
 
 .stat-top-subtitle {
@@ -89,7 +91,7 @@
 
 .stat-top-list li.first .stat-top-alias,
 .stat-top-list li.first .stat-top-value {
-  color: var(--teal);
+  color: var(--accent);
   font-weight: 700;
 }
 
@@ -99,7 +101,7 @@
 }
 
 .stat-top-alias {
-  color: var(--ivory);
+  color: var(--text);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -108,19 +110,13 @@
 }
 
 .stat-top-alias:hover {
-  color: var(--teal);
+  color: var(--accent);
 }
 
 .stat-top-value {
   font-weight: 600;
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-size: 0.92rem;
-}
-
-.stat-top-games {
-  grid-column: 2 / span 2;
-  font-size: 0.66rem;
-  color: var(--text-dim);
 }
 
 /* ---------- MEJORES DÍAS ---------- */
@@ -131,10 +127,11 @@
 }
 
 .day-tab {
-  background: var(--bg3);
+  background: var(--btn-bg);
+  box-shadow: var(--relief);
   border: 1px solid var(--border);
   color: var(--text-muted);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.42rem 0.9rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -143,9 +140,9 @@
 }
 
 .day-tab.active {
-  color: var(--teal);
-  border-color: rgba(0, 229, 194, 0.4);
-  background: var(--teal-dim);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: var(--accent-dim);
 }
 
 .day-delta-list {
@@ -159,19 +156,20 @@
 
 .day-delta-row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto 3rem;
   align-items: center;
   gap: 0.75rem;
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.55rem 0.85rem;
   font-size: 0.82rem;
 }
 
 .day-delta-alias {
+  overflow-wrap: anywhere;
   font-weight: 600;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .day-delta-meta {
@@ -181,12 +179,13 @@
 
 .day-delta-value {
   font-weight: 700;
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-size: 1rem;
+  text-align: right;
 }
 
-.day-delta-value.up   { color: var(--teal); }
-.day-delta-value.down { color: var(--coral); }
+.day-delta-value.up   { color: var(--win); }
+.day-delta-value.down { color: var(--loss); }
 
 .stats-footnote {
   font-size: 0.68rem;
@@ -197,65 +196,18 @@
 
 /* ---------- COINCIDENCIAS ---------- */
 .coincidencias-counter {
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--teal);
+  color: var(--accent);
   margin-bottom: 1rem;
-}
-
-.duel-leaderboard {
-  margin-bottom: 1.25rem;
 }
 
 .duel-leaderboard-title {
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--ivory);
+  color: var(--text);
   margin-bottom: 0.5rem;
-}
-
-.duel-leaderboard-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.duel-leaderboard-row {
-  display: grid;
-  grid-template-columns: 80px 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.8rem;
-}
-
-.duel-leaderboard-alias {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.duel-leaderboard-bar-wrap {
-  background: var(--bg3);
-  border-radius: 99px;
-  height: 8px;
-  overflow: hidden;
-}
-
-.duel-leaderboard-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--teal), var(--purple));
-  border-radius: 99px;
-}
-
-.duel-leaderboard-value {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  white-space: nowrap;
 }
 
 .duel-grid {
@@ -268,21 +220,21 @@
 .duel-card {
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0.7rem 0.9rem;
 }
 
 .duel-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); /* el marcador queda al centro con cualquier nombre */
   align-items: center;
-  justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.82rem;
   margin-bottom: 0.4rem;
 }
 
 .duel-alias {
   font-weight: 600;
-  max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -291,48 +243,48 @@
 .duel-alias.right { text-align: right; }
 
 .duel-score {
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
-  color: var(--teal);
+  color: var(--accent);
 }
 
 .duel-score.muted {
   font-family: inherit;
   font-weight: 400;
   font-size: 0.68rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .duel-bar-wrap {
   background: var(--bg2);
-  border-radius: 4px;
+  border-radius: var(--radius);
   height: 6px;
   overflow: hidden;
 }
 
 .duel-bar-fill {
   height: 100%;
-  background: var(--blue);
-  border-radius: 4px;
+  background: var(--turquoise);
+  border-radius: var(--radius);
 }
 
 .duel-caption {
   margin-top: 0.4rem;
   font-size: 0.66rem;
-  color: #666;
+  color: var(--text-muted);
   text-align: center;
 }
 
 .recent-matches-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 0.5rem;
 }
 
 .recent-match-card {
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.6rem 0.85rem;
 }
 
@@ -349,12 +301,12 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 0.62rem;
 }
 
-.recent-match-tag.same { color: var(--blue); background: rgba(125,211,252,0.1); }
-.recent-match-tag.vs   { color: var(--gold); background: rgba(240,180,41,0.1); }
+.recent-match-tag.same { color: var(--turquoise); background: color-mix(in srgb, var(--turquoise) 10%, transparent); }
+.recent-match-tag.vs   { color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 
 .recent-match-players {
   display: flex;
@@ -364,7 +316,8 @@
 
 .recent-match-player {
   display: grid;
-  grid-template-columns: 90px 100px 80px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.5rem 4.6rem;
+  align-items: center;
   gap: 0.5rem;
   font-size: 0.78rem;
   padding: 2px 0;
@@ -372,35 +325,19 @@
   padding-left: 0.5rem;
 }
 
-.recent-match-player.win  { border-left-color: var(--green); }
-.recent-match-player.loss { border-left-color: var(--red); }
+.recent-match-player.win  { border-left-color: var(--win); }
+.recent-match-player.loss { border-left-color: var(--loss); }
 
 .recent-match-player-alias { font-weight: 600; }
+.recent-match-player-alias,
+.recent-match-player-champ { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-match-player-kda { text-align: center; }
 .recent-match-player-champ,
 .recent-match-player-kda   { color: var(--text-muted); }
 
-.recent-match-player-result {
-  text-align: right;
-  font-weight: 600;
-}
-
-.recent-match-player.win  .recent-match-player-result { color: var(--green); }
-.recent-match-player.loss .recent-match-player-result { color: var(--red); }
-
-.stats-load-more {
-  display: block;
-  margin: 0.75rem auto 0;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  color: #9aa0a6;
-  border-radius: 6px;
-  padding: 0.4rem 1rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.stats-load-more:hover {
-  color: white;
-  border-color: #555;
+/* RF-09 (ciclo 10): en móvil los nombres tienen su propio espacio; las cifras siguen en columna. */
+@media (max-width: 560px) {
+  .recent-match-player { grid-template-columns: minmax(0, 1fr) 4.5rem 4.6rem; row-gap: 0; }
+  .recent-match-player-champ { grid-row: 2; grid-column: 1; }
+  .recent-match-player > :not(.recent-match-player-alias, .recent-match-player-champ) { grid-row: 1 / 3; }
 }

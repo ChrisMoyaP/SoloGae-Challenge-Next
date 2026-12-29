@@ -1,0 +1,198 @@
+/* ═════════ Páginas institucionales (reglamento, términos, privacidad) ═════════ */
+.sg-card.sg-legal {
+  /* Mismo marco y fondo que el banner superior (.sg-ranking-banner) y a todo el ancho
+     del contenedor, alineado con él. */
+  width: 100%;
+  /* RF-06 (ciclo 10): la tarjeta sigue el ancho del sitio; el texto se centra en 1100 px como máximo. */
+  padding: 2.2rem max(2.25rem, calc((100% - 1100px) / 2));
+  line-height: 1.7;
+  font-size: 0.92rem;
+  color: color-mix(in srgb, var(--text) 86%, transparent);
+}
+
+.sg-legal-updated {
+  margin: 0 0 1.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.sg-legal-section + .sg-legal-section {
+  margin-top: 1.75rem;
+}
+
+.sg-legal-section {
+  scroll-margin-top: 90px;
+}
+
+.sg-legal h2 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.sg-legal h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sg-legal p {
+  margin: 0 0 0.75rem;
+}
+
+.sg-legal ul {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.sg-legal li + li {
+  margin-top: 0.35rem;
+}
+
+.sg-legal a {
+  color: var(--accent);
+}
+
+.sg-legal strong {
+  color: var(--text);
+}
+
+.sg-legal-pending {
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg3);
+  color: var(--text-muted);
+}
+
+.sg-legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.sg-legal-table th,
+.sg-legal-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sg-legal-table th {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sg-legal-table-wrap {
+  overflow-x: auto;
+}
+
+@media (max-width: 860px) {
+  .sg-card.sg-legal {
+    padding: 1.6rem 1.35rem;
+  }
+}
+
+/* ── RF-107: índice de navegación ── */
+.sg-legal-toc {
+  margin: 0 0 1.75rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg1) 55%, transparent);
+}
+
+.sg-legal .sg-legal-toc-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sg-legal-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.3rem 1.25rem;
+}
+
+.sg-legal-toc li + li {
+  margin-top: 0;
+}
+
+.sg-legal-toc a {
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+
+.sg-legal-toc a:hover,
+.sg-legal-toc a:focus-visible {
+  text-decoration: underline;
+}
+
+/* Tablas en móvil: celdas más compactas */
+@media (max-width: 560px) {
+  .sg-legal-table {
+    font-size: 0.8rem;
+  }
+
+  .sg-legal-table th,
+  .sg-legal-table td {
+    padding: 0.45rem 0.5rem;
+  }
+}
+
+.sg-legal-formula {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--bg3);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.sg-legal-table th[scope="row"] {
+  width: 38%;
+  white-space: nowrap;
+}
+
+@media (min-width: 720px) {
+  .sg-legal ul.sg-legal-columns {
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .sg-legal ul.sg-legal-columns li {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 560px) {
+  .sg-legal-table th[scope="row"] {
+    white-space: normal;
+  }
+}
+
+/* Enlace de descarga del reglamento en PDF. */
+.sg-legal a.sg-legal-download {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sg-legal a.sg-legal-download:hover,
+.sg-legal a.sg-legal-download:focus-visible {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}

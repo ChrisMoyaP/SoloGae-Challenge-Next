@@ -1,10 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import type { TopsResponse, BestDaysResponse, TopEntry, DayDelta } from "@/types/Stats"
 import type { CoincidenciasResponse, DuelPair, RecentCoincidenceMatch } from "@/types/Coincidencias"
-import { buildPlayerUrl } from "@/utils/playerUrl"
+import { buildPlayerUrl, formatTierEs } from "@/utils/playerUrl"
+import { formatCalendarDayMonth, formatEventShortDateTime } from "@/constants/events"
+import ResultPill from "@/components/ResultPill"
+import { Paged } from "@/components/Pager"
+import { useChallengesQuery } from "@/hooks/useSharedQueries"
 import "./styles.css"
 
 const STAT_CARDS: {
@@ -20,17 +24,9 @@ const STAT_CARDS: {
   { key: "kda",         title: "KDA",         subtitle: "Kills + Asist. / Muertes", format: (v) => v.toFixed(2) },
 ]
 
-function formatShortDate(iso: string): string {
-  const [y, m, d] = iso.split("-")
-  const date = new Date(Number(y), Number(m) - 1, Number(d))
-  return date.toLocaleDateString("es-AR", { day: "numeric", month: "short" })
-}
-
-function formatDateTime(ts: number): string {
-  const d = new Date(ts)
-  return d.toLocaleDateString("es-AR", { day: "numeric", month: "short" }) +
-    ", " + d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
-}
+// Fechas en la zona horaria del torneo (no la del navegador). RF-59, RF-83: helpers centrales.
+const formatShortDate = formatCalendarDayMonth
+const formatDateTime = formatEventShortDateTime
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60)
@@ -38,34 +34,34 @@ function formatDuration(seconds: number): string {
   return `${m}:${s}`
 }
 
-function TopCard({ title, subtitle, entries, format }: {
+function TopCard({ title, subtitle, entries, format, empty = "Sin datos todavía.", section }: {
   title: string
   subtitle: string
-  entries: TopEntry[]
+  entries: Omit<TopEntry, "games">[]
   format: (v: number) => string
+  empty?: string
+  section?: string
 }) {
   return (
-    <div className="stat-top-card">
+    <div className="stat-top-card" data-section={section}>
       <div className="stat-top-title">{title}</div>
       <div className="stat-top-subtitle">{subtitle}</div>
       {entries.length === 0 ? (
-        <p className="stats-empty">Sin datos todavía.</p>
+        <p className="stats-empty">{empty}</p>
       ) : (
-        <ol className="stat-top-list">
-          {entries.map((e, i) => (
-            <li key={`${e.gameName}#${e.tagLine}`} className={i === 0 ? "first" : undefined}>
-              <span className="stat-top-rank">{i + 1}</span>
-              <Link
-                href={buildPlayerUrl(e.gameName, e.tagLine)}
-                className="stat-top-alias"
-              >
-                {e.alias}
-              </Link>
-              <span className="stat-top-value">{format(e.value)}</span>
-              <span className="stat-top-games">{e.games} partidas</span>
-            </li>
-          ))}
-        </ol>
+        <Paged items={entries} size={3} label={`Páginas de ${title}`} compact>
+          {(rows, offset) => (
+            <ol className="stat-top-list">
+              {rows.map((e, i) => (
+                <li key={`${e.gameName}#${e.tagLine}`} className={offset + i === 0 ? "first" : undefined}>
+                  <span className="stat-top-rank">{offset + i + 1}</span>
+                  <Link href={buildPlayerUrl(e.gameName, e.tagLine)} className="stat-top-alias">{e.alias}</Link>
+                  <span className="stat-top-value">{format(e.value)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Paged>
       )}
     </div>
   )
@@ -76,7 +72,7 @@ function DayDeltaRow({ entry, positive }: { entry: DayDelta; positive: boolean }
     <li className="day-delta-row">
       <span className="day-delta-alias">{entry.alias}</span>
       <span className="day-delta-meta">
-        {formatShortDate(entry.date)} · {entry.tier} {entry.rank} · {entry.lp} LP
+        {formatShortDate(entry.date)} · {formatTierEs(entry.tier, entry.rank)} · {entry.lp} LP
       </span>
       <span className={`day-delta-value ${positive ? "up" : "down"}`}>
         {positive ? "+" : ""}{entry.delta}
@@ -131,7 +127,7 @@ function RecentMatchCard({ match }: { match: RecentCoincidenceMatch }) {
             <span className="recent-match-player-alias">{p.alias}</span>
             <span className="recent-match-player-champ">{p.championName}</span>
             <span className="recent-match-player-kda">{p.kills}/{p.deaths}/{p.assists}</span>
-            <span className="recent-match-player-result">{p.win ? "Victoria" : "Derrota"}</span>
+            <ResultPill win={p.win} duration={match.duration} />
           </div>
         ))}
       </div>
@@ -145,7 +141,15 @@ export default function StatsPage() {
   const [coincidencias, setCoincidencias] = useState<CoincidenciasResponse | null>(null)
   const [daysTab, setDaysTab] = useState<"subidas" | "bajadas">("subidas")
   const [loading, setLoading] = useState(true)
-  const [showAllMatches, setShowAllMatches] = useState(false)
+  const challenges = useChallengesQuery()
+  const perfect = useMemo(
+    () => (challenges.data?.players ?? [])
+      .filter((p) => p.perfectGames > 0)
+      .sort((a, b) => b.perfectGames - a.perfectGames || (b.perfectRate ?? 0) - (a.perfectRate ?? 0) || a.alias.localeCompare(b.alias, "es"))
+      .slice(0, 5)
+      .map((p) => ({ ...p, value: p.perfectGames })),
+    [challenges.data],
+  )
 
   useEffect(() => {
     Promise.all([
@@ -170,7 +174,7 @@ export default function StatsPage() {
 
   return (
     <div className="stats-page">
-      <section className="stats-section">
+      <section className="stats-section sg-parchment">
         <h2 className="stats-section-title">Tops</h2>
         <div className="stat-top-grid">
           {STAT_CARDS.map((card) => (
@@ -182,13 +186,21 @@ export default function StatsPage() {
               format={card.format}
             />
           ))}
+          <TopCard
+            title="KDA perfecto"
+            subtitle="Partidas con 0 muertes"
+            entries={perfect}
+            format={String}
+            empty={challenges.isLoading ? "Cargando…" : challenges.isError ? "No se pudo cargar." : "Aún no hay partidas con KDA perfecto."}
+            section="perfect-games"
+          />
         </div>
       </section>
 
-      <section className="stats-section">
+      <section className="stats-section sg-parchment">
         <h2 className="stats-section-title">
           Mejores días
-          <span className="stats-section-hint">Quién más ganó (o perdió) en un solo día, y qué día fue</span>
+          <span className="stats-section-hint">Mayor variación de rango en un solo día</span>
         </h2>
 
         <div className="day-tabs">
@@ -196,61 +208,50 @@ export default function StatsPage() {
             className={`day-tab${daysTab === "subidas" ? " active" : ""}`}
             onClick={() => setDaysTab("subidas")}
           >
-            Subidones
+            Mayores subidas
           </button>
           <button
             className={`day-tab${daysTab === "bajadas" ? " active" : ""}`}
             onClick={() => setDaysTab("bajadas")}
           >
-            Bajones
+            Mayores bajadas
           </button>
         </div>
 
         {activeDays.length === 0 ? (
           <p className="stats-empty">Todavía no hay suficientes días de historial para calcular esto.</p>
         ) : (
-          <ol className="day-delta-list">
-            {activeDays.map((entry, i) => (
-              <DayDeltaRow key={`${entry.alias}-${entry.date}-${i}`} entry={entry} positive={daysTab === "subidas"} />
-            ))}
-          </ol>
+          <Paged key={daysTab} items={activeDays} size={5} label="Páginas de mejores días" compact>
+            {(rows) => (
+              <ol className="day-delta-list">
+                {rows.map((entry) => (
+                  <DayDeltaRow key={`${entry.alias}-${entry.date}`} entry={entry} positive={daysTab === "subidas"} />
+                ))}
+              </ol>
+            )}
+          </Paged>
         )}
-        <p className="stats-footnote">Diferencia de elo entre el cierre de un día y el del anterior.</p>
+        <p className="stats-footnote">Diferencia de puntaje de rango entre el registro de un día y el del día anterior.</p>
       </section>
 
-      <section className="stats-section">
+      <section className="stats-section sg-parchment">
         <h2 className="stats-section-title">
           Coincidencias
-          <span className="stats-section-hint">Cuando dos o más participantes caen en la misma partida</span>
+          <span className="stats-section-hint">Partidas en las que coincidieron dos o más participantes</span>
         </h2>
 
         <div className="coincidencias-counter">
           {coincidencias?.totalCoincidencias ?? 0} coincidencias hasta ahora
         </div>
 
-        {coincidencias && coincidencias.leaderboard.length > 0 && (
-          <div className="duel-leaderboard">
-            <div className="duel-leaderboard-title">Más victorias en duelos</div>
-            <ol className="duel-leaderboard-list">
-              {coincidencias.leaderboard.slice(0, 5).map((entry) => (
-                <li key={entry.alias} className="duel-leaderboard-row">
-                  <span className="duel-leaderboard-alias">{entry.alias}</span>
-                  <div className="duel-leaderboard-bar-wrap">
-                    <div className="duel-leaderboard-bar-fill" style={{ width: `${entry.winPct}%` }} />
-                  </div>
-                  <span className="duel-leaderboard-value">{entry.wins} victorias · {entry.duelos} duelos</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-
         {coincidencias && coincidencias.duels.length > 0 ? (
-          <div className="duel-grid">
-            {coincidencias.duels.map((duel) => (
-              <DuelCard key={`${duel.aliasA}-${duel.aliasB}`} duel={duel} />
-            ))}
-          </div>
+          <Paged items={coincidencias.duels} size={6} label="Páginas de duelos" compact>
+            {(rows) => (
+              <div className="duel-grid">
+                {rows.map((duel) => <DuelCard key={`${duel.aliasA}-${duel.aliasB}`} duel={duel} />)}
+              </div>
+            )}
+          </Paged>
         ) : (
           <p className="stats-empty">Todavía no hay coincidencias registradas entre participantes.</p>
         )}
@@ -260,18 +261,13 @@ export default function StatsPage() {
             <div className="duel-leaderboard-title" style={{ marginTop: "1.25rem" }}>
               Historial de coincidencias
             </div>
-            <div className="recent-matches-list">
-              {(showAllMatches ? coincidencias.recentMatches : coincidencias.recentMatches.slice(0, 10)).map((m) => (
-                <RecentMatchCard key={m.matchId} match={m} />
-              ))}
-            </div>
-            {coincidencias.recentMatches.length > 10 && (
-              <button className="stats-load-more" onClick={() => setShowAllMatches((v) => !v)}>
-                {showAllMatches
-                  ? "Ver menos"
-                  : `Ver las ${coincidencias.recentMatches.length} últimas`}
-              </button>
-            )}
+            <Paged items={coincidencias.recentMatches} size={3} label="Páginas de coincidencias" testId="coincidencias-pages">
+              {(rows) => (
+                <div className="recent-matches-list">
+                  {rows.map((m) => <RecentMatchCard key={m.matchId} match={m} />)}
+                </div>
+              )}
+            </Paged>
           </>
         )}
       </section>

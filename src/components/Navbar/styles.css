@@ -2,17 +2,18 @@
   position: sticky;
   top: 0;
   z-index: 90;
-  background: rgba(15, 17, 23, 0.88);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: #223443 url("/images/classic/header.svg") center top / 560px 68px repeat-x;
+  border-bottom: 2px solid var(--c-bronze);
+  box-shadow: inset 0 -1px 0 var(--c-gold), 0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
+/* RF-07 (ciclo 10): logotipo · navegación centrada · indicadores y buscador. */
 .sg-navbar-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   height: 68px;
-  gap: 1.5rem;
+  gap: clamp(1.25rem, 2.5vw, 3rem);
 }
 
 .sg-brand {
@@ -20,15 +21,15 @@
   align-items: center;
   gap: 0.7rem;
   text-decoration: none;
-  color: var(--ivory);
-  flex-shrink: 0;
+  color: var(--text);
+  justify-self: start;
 }
 
 .sg-brand-shield {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 0 10px rgba(0, 229, 194, 0.3));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 30%, transparent));
 }
 
 .sg-brand-text {
@@ -37,12 +38,12 @@
 }
 
 .sg-brand-title {
-  font-family: var(--font-display), 'Rajdhani', sans-serif;
+  font-family: var(--font-brand);
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
-  color: var(--ivory);
+  color: var(--c-gold-bright);
 }
 
 .sg-brand-sub {
@@ -55,7 +56,7 @@
 .sg-nav-links {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: clamp(0rem, 0.8vw, 1rem);
 }
 
 .sg-nav-link {
@@ -64,26 +65,27 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem 0.9rem;
-  font-size: 0.86rem;
+  font-size: 0.95rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: #D9CDAE;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
   transition: color 0.18s ease, background 0.18s ease;
   background: transparent;
   border: none;
   cursor: pointer;
-  font-family: inherit;
+  font-family: var(--font-sans);
 }
 
 .sg-nav-link:hover {
-  color: var(--ivory);
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
 }
 
 .sg-nav-link.active {
-  color: var(--ivory);
-  font-weight: 600;
+  color: #FFF1CB;
+  font-weight: 500;
+  text-shadow: 0 0 12px rgba(229, 194, 113, 0.55);
 }
 
 .sg-nav-link.active::after {
@@ -94,25 +96,33 @@
   bottom: 2px;
   height: 2px;
   border-radius: 99px;
-  background: var(--teal);
-  box-shadow: 0 0 8px var(--teal);
-}
-
-.sg-nav-live-pill {
-  background: rgba(255, 107, 107, 0.18);
-  color: var(--coral);
-  border: 1px solid rgba(255, 107, 107, 0.4);
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
-  line-height: 1.2;
+  background: var(--c-gold-bright);
+  box-shadow: 0 0 8px var(--c-gold-bright);
 }
 
 .sg-nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  justify-self: end;
+  gap: 0.75rem;
+}
+
+/* Buscador separado de los indicadores y de su misma altura. */
+.sg-nav-actions > .sg-icon-btn { width: 40px; height: 40px; }
+.sg-nav-actions > .sg-indicators + * { position: relative; margin-left: 0.75rem; }
+.sg-nav-actions > .sg-indicators + *::before {
+  content: "";
+  position: absolute;
+  left: -0.8rem;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--border);
+}
+
+/* Con el buscador abierto no caben los tres grupos: el campo reemplaza a los indicadores. */
+@media (max-width: 1280px) {
+  .sg-nav-actions:has(.sg-nav-search-form) .sg-indicators { display: none; }
 }
 
 .sg-icon-btn {
@@ -121,8 +131,9 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
-  background: var(--bg2);
+  border-radius: var(--radius);
+  background: var(--btn-bg);
+  box-shadow: var(--relief);
   border: 1px solid var(--border);
   color: var(--text-muted);
   cursor: pointer;
@@ -131,8 +142,8 @@
 }
 
 .sg-icon-btn:hover {
-  color: var(--ivory);
-  border-color: var(--teal);
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 .sg-nav-search-form {
@@ -143,82 +154,13 @@
 
 .sg-nav-search-input {
   background: var(--bg2);
-  border: 1px solid var(--teal);
-  color: var(--ivory);
-  border-radius: 8px;
+  border: 1px solid var(--accent);
+  color: var(--text);
+  border-radius: var(--radius);
   padding: 0.42rem 0.75rem;
   font-size: 0.82rem;
   width: 180px;
   outline: none;
-}
-
-/* Toast notification */
-.sg-toast {
-  position: fixed;
-  top: 80px;
-  right: 24px;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: var(--bg3);
-  border: 1px solid var(--teal);
-  color: var(--ivory);
-  padding: 0.7rem 1rem;
-  border-radius: 10px;
-  font-size: 0.84rem;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-}
-
-.sg-toast-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--teal);
-  box-shadow: 0 0 8px var(--teal);
-}
-
-/* Streams Drawer */
-.sg-streams-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
-  background: rgba(8, 10, 15, 0.7);
-  backdrop-filter: blur(4px);
-  display: flex;
-  justify-content: flex-end;
-}
-
-.sg-streams-drawer {
-  width: min(360px, 92vw);
-  height: 100%;
-  background: var(--bg2);
-  border-left: 1px solid var(--border);
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  overflow-y: auto;
-}
-
-.sg-streams-drawer-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.sg-streams-drawer-title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--ivory);
-}
-
-.sg-streams-drawer-sub {
-  margin: 0.2rem 0 0;
-  font-size: 0.76rem;
-  color: var(--text-muted);
 }
 
 /* Mobile Tabbar */
@@ -227,15 +169,21 @@
 }
 
 @media (max-width: 900px) {
+  /* Navegación en la barra inferior: quedan dos grupos, uno a cada lado. */
+  .sg-navbar-inner {
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+  }
+
   .sg-nav-links {
     display: none;
   }
 
-  .sg-brand-sub {
-    display: none;
-  }
+  .sg-nav-actions { gap: 0.6rem; }
+  .sg-nav-actions > .sg-indicators + * { margin-left: 0; }
+  .sg-nav-actions > .sg-indicators + *::before { display: none; }
 
-  .sg-nav-actions .sg-btn-secondary {
+  .sg-brand-sub {
     display: none;
   }
 
@@ -245,9 +193,9 @@
     left: 0;
     right: 0;
     height: 62px;
-    background: rgba(15, 17, 23, 0.96);
+    background: color-mix(in srgb, var(--bg) 96%, transparent);
     backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border);
+    border-top: 2px solid var(--c-bronze);
     display: flex;
     z-index: 100;
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -276,6 +224,58 @@
   }
 
   .sg-mobile-tab.active {
-    color: var(--teal);
+    color: var(--accent);
+  }
+}
+
+/* Classic: la serif de los títulos es más ancha; se compensa donde la barra va justa. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .sg-brand-title { font-size: 1.15rem; letter-spacing: 0.08em; }
+  .sg-nav-link { padding: 0.5rem; font-size: 0.78rem; }
+  .sg-nav-link.active::after { left: 0.5rem; right: 0.5rem; }
+}
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .sg-nav-link { padding: 0.5rem 0.65rem; font-size: 0.82rem; }
+  .sg-nav-link.active::after { left: 0.65rem; right: 0.65rem; }
+}
+@media (max-width: 640px) {
+  .sg-brand-title { font-size: 1.1rem; letter-spacing: 0.08em; }
+  .sg-nav-search-input { width: min(170px, 42vw); }
+}
+
+/* Placa del logotipo (guía: hexágono turquesa entre galones de bronce). */
+@media (min-width: 901px) {
+  .sg-brand {
+    height: 64px;
+    padding: 0 8px;
+    border: solid transparent;
+    border-width: 0 34px;
+    border-image: url("/images/classic/plaque.svg") 0 56 fill / 0 34px / 0 stretch;
+  }
+}
+
+/* Juntas remachadas a ambos lados de la navegación y galón de cierre. */
+@media (min-width: 1401px) {
+  .sg-nav-links::before,
+  .sg-nav-links::after {
+    content: "";
+    width: 34px;
+    height: 68px;
+    background: url("/images/classic/joint.svg") center / 34px 68px no-repeat;
+    pointer-events: none;
+  }
+  .sg-nav-links::after { transform: scaleX(-1); }
+}
+/* Solo donde sobra margen junto al contenedor: más angosto taparía el buscador. */
+@media (min-width: 2160px) {
+  .sg-navbar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 48px;
+    width: 40px;
+    height: 68px;
+    background: url("/images/classic/chevron.svg") center / 40px 68px no-repeat;
+    pointer-events: none;
   }
 }

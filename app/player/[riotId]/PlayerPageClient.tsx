@@ -1,14 +1,15 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import PlayerProfile from "@/components/PlayerProfile"
+import PlayerProfile, { type ProfileTab } from "@/components/PlayerProfile"
 import { parsePlayerSlug } from "@/utils/playerUrl"
 
 interface Props {
   riotId: string
+  initialTab?: ProfileTab
 }
 
-export default function PlayerPageClient({ riotId }: Props) {
+export default function PlayerPageClient({ riotId, initialTab }: Props) {
   const router = useRouter()
   const { gameName, tagLine } = parsePlayerSlug(riotId)
 
@@ -17,6 +18,7 @@ export default function PlayerPageClient({ riotId }: Props) {
       <PlayerProfile
         gameName={gameName}
         tagLine={tagLine}
+        initialTab={initialTab}
         onBack={() => router.push("/ranking")}
       />
     </main>

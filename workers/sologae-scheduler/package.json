@@ -1,0 +1,17 @@
+{
+  "name": "sologae-scheduler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker que invoca los trabajos programados de SoloGae (RF-C7-01). Sin acceso a Neon ni a Riot.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "pnpm dlx wrangler dev --test-scheduled",
+    "whoami": "pnpm dlx wrangler whoami"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.12"
+  }
+}
