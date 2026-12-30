@@ -40,6 +40,16 @@ test.describe("REQ-140 Bienvenida con cuenta regresiva", () => {
     expect(open.sort()).toEqual(["/admin/importar-participantes", "/premios", "/reglamento"])
   })
 
+  test("Premios antes del inicio no pide datos y anuncia el pozo por confirmar", async ({ page }) => {
+    const api: string[] = []
+    page.on("request", (r) => { if (new URL(r.url()).pathname.startsWith("/api/")) api.push(r.url()) })
+    await page.clock.install({ time: new Date("2026-11-22T22:58:00-03:00") })
+    await page.goto("/premios")
+    await expect(page.getByTestId("prize-pool-total")).toHaveText("Por confirmar")
+    await page.waitForLoadState("networkidle")
+    expect(api).toEqual([])
+  })
+
   test("al llegar la hora aparecen solas la página pedida y la barra", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-22T23:59:00-03:00") })
     await page.goto("/ranking")

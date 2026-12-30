@@ -3,6 +3,14 @@
 Torneo: **viernes 15-ene-2027 21:00 → domingo 14-feb-2027 21:00** (hora de Chile). Los pasos van en orden.
 El detalle de cada uno está en `SALIDA_PRODUCCION.md` (§) y los documentos enlazados. Todo lo ejecuta la organización.
 
+## Ventana de consultas (30-dic-2026)
+Riot, Neon y Cloudflare solo trabajan entre el **15-ene 20:00** y el **14-feb 21:30**:
+- **Worker:** `crons`, `ACTIVE_FROM` y `ACTIVE_UNTIL` en `workers/sologae-scheduler/wrangler.toml`. Apunta a producción; preproducción ya no se actualiza sola.
+- **Sitio:** `src/constants/queryWindow.ts` (1 h antes del inicio, 30 min después del fin). Antes, las API públicas responden 503 sin tocar la base; contacto y administración funcionan.
+- De 20:00 a 21:00 solo se preparan rangos y "en partida"; no se guardan partidas.
+- Tras las 21:30, una partida que empezó antes de las 21:00 y siga en curso se recupera a mano: `node scripts/admin/run-job.mjs ingest --production`.
+- Se eliminó el cron diario de Vercel (`vercel.json`).
+
 ## A. Antes de tocar producción
 - [ ] El PR de `feature/speedrun` está fusionado en `desarrollo` y https://sologae-preprod.vercel.app compila y carga.
 - [ ] `pnpm validate` termina sin errores sobre lo que se va a publicar.
@@ -11,10 +19,8 @@ El detalle de cada uno está en `SALIDA_PRODUCCION.md` (§) y los documentos enl
 
 ## B. Base de datos de producción (Neon)
 - [ ] Confirmar que se está en el proyecto de **producción** (comparar el host con el de `DATABASE_URL` en Vercel).
-- [ ] Respaldo: crear la rama `backup-pre-c9-AAAAMMDD` y anotar la hora (§4.1).
-- [ ] Aplicar las 9 migraciones de §4.2, en orden. Imprescindibles antes de publicar: `2027-02-c9-match-end-context.sql`
-      (sin ella falla la ingesta) y `2027-02-c9-riot-budget.sql` (sin ella no se consulta Riot).
-- [ ] Ejecutar la consulta de comprobación de §4.2.
+- [x] Respaldo: rama `backup-pre-sologae2-20261230` (30-dic-2026).
+- [x] Estructura aplicada y comparada con preproducción: 257 objetos, 0 diferencias.
 - [ ] Decidir qué hacer con los datos de la edición anterior. Si se borran: `help/procedures/reset-sologae2.md`.
       **Es destructivo**, y su `TRUNCATE` debe revisarse antes (`MIGRACIONES.md`, «Hallazgo pendiente»).
 
@@ -28,14 +34,14 @@ Sin las tres primeras, **el build falla**. Las `NEXT_PUBLIC_*` solo se aplican c
 - [ ] `SNAPSHOT_SECRET`, `SCHEDULER_SECRET` y `ADMIN_CLOSURE_SECRET` (≥ 32 caracteres, distintos entre sí). `CRON_SECRET` mientras exista el cron de Vercel.
 - [ ] `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` y
       `NEXT_PUBLIC_TWITCH_PARENT_DOMAINS` = `www.sologae-challenge.cl,sologae-challenge.cl`
+- [ ] `ADMIN_IMPORT_SECRET` (≥ 32 caracteres, distinto de los demás), solo mientras se importa el CSV.
+- [ ] Contacto: `CONTACT_ENABLED`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `RESEND_API_KEY` (y `ALERT_EMAIL_TO`). Kick: `KICK_CLIENT_ID` y `KICK_CLIENT_SECRET`.
 - [ ] Opcionales: Resend para alertas, Kick y YouTube (§3).
 - [ ] **No existen** `DEMO_MODE`, `SOLOGAE_MOCK`, `NEXT_PUBLIC_SOLOGAE_MOCK` ni `NEXT_PUBLIC_SOLOGAE_REVIEW`.
 - [ ] Si un despliegue falla: Vercel → Deployments → el fallido → Build Logs, y leer el primer error.
 
 ## D. Publicar en `main`
-- [ ] **Primero:** en el PR #28 (el que revirtió el #27), pulsar **Revert** y fusionar el PR que crea.
-      Si se omite, el merge de `desarrollo` da conflictos y deja fuera parte del sitio.
-      Ese merge ya despliega producción: hacerlo con B y C listos.
+- [x] El revert del PR #28 quedó absorbido con una fusión en `feature/speedrun`: ya no hay que revertirlo a mano.
 - [ ] Abrir el PR con **base `main`** y **compare `desarrollo`**. No debe mostrar conflictos. Fusionar.
 - [ ] Vercel → el despliegue de `main` queda en *Ready*.
 
@@ -51,9 +57,8 @@ Sin las tres primeras, **el build falla**. Las `NEXT_PUBLIC_*` solo se aplican c
 ## F. Participantes y automatización (antes del 15-ene)
 - [ ] Importar el CSV definitivo con vista previa (`IMPORTACION_CSV.md`): 0 errores y Riot ID correctos.
 - [ ] Quitar `RIOT_API_KEY` de preproducción: una sola clave no debe tener dos consumidores.
-- [ ] Worker de Cloudflare: `TARGET_BASE_URL` = `https://www.sologae-challenge.cl`, `SCHEDULER_SECRET` igual al de Vercel, desplegar (§13.3).
-- [ ] `/api/jobs/status` muestra ejecuciones del Worker. Antes del inicio es normal que digan `skipped`.
-- [ ] Con el Worker confirmado, retirar el cron de Vercel (§7.3).
+- [ ] `SCHEDULER_SECRET` de Vercel (Production) igual al del Worker.
+- [ ] 15-ene 20:00: `/api/jobs/status` muestra ejecuciones del Worker. Antes de esa hora es normal que no haya ninguna.
 - [ ] No cambiar más las fechas: identifican la línea base, el pozo y el cierre en la base de datos.
 
 ## G. Viernes 15-ene

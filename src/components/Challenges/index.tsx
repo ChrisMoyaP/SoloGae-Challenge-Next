@@ -123,6 +123,8 @@ export function PrizePoolSummary() {
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
   const loading = useLoading(leaderboard.isLoading || challenges.isLoading)
+  // Antes del inicio no se consultan los inscritos: el pozo se anuncia al comenzar.
+  const unknown = !loading && !leaderboard.data && !challenges.data
 
   return (
     <section className="sg-card sg-parchment chl-pool" aria-labelledby="chl-pool-title">
@@ -139,12 +141,12 @@ export function PrizePoolSummary() {
         <div>
           <span className="chl-kpi-label">Pozo total</span>
           <strong className="chl-kpi-value" data-testid="prize-pool-total">
-            {loading ? <SkeletonText width="6ch" /> : formatClp(distribution.total)}
+            {loading ? <SkeletonText width="6ch" /> : unknown ? "Por confirmar" : formatClp(distribution.total)}
           </strong>
         </div>
         <div>
           <span className="chl-kpi-label">{basis === "frozen" ? "Participantes confirmados (pozo congelado)" : "Participantes confirmados (estimación)"}</span>
-          <strong className="chl-kpi-value">{loading ? <SkeletonText width="3ch" /> : distribution.participants}</strong>
+          <strong className="chl-kpi-value">{loading ? <SkeletonText width="3ch" /> : unknown ? "Por confirmar" : distribution.participants}</strong>
         </div>
         <div>
           <span className="chl-kpi-label">Inscripción</span>
@@ -153,7 +155,7 @@ export function PrizePoolSummary() {
       </div>
 
       <ClosureNotice />
-      {distribution.warning && !loading && <p className="chl-warning" role="status">{distribution.warning}</p>}
+      {distribution.warning && !loading && !unknown && <p className="chl-warning" role="status">{distribution.warning}</p>}
       {!loading && amounts?.redistribution === "applied" && (
         <p className="chl-note" data-testid="prize-redistribution">
           Montos finales con redistribución de categorías sin ganador (base + redistribuido).

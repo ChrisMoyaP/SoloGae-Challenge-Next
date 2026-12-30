@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getEventConfig, getEventPhase, type EventConfig } from "@/constants/events"
+import { hasQueryWindowClosed, hasQueryWindowOpened } from "@/constants/queryWindow"
 import { getSchedulerSecret, isBearerAuthorized } from "@/lib/adminAuth"
 import { executeIngestJob, jobResponseBody, parseJobSource } from "@/lib/ops/jobs"
 import { isOpsWritable, JobInfrastructureError } from "@/lib/ops/service"
@@ -12,6 +13,9 @@ import { isOpsWritable, JobInfrastructureError } from "@/lib/ops/service"
  * Comparte el lease "ingest" con /api/ingest-matches (cron diario de Vercel): nunca corren dos a la vez.
  * La lógica es runIngestion (sin duplicados, solo el periodo y la cola 420, recupera pendientes,
  * continúa con otros participantes y corta antes del deadline de Vercel).
+ *
+ * Fuera de la ventana de consultas (queryWindow.ts) responde `skipped` sin tocar Riot ni la base. Tras el
+ * cierre solo se omite al planificador: la organización aún puede recuperar partidas a mano.
  */
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
@@ -33,13 +37,17 @@ export async function POST(req: NextRequest) {
   }
 
   const startedAt = Date.now()
-  if (getEventPhase(startedAt, cfg) === "before") {
+  const source = parseJobSource(req.headers.get("x-sologae-source"))
+  if (!hasQueryWindowOpened(startedAt, cfg)) {
     return NextResponse.json({ job: "ingest", status: "skipped", phase: "before", message: "El torneo aún no comienza: no se consultó Riot." }, { headers: NO_STORE })
+  }
+  if (source === "scheduler" && hasQueryWindowClosed(startedAt, cfg)) {
+    return NextResponse.json({ job: "ingest", status: "skipped", phase: getEventPhase(startedAt, cfg), message: "El torneo terminó: no se consultó Riot." }, { headers: NO_STORE })
   }
   try {
     const result = await executeIngestJob({
       cfg,
-      source: parseJobSource(req.headers.get("x-sologae-source")),
+      source,
       deadlineMs: startedAt + maxDuration * 1000 - SAFETY_MARGIN_MS,
     })
     const { status, body } = jobResponseBody("ingest", result)

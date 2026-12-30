@@ -34,6 +34,9 @@ export interface Env {
   FAST_WINDOW?: string
   IDLE_EVERY_MIN?: string
   TIME_ZONE?: string
+  /** Ventana [ACTIVE_FROM, ACTIVE_UNTIL) en ISO 8601: fuera de ella no se llama a Vercel. Sin definir, sin límite. */
+  ACTIVE_FROM?: string
+  ACTIVE_UNTIL?: string
   /**
    * Ciclo 9 — Secreto "Protection Bypass for Automation" de Vercel (`wrangler secret put VERCEL_BYPASS_SECRET`).
    * Solo atraviesa la protección de despliegue de Vercel (cabecera x-vercel-protection-bypass): las rutas
@@ -83,7 +86,13 @@ export function configError(env: Env): string | null {
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1"
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) return "TARGET_BASE_URL debe usar https"
+  if ([env.ACTIVE_FROM, env.ACTIVE_UNTIL].some((d) => d && Number.isNaN(Date.parse(d)))) return "ACTIVE_FROM / ACTIVE_UNTIL inválida"
   return null
+}
+
+export function isWithinActiveWindow(ms: number, env: Env): boolean {
+  if (env.ACTIVE_FROM && ms < Date.parse(env.ACTIVE_FROM)) return false
+  return !(env.ACTIVE_UNTIL && ms >= Date.parse(env.ACTIVE_UNTIL))
 }
 
 function timeoutMs(env: Env): number {
@@ -182,7 +191,9 @@ export function adaptiveTasks(scheduledTime: number, env: Env): Task[] {
 }
 
 export async function handleScheduled(event: ScheduledEventLike, env: Env, fetchImpl: typeof fetch = fetch): Promise<RunResult | RunResult[]> {
-  if (env.ADAPTIVE_CRON && norm(event.cron) === norm(env.ADAPTIVE_CRON)) {
+  if (!isWithinActiveWindow(event.scheduledTime, env)) return []
+  // En modo adaptativo todos los crons son el mismo pulso, repartido por fechas ([triggers] en wrangler.toml).
+  if (env.ADAPTIVE_CRON) {
     const results: RunResult[] = []
     // Secuencial: nunca compiten por el presupuesto de Riot ni por Neon.
     for (const task of adaptiveTasks(event.scheduledTime, env)) {

@@ -1,13 +1,14 @@
 "use client"
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { fetchApi } from "@/lib/clientApi"
+import { ApiRequestError, fetchApi } from "@/lib/clientApi"
 import type { ParticipantRow } from "@/types/ParticipantsRow"
 import type { PredictionEntry } from "@/types/Prediction"
 import type { PlayerProfileData } from "@/types/PlayerProfile"
 import type { IntradaySnapshotsResponse, PlayerSnapshots } from "@/types/Snapshot"
 import type { LiveGamesResponse } from "@/types/LiveGame"
 import { getEventConfig } from "@/constants/events"
+import { hasQueryWindowOpened } from "@/constants/queryWindow"
 import type { ChallengesResponse } from "@/types/Challenges"
 import type { PlayerHistoryResponse } from "@/types/PlayerHistory"
 import type { PlayerDetail, PlayerMatchesPage } from "@/types/MatchSummary"
@@ -24,6 +25,15 @@ export interface TournamentPlayer {
 export interface TournamentStats {
   players: TournamentPlayer[]; avgLp: number; avgRankValue: number
   minRankValue: number; maxRankValue: number; avgWr: number
+}
+
+/**
+ * Premios es pública antes del inicio: hasta que abra la ventana de consultas falla sin salir a la red.
+ * No se usa `enabled`: cambiaría el primer render respecto del HTML del servidor.
+ */
+async function fetchTournamentData<T>(url: string, signal: AbortSignal): Promise<T> {
+  if (!hasQueryWindowOpened(Date.now(), getEventConfig())) throw new ApiRequestError("Los datos estarán disponibles al comenzar el torneo.", 503)
+  return fetchApi<T>(url, signal)
 }
 
 /** Identificador del periodo (nombre + inicio + fin): separa cachés de torneos distintos. */
@@ -88,7 +98,7 @@ export function getStoredSnapshotsUpdatedAt(): number | undefined {
 }
 
 export function useLeaderboardQuery() {
-  return useQuery({ queryKey: queryKeys.leaderboard(), queryFn: ({ signal }) => fetchApi<ParticipantRow[]>("/api/leaderboard", signal), staleTime: 60_000 })
+  return useQuery({ queryKey: queryKeys.leaderboard(), queryFn: ({ signal }) => fetchTournamentData<ParticipantRow[]>("/api/leaderboard", signal), staleTime: 60_000 })
 }
 
 export function usePredictionQuery() {
@@ -155,7 +165,7 @@ export function useLiveGamesQuery(refetchIntervalMs = 30_000) {
 
 /** Clasificaciones de desafíos (Mejor racha, Mejor KDA) desde la base. RF-17/RF-19. */
 export function useChallengesQuery() {
-  return useQuery({ queryKey: queryKeys.challenges(), queryFn: ({ signal }) => fetchApi<ChallengesResponse>("/api/challenges", signal), staleTime: 2 * 60_000 })
+  return useQuery({ queryKey: queryKeys.challenges(), queryFn: ({ signal }) => fetchTournamentData<ChallengesResponse>("/api/challenges", signal), staleTime: 2 * 60_000 })
 }
 
 /** Partidas y snapshots almacenados de un participante para los gráficos históricos (RF-58/59). */

@@ -2,8 +2,20 @@ import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit } from "@/lib/rateLimit"
 import { isDemoMode, isMockServerEnabled } from "@/mock/guard"
 import { demoBlock } from "@/lib/demoGuard"
+import { getEventConfig } from "@/constants/events"
+import { hasQueryWindowOpened } from "@/constants/queryWindow"
 
 const ADMIN_ROUTES = ["/api/setup", "/api/snapshot", "/api/ingest-matches", "/api/match-debug", "/api/jobs"]
+
+/** Antes de la ventana de consultas las API públicas no llegan a la base (salvo contacto, que no la usa). */
+function publicDataClosed(): boolean {
+  try {
+    return !hasQueryWindowOpened(Date.now(), getEventConfig())
+  } catch {
+    return false // configuración inválida: cada ruta ya informa su propio error
+  }
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const mock = isMockServerEnabled()
@@ -34,6 +46,10 @@ export function middleware(req: NextRequest) {
       { error: "Proceso deshabilitado en el modo simulación: no se ejecutan tareas reales." },
       { status: 403 },
     )
+  }
+
+  if (!mock && !demo && !isAdminRoute && pathname !== "/api/contact" && publicDataClosed()) {
+    return NextResponse.json({ error: "Los datos estarán disponibles al comenzar el torneo." }, { status: 503, headers: { "Cache-Control": "no-store" } })
   }
 
   // La revisión manual del modo simulación recorre muchas páginas seguidas: límite más holgado.

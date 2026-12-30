@@ -1,5 +1,6 @@
 import sql from "@/lib/db"
 import type { EventConfig } from "@/constants/events"
+import { hasQueryWindowOpened } from "@/constants/queryWindow"
 import type { IngestReport, MatchRejectReason, ValidatedMatchRow } from "@/types/Ingest"
 import {
   MATCH_IDS_PAGE_SIZE,
@@ -165,7 +166,8 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now, live = 
     errors: [],
   }
 
-  if (!window) {
+  // Hora previa al inicio (solo el trabajo en vivo): deja listos el rango y "en partida", sin listar partidas.
+  if (!window && !(live && hasQueryWindowOpened(nowMs, cfg))) {
     report.status = "skipped"
     report.message = "El torneo aún no comienza: no se consultó Riot."
     report.durationMs = clock() - startedAt
@@ -238,6 +240,7 @@ export async function runIngestion({ cfg, nowMs, riot, clock = Date.now, live = 
 
   for (let i = 0; i < participants.length; i++) {
     if (deadlineHit || report.aborted) break
+    if (!window) break
     const p = participants[i]
     if (!due.has(p.id)) continue
     sync.set(p.id, { attemptMs: clock(), error: null })

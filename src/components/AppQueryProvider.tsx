@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useState } from "react"
-import { isRateLimited } from "@/lib/clientApi"
+import { ApiRequestError, isRateLimited } from "@/lib/clientApi"
 
 export default function AppQueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -12,7 +12,8 @@ export default function AppQueryProvider({ children }: { children: React.ReactNo
           queries: {
             gcTime: 30 * 60_000,
             refetchOnWindowFocus: false,
-            retry: (failureCount, error) => !isRateLimited(error) && failureCount < 2,
+            // 503: datos cerrados o no disponibles; insistir de inmediato no ayuda.
+            retry: (failureCount, error) => !isRateLimited(error) && !(error instanceof ApiRequestError && error.status === 503) && failureCount < 2,
             retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 10_000),
           },
         },

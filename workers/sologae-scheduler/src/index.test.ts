@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import worker, { adaptiveTasks, configError, handleScheduled, parseWindow, runTask, taskForCron, type Env } from "./index"
+import worker, { adaptiveTasks, configError, handleScheduled, isWithinActiveWindow, parseWindow, runTask, taskForCron, type Env } from "./index"
 
 const SECRET = "x".repeat(40)
 const env: Env = { TARGET_BASE_URL: "https://sologae.example", SCHEDULER_SECRET: SECRET }
@@ -147,5 +148,50 @@ describe("Ciclo 9 — modo adaptativo (un cron cada 2 min)", () => {
       { ...env, SCHEDULER_SECRET: "x".repeat(40), TARGET_BASE_URL: "https://preview.example.vercel.app" }, fetchImpl)
     expect(Array.isArray(r) && r.map((x) => x.task)).toEqual(["snapshot", "ingest"])
     expect(calls.map((u) => u.split("/api/jobs/")[1])).toEqual(["snapshot", "ingest"])
+  })
+})
+
+describe("Ventana del torneo con la configuración real de wrangler.toml", () => {
+  const toml = readFileSync("wrangler.toml", "utf8")
+  const v = (k: string) => new RegExp(`^${k} = "([^"]+)"`, "m").exec(toml)![1]
+  const crons = JSON.parse(/^crons = (\[.*\])/m.exec(toml)![1]) as string[]
+  const cfg: Env = { SCHEDULER_SECRET: SECRET, TARGET_BASE_URL: v("TARGET_BASE_URL"), ADAPTIVE_CRON: v("ADAPTIVE_CRON"), ACTIVE_FROM: v("ACTIVE_FROM"), ACTIVE_UNTIL: v("ACTIVE_UNTIL") }
+  const inField = (f: string, n: number) => f === "*" || (f.startsWith("*/") ? n % Number(f.slice(2)) === 0 : f.includes("-") ? n >= Number(f.split("-")[0]) && n <= Number(f.split("-")[1]) : n === Number(f))
+  const fires = (d: Date) => crons.filter((c) => {
+    const [mi, h, dom, mon] = c.split(" ")
+    return inField(mi, d.getUTCMinutes()) && inField(h, d.getUTCHours()) && inField(dom, d.getUTCDate()) && inField(mon, d.getUTCMonth() + 1)
+  })
+
+  it("un año completo, minuto a minuto: solo hay disparos útiles entre el 15-ene 20:00 y el 14-feb 21:30, sin repetidos", () => {
+    const useful: number[] = []
+    let wasted = 0
+    let repeated = 0
+    for (let t = Date.parse("2026-12-30T00:00:00Z"); t < Date.parse("2027-12-30T00:00:00Z"); t += 60_000) {
+      const n = fires(new Date(t)).length
+      if (n > 1) repeated++
+      if (n && isWithinActiveWindow(t, cfg)) useful.push(t)
+      else if (n) wasted++
+    }
+    expect(repeated).toBe(0)
+    expect(new Date(useful[0]).toISOString()).toBe("2027-01-15T23:00:00.000Z")
+    expect(new Date(useful.at(-1)!).toISOString()).toBe("2027-02-15T00:28:00.000Z")
+    expect(useful.slice(1).every((t, i) => t - useful[i] === 120_000)).toBe(true)
+    expect(wasted).toBe(15) // 21:30 a 21:58 del último día: el Worker despierta, pero no llama a nadie
+  })
+
+  it("fuera de la ventana no llama a Vercel; dentro, sí", async () => {
+    const calls: string[] = []
+    const f = (async (u: string) => { calls.push(u); return json({ status: "success" }) }) as unknown as typeof fetch
+    const at = (iso: string) => handleScheduled({ cron: crons[0], scheduledTime: Date.parse(iso) }, cfg, f)
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    await at("2027-01-15T19:58:00-03:00")
+    await at("2027-02-14T21:30:00-03:00")
+    expect(calls).toEqual([])
+    await at("2027-01-15T20:00:00-03:00")
+    expect(calls).toEqual(["https://www.sologae-challenge.cl/api/jobs/snapshot", "https://www.sologae-challenge.cl/api/jobs/ingest"])
+  })
+
+  it("una fecha mal escrita detiene las llamadas", () => {
+    expect(configError({ ...cfg, ACTIVE_FROM: "15 de enero" })).toMatch(/ACTIVE_FROM/)
   })
 })
