@@ -12,9 +12,9 @@ workers_dev = false
 
 [vars]
 TARGET_BASE_URL = "https://www.sologae-challenge.cl"
-# Ventana de consultas: 1 h antes del inicio y 30 min después del fin (igual que src/constants/queryWindow.ts).
+# Ventana de consultas: 1 h antes del inicio y 90 min después del fin (igual que src/constants/queryWindow.ts).
 ACTIVE_FROM = "2027-01-15T20:00:00-03:00"
-ACTIVE_UNTIL = "2027-02-14T21:30:00-03:00"
+ACTIVE_UNTIL = "2027-02-14T22:30:00-03:00"
 # Modo adaptativo (§12.6): UN cron cada 2 min decide las tareas en hora de Chile.
 #  - snapshot a los :00 y :30 todo el día (independiente de la franja), siempre antes de la ingesta;
 #  - ingesta en cada disparo entre las 16:00 y las 02:00 (FAST_WINDOW, configurable);
@@ -35,4 +35,4 @@ SNAPSHOT_CRON = "*/30 * * * *"
 
 # Los mismos límites en UTC (Chile = UTC−3): fuera de estas fechas Cloudflare ni siquiera dispara.
 [triggers]
-crons = ["*/2 23 15 1 *", "*/2 * 16-31 1 *", "*/2 * 1-14 2 *", "*/2 0 15 2 *"]
+crons = ["*/2 23 15 1 *", "*/2 * 16-31 1 *", "*/2 * 1-14 2 *", "*/2 0-1 15 2 *"]

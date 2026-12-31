@@ -3,6 +3,8 @@ import { NextRequest } from "next/server"
 import type { ImportCommitResponse, ImportPreviewResponse } from "@/types/ParticipantImport"
 
 const sqlMock = vi.fn()
+const revalidateMock = vi.fn()
+vi.mock("next/cache", () => ({ revalidateTag: (t: string) => revalidateMock(t), unstable_cache: vi.fn() }))
 vi.mock("@/lib/db", () => ({
   default: (strings: TemplateStringsArray, ...values: unknown[]) => sqlMock(strings, ...values),
 }))
@@ -183,6 +185,7 @@ describe("POST /api/admin/participants/import", () => {
     expect(res.status).toBe(200)
     const body = res.body as unknown as ImportCommitResponse
     expect(body).toMatchObject({ mode: "commit", imported: 2, skipped: 0, rejected: 3, errors: [] })
+    expect(revalidateMock).toHaveBeenCalledWith("pre-start-pool")
     const inserts = insertCalls()
     expect(inserts).toHaveLength(2)
     const q = queryText(inserts[0])

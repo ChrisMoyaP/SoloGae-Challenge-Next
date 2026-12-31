@@ -19,10 +19,10 @@ export interface PrizeAllocationState extends PrizeDistributionState {
  * (rango y LP de Riot) con las estadísticas competitivas de /api/challenges y aplica la
  * asignación central. Los componentes no deciden ganadores por su cuenta.
  */
-export function usePrizeAllocation(): PrizeAllocationState {
+export function usePrizeAllocation(preStart = 0): PrizeAllocationState {
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
-  const pool = usePrizeDistribution()
+  const pool = usePrizeDistribution(preStart)
   const rows = leaderboard.data
   const data = challenges.data
   const { distribution } = pool

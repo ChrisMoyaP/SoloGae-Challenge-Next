@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto"
+import { revalidateTag } from "next/cache"
 import { NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/db"
 import { getAdminImportSecret, isBearerAuthorized } from "@/lib/adminAuth"
 import { invalidateServerCache, mapWithConcurrency } from "@/lib/serverCache"
+import { PRE_START_POOL_TAG } from "@/lib/ops/pool"
 import { accountRouteHost } from "@/constants/regions"
 import {
   analyzeParticipantCsv,
@@ -264,7 +266,10 @@ export async function POST(req: NextRequest) {
     const skipped = outcomes.filter((o) => o === "skipped").length
     const errors = outcomes.filter((o): o is ImportCommitError => typeof o === "object")
     // Los nuevos participantes deben verse sin esperar el TTL de las cachés de API.
-    if (imported > 0) invalidateServerCache("api:")
+    if (imported > 0) {
+      invalidateServerCache("api:")
+      revalidateTag(PRE_START_POOL_TAG)
+    }
 
     const response: ImportCommitResponse = {
       mode: "commit",

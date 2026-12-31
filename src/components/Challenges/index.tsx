@@ -118,13 +118,13 @@ export function PrizePoolRules({ basis }: { basis: PoolBasis }) {
 }
 
 /** Resumen del pozo y su distribución por categoría (RF-15, distribución oficial del ciclo 2). */
-export function PrizePoolSummary() {
-  const { distribution, basis, allocation, amounts } = usePrizeAllocation()
+export function PrizePoolSummary({ preStart = 0 }: { preStart?: number }) {
+  const { distribution, basis, allocation, amounts } = usePrizeAllocation(preStart)
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
   const loading = useLoading(leaderboard.isLoading || challenges.isLoading)
-  // Antes del inicio no se consultan los inscritos: el pozo se anuncia al comenzar.
-  const unknown = !loading && !leaderboard.data && !challenges.data
+  // Antes del inicio las API están cerradas: se usa el conteo de la página; sin inscritos, por confirmar.
+  const unknown = !preStart && !loading && !leaderboard.data && !challenges.data
 
   return (
     <section className="sg-card sg-parchment chl-pool" aria-labelledby="chl-pool-title">

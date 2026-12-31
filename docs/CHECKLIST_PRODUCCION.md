@@ -4,11 +4,13 @@ Torneo: **viernes 15-ene-2027 21:00 → domingo 14-feb-2027 21:00** (hora de Chi
 El detalle de cada uno está en `SALIDA_PRODUCCION.md` (§) y los documentos enlazados. Todo lo ejecuta la organización.
 
 ## Ventana de consultas (30-dic-2026)
-Riot, Neon y Cloudflare solo trabajan entre el **15-ene 20:00** y el **14-feb 21:30**:
+Riot, Neon y Cloudflare solo trabajan entre el **15-ene 20:00** y el **14-feb 22:30**:
 - **Worker:** `crons`, `ACTIVE_FROM` y `ACTIVE_UNTIL` en `workers/sologae-scheduler/wrangler.toml`. Apunta a producción; preproducción ya no se actualiza sola.
-- **Sitio:** `src/constants/queryWindow.ts` (1 h antes del inicio, 30 min después del fin). Antes, las API públicas responden 503 sin tocar la base; contacto y administración funcionan.
+- **Sitio:** `src/constants/queryWindow.ts` (1 h antes del inicio, 90 min después del fin). Antes, las API públicas responden 503 sin tocar la base; contacto y administración funcionan.
 - De 20:00 a 21:00 solo se preparan rangos y "en partida"; no se guardan partidas.
-- Tras las 21:30, una partida que empezó antes de las 21:00 y siga en curso se recupera a mano: `node scripts/admin/run-job.mjs ingest --production`.
+- Tras las 22:30, una partida que empezó antes de las 21:00 y siga en curso se recupera a mano: `node scripts/admin/run-job.mjs ingest --production`.
+- **Premios:** muestra «Por confirmar» hasta importar participantes; cada importación actualiza el pozo sola. Si se retira o edita a alguien directo en la base antes del inicio, hay que volver a desplegar.
+- Desafíos y pozo se actualizan cada ~10 min (`s-maxage=600`) para cuidar los 5 GB de lectura mensual de Neon.
 - Se eliminó el cron diario de Vercel (`vercel.json`).
 
 ## A. Antes de tocar producción

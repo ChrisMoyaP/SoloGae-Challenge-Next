@@ -162,7 +162,7 @@ describe("Ventana del torneo con la configuración real de wrangler.toml", () =>
     return inField(mi, d.getUTCMinutes()) && inField(h, d.getUTCHours()) && inField(dom, d.getUTCDate()) && inField(mon, d.getUTCMonth() + 1)
   })
 
-  it("un año completo, minuto a minuto: solo hay disparos útiles entre el 15-ene 20:00 y el 14-feb 21:30, sin repetidos", () => {
+  it("un año completo, minuto a minuto: solo hay disparos útiles entre el 15-ene 20:00 y el 14-feb 22:30, sin repetidos", () => {
     const useful: number[] = []
     let wasted = 0
     let repeated = 0
@@ -174,9 +174,9 @@ describe("Ventana del torneo con la configuración real de wrangler.toml", () =>
     }
     expect(repeated).toBe(0)
     expect(new Date(useful[0]).toISOString()).toBe("2027-01-15T23:00:00.000Z")
-    expect(new Date(useful.at(-1)!).toISOString()).toBe("2027-02-15T00:28:00.000Z")
+    expect(new Date(useful.at(-1)!).toISOString()).toBe("2027-02-15T01:28:00.000Z")
     expect(useful.slice(1).every((t, i) => t - useful[i] === 120_000)).toBe(true)
-    expect(wasted).toBe(15) // 21:30 a 21:58 del último día: el Worker despierta, pero no llama a nadie
+    expect(wasted).toBe(15) // 22:30 a 22:58 del último día: el Worker despierta, pero no llama a nadie
   })
 
   it("fuera de la ventana no llama a Vercel; dentro, sí", async () => {
@@ -185,7 +185,7 @@ describe("Ventana del torneo con la configuración real de wrangler.toml", () =>
     const at = (iso: string) => handleScheduled({ cron: crons[0], scheduledTime: Date.parse(iso) }, cfg, f)
     vi.spyOn(console, "log").mockImplementation(() => {})
     await at("2027-01-15T19:58:00-03:00")
-    await at("2027-02-14T21:30:00-03:00")
+    await at("2027-02-14T22:30:00-03:00")
     expect(calls).toEqual([])
     await at("2027-01-15T20:00:00-03:00")
     expect(calls).toEqual(["https://www.sologae-challenge.cl/api/jobs/snapshot", "https://www.sologae-challenge.cl/api/jobs/ingest"])

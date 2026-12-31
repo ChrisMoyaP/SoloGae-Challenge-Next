@@ -3,6 +3,7 @@ import BannerMotto from "@/components/BannerMotto"
 import { PrizeConditions, PrizePoolSummary } from "@/components/Challenges"
 import { LoadingGroup } from "@/components/Skeleton"
 import { getEventConfig } from "@/constants/events"
+import { getPreStartParticipants } from "@/lib/ops/pool"
 
 export const metadata: Metadata = {
   title: "Premios | SoloGae",
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
  * Premios: pozo total (estimado o congelado), distribución por categoría, condiciones de obtención,
  * reparto, redistribución y acumulación. Contenido trasladado desde Desafíos; mismos componentes y cálculos.
  */
-export default function PrizesPage() {
+export default async function PrizesPage() {
   const event = getEventConfig()
+  const preStart = await getPreStartParticipants(event)
   return (
     <main className="sg-container sg-ranking-page">
       <section className="sg-ranking-banner">
@@ -31,7 +33,7 @@ export default function PrizesPage() {
       </section>
 
       <section className="stats-challenges" aria-label="Premios del torneo">
-        <LoadingGroup><PrizePoolSummary /></LoadingGroup>
+        <LoadingGroup><PrizePoolSummary preStart={preStart} /></LoadingGroup>
         <PrizeConditions />
       </section>
     </main>

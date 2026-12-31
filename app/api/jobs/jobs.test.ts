@@ -123,7 +123,7 @@ describe("REQ-RF-C7-02 POST /api/jobs/ingest", () => {
     expect((await POST(req("/api/jobs/ingest", "POST", SCHEDULER))).status).toBe(503)
   })
 
-  it("ventana: 20:00 del primer día a 21:30 del último; tras el cierre solo a mano", async () => {
+  it("ventana: 20:00 del primer día a 22:30 del último; tras el cierre solo a mano", async () => {
     vi.stubEnv("NEXT_PUBLIC_EVENT_START", "2027-01-15T21:00:00-03:00")
     vi.stubEnv("NEXT_PUBLIC_EVENT_END", "2027-02-14T21:00:00-03:00")
     const { POST } = await import("./ingest/route")
@@ -136,9 +136,9 @@ describe("REQ-RF-C7-02 POST /api/jobs/ingest", () => {
     expect(await at("2027-01-15T19:59:59-03:00")).toEqual(["skipped", 0])
     expect(ops.state.runs).toHaveLength(0)
     expect(await at("2027-01-15T20:00:00-03:00")).toEqual(["success", 1])
-    expect(await at("2027-02-14T21:29:59-03:00")).toEqual(["success", 1])
-    expect(await at("2027-02-14T21:30:00-03:00")).toEqual(["skipped", 0])
-    expect(await at("2027-02-14T21:40:00-03:00", "manual")).toEqual(["success", 1])
+    expect(await at("2027-02-14T22:29:59-03:00")).toEqual(["success", 1])
+    expect(await at("2027-02-14T22:30:00-03:00")).toEqual(["skipped", 0])
+    expect(await at("2027-02-14T22:40:00-03:00", "manual")).toEqual(["success", 1])
   })
 
   it("antes del inicio → skipped sin lease ni Riot", async () => {

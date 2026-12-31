@@ -22,11 +22,12 @@ export interface PrizeDistributionState {
  *  2. RF-C7-05: el pozo del servidor (/api/challenges → pool): congelado al inicio o, mientras no
  *     se congele, los participantes confirmados (inscripciones no retiradas).
  *  3. Sin dato del servidor (cargando o respuesta antigua): estimación con el ranking.
+ *  4. Antes del inicio (API cerradas): `preStart`, los confirmados contados al generar la página.
  */
-export function usePrizeDistribution(): PrizeDistributionState {
+export function usePrizeDistribution(preStart = 0): PrizeDistributionState {
   const leaderboard = useLeaderboardQuery()
   const challenges = useChallengesQuery()
-  const active = countActiveParticipants(leaderboard.data ?? [])
+  const active = leaderboard.data ? countActiveParticipants(leaderboard.data) : preStart
   const closurePool = challenges.data?.closure?.status === "approved" ? challenges.data.closure.pool : null
   const serverPool = challenges.data?.pool ?? null
   return useMemo(() => {

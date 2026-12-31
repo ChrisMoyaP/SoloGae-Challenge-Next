@@ -33,8 +33,9 @@ export async function GET() {
       getPublicPool(cfg),
     ])
 
+    // 10 min en la CDN: cada cálculo lee todas las partidas (Neon gratis: 5 GB de lectura al mes).
     return NextResponse.json({ ...body, closure, pool } satisfies ChallengesResponse, {
-      headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=240" },
+      headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=240" },
     })
   } catch (err) {
     console.error("[challenges] Error calculando desafíos", err instanceof Error ? err.name : "desconocido")
